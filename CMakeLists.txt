@@ -63,10 +63,16 @@ if(COREINTNPU_ENABLE_VERILATOR)
   coreintnpu_fetch_verilator(CORALNPU_HW_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
 endif()
 
+if(COREINTNPU_ENABLE_CHISEL)
+  include(Chisel)
+  coreintnpu_setup_chisel()
+endif()
+
 if(COREINTNPU_BUILD_TESTS)
   enable_testing()
 endif()
 
+add_subdirectory(hdl/chisel)
 add_subdirectory(sw/utils/nexus_loader)
 add_subdirectory(utils)
 add_subdirectory(rules)

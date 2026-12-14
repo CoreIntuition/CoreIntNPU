@@ -36,3 +36,7 @@ results_*/
 synthesis/flow_runs.db
 synthesis/telemetry/
 telemetry_reports/
+
+# Mill build outputs
+out/
+build/

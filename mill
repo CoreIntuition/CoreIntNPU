@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Copyright 2026 CoreIntuition
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Pinned Mill 0.12.11 bootstrap wrapper. Downloads and verifies the Mill jar
+# once into COREINTNPU_DEPS_CACHE_DIR (default: ~/.cache/coreint-cmake-deps/mill).
+
+set -euo pipefail
+
+MILL_VERSION="0.12.11"
+MILL_SHA256="567a44bee9006ac943f8cbec18c38637c544144726cdc699aa4f3584ed52ae93"
+MILL_URL="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/${MILL_VERSION}/mill-dist-${MILL_VERSION}.jar"
+
+CACHE_BASE="${COREINTNPU_DEPS_CACHE_DIR:-${HOME}/.cache/coreint-cmake-deps}"
+MILL_CACHE_DIR="${CACHE_BASE}/mill"
+MILL_JAR="${MILL_CACHE_DIR}/mill-${MILL_VERSION}.jar"
+
+if [[ ! -f "${MILL_JAR}" ]]; then
+  mkdir -p "${MILL_CACHE_DIR}"
+  TMP_JAR="${MILL_JAR}.tmp.$$"
+  trap 'rm -f "${TMP_JAR}"' EXIT
+  echo "[mill] Downloading Mill ${MILL_VERSION}..." >&2
+  curl -fSL --retry 3 "${MILL_URL}" -o "${TMP_JAR}"
+  ACTUAL_SHA="$(sha256sum "${TMP_JAR}" | awk '{print $1}')"
+  if [[ "${ACTUAL_SHA}" != "${MILL_SHA256}" ]]; then
+    echo "[mill] SHA256 mismatch: expected ${MILL_SHA256}, got ${ACTUAL_SHA}" >&2
+    exit 1
+  fi
+  mv "${TMP_JAR}" "${MILL_JAR}"
+  trap - EXIT
+fi
+
+exec java ${MILL_JVM_OPTS:--Xmx3g} -jar "${MILL_JAR}" "$@"
