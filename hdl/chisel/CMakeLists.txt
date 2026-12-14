@@ -155,6 +155,46 @@ set(COREINTNPU_CORE_MINI_AXI_SIM_DIR "${_CORE_MINI_SIM_INC_ROOT}/hdl/chisel/src/
 set(COREINTNPU_VME_CORE_MINI_AXI_SIM_DIR "${_SIM_OUT_DIR}/vme_core_mini_axi" CACHE INTERNAL "")
 set(COREINTNPU_VME_CORE_MINI_HIGHMEM_AXI_SIM_DIR "${_SIM_OUT_DIR}/vme_core_mini_highmem_axi" CACHE INTERNAL "")
 set(COREINTNPU_VME_CORE_MINI_VERIFICATION_AXI_SIM_DIR "${_SIM_OUT_DIR}/vme_core_mini_verification_axi" CACHE INTERNAL "")
+set(COREINTNPU_RVV_CORE_MINI_AXI_PROD_SV "${_PROD_OUT_DIR}/rvv_core_mini_axi/RvvCoreMiniAxi.sv" CACHE INTERNAL "")
+
+# ==============================================================================
+# Decode table / ISA alphabet dump (for ISG unit tests)
+# ==============================================================================
+set(_ALPHABET_JSON "${CMAKE_BINARY_DIR}/hdl/chisel/src/coralnpu/alphabet_core_mini_axi.json")
+set(_DECODE_DUMP_WRAPPER "${CMAKE_BINARY_DIR}/chisel_decode_dump.sh")
+file(WRITE "${_DECODE_DUMP_WRAPPER}" "#!/usr/bin/env bash
+set -euo pipefail
+OUT_JSON=\"\$1\"
+mkdir -p \"\$(dirname \"\${OUT_JSON}\")\"
+CP=\"\$(cat \"${COREINTNPU_CHISEL_RUN_CP_FILE}\")\"
+exec java \\
+  -XX:ActiveProcessorCount=2 \\
+  -XX:CICompilerCount=2 \\
+  -Xmx2g \\
+  -Dfile.encoding=UTF-8 \\
+  -Duser.timezone=UTC \\
+  -cp \"\${CP}\" \\
+  coralnpu.DecodeTableDump --config=core_mini_axi \"--output=\${OUT_JSON}\"
+")
+file(CHMOD "${_DECODE_DUMP_WRAPPER}" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
+
+add_custom_command(
+  OUTPUT "${_ALPHABET_JSON}"
+  COMMAND "${_DECODE_DUMP_WRAPPER}" "${_ALPHABET_JSON}"
+  DEPENDS
+    coreintnpu_chisel_compile
+    "${COREINTNPU_CHISEL_RUN_CP_FILE}"
+  COMMENT "[Chisel] Dumping core_mini_axi decode alphabet JSON"
+  VERBATIM
+)
+add_custom_target(alphabet_core_mini_axi ALL DEPENDS "${_ALPHABET_JSON}")
+set(COREINTNPU_ALPHABET_JSON "${_ALPHABET_JSON}" CACHE INTERNAL "")
+
+# Ensure RvvCoreMiniAxi.sv is built during default build when tests are enabled
+# (required by synthesis_partition_map_drift_test).
+if(COREINTNPU_BUILD_TESTS)
+  add_custom_target(rvv_core_mini_axi_prod_sv_for_tests ALL DEPENDS rvv_core_mini_axi_prod_sv)
+endif()
 
 # ==============================================================================
 # ChiselHermeticityPlugin unit test + ChiselSim ScalaTest suites

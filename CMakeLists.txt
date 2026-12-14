@@ -69,6 +69,11 @@ if(COREINTNPU_ENABLE_CHISEL)
   coreintnpu_setup_chisel()
 endif()
 
+if(COREINTNPU_ENABLE_COCOTB)
+  include(Cocotb)
+  coreintnpu_setup_cocotb()
+endif()
+
 include(Firmware)
 coreintnpu_setup_firmware_toolchain()
 
@@ -86,3 +91,11 @@ add_subdirectory(sw/coralnpu_sim)
 add_subdirectory(sw/utils/nexus_loader)
 add_subdirectory(utils)
 add_subdirectory(rules)
+add_subdirectory(tests/isg)
+add_subdirectory(coralnpu_test_utils)
+add_subdirectory(fpga)
+add_subdirectory(synthesis/rvv_core_mini/asap7)
+add_subdirectory(tests/cocotb/coralnpu_dv)
+
+include(EdaWrappers)
+coreintnpu_register_eda_wrappers()
