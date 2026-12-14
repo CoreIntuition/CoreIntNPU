@@ -16,6 +16,14 @@ if(NOT COREINTNPU_ENABLE_VERILATOR OR NOT COREINTNPU_ENABLE_CHISEL)
   return()
 endif()
 
+coreintnpu_add_firmware_binary(
+  NAME htif_semihosting_test
+  SRCS coralnpu/htif_semihosting_test.cc
+  ITCM_KB 1024
+  DTCM_KB 1024
+  SEMIHOSTING
+)
+
 add_library(verilator_sim_elf STATIC
   elf.cc
   elf.h
