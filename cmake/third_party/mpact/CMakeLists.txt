@@ -350,7 +350,6 @@ add_library(coreintnpu_mpact_sim_lib STATIC
   "${mpact_sim_SOURCE_DIR}/mpact/sim/util/memory/cache.cc"
   "${mpact_sim_SOURCE_DIR}/mpact/sim/util/memory/flat_demand_memory.cc"
   "${mpact_sim_SOURCE_DIR}/mpact/sim/util/memory/flat_memory.cc"
-  "${mpact_sim_SOURCE_DIR}/mpact/sim/util/memory/locking_flat_demand_memory.cc"
   "${mpact_sim_SOURCE_DIR}/mpact/sim/util/memory/memory_router.cc"
   "${mpact_sim_SOURCE_DIR}/mpact/sim/util/memory/memory_use_profiler.cc"
   "${mpact_sim_SOURCE_DIR}/mpact/sim/util/memory/memory_watcher.cc"
@@ -361,6 +360,11 @@ add_library(coreintnpu_mpact_sim_lib STATIC
   # mpact/sim/util/program_loader
   "${mpact_sim_SOURCE_DIR}/mpact/sim/util/program_loader/elf_program_loader.cc"
 )
+if(EXISTS "${mpact_sim_SOURCE_DIR}/mpact/sim/util/memory/locking_flat_demand_memory.cc")
+  target_sources(coreintnpu_mpact_sim_lib PRIVATE
+    "${mpact_sim_SOURCE_DIR}/mpact/sim/util/memory/locking_flat_demand_memory.cc"
+  )
+endif()
 target_include_directories(coreintnpu_mpact_sim_lib PUBLIC
   "${mpact_sim_SOURCE_DIR}"
   "${_PROTO_GEN_DIR}"
@@ -597,6 +601,39 @@ if(COREINTNPU_MPACT_BUILD_SHARED AND EXISTS "${_SIM_SRC}/hw_sim/mpact_simulator.
   target_compile_options(coralnpu_simulator_mpact PRIVATE -O3 -DNDEBUG -w)
 
   install(TARGETS coralnpu_simulator_mpact
+    LIBRARY DESTINATION lib
+  )
+endif()
+
+set(COREINTNPU_PYBIND_SRC "" CACHE FILEPATH "Optional pybind11 wrapper source (coralnpu_v2_sim_pybind.cc)")
+if(COREINTNPU_PYBIND_SRC AND EXISTS "${COREINTNPU_PYBIND_SRC}")
+  find_package(Python3 COMPONENTS Interpreter Development.Module REQUIRED)
+  execute_process(
+    COMMAND "${Python3_EXECUTABLE}" -c "import pybind11; print(pybind11.get_include())"
+    OUTPUT_VARIABLE _PYBIND11_INC
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    RESULT_VARIABLE _PB_RC
+  )
+  if(NOT _PB_RC EQUAL 0 OR NOT EXISTS "${_PYBIND11_INC}/pybind11/pybind11.h")
+    message(FATAL_ERROR "pybind11 headers not found via ${Python3_EXECUTABLE}")
+  endif()
+  add_library(coralnpu_v2_sim_pybind MODULE "${COREINTNPU_PYBIND_SRC}")
+  set_target_properties(coralnpu_v2_sim_pybind PROPERTIES
+    PREFIX ""
+    SUFFIX ".so"
+    OUTPUT_NAME "coralnpu_v2_sim_pybind"
+  )
+  target_include_directories(coralnpu_v2_sim_pybind PRIVATE
+    "${_PYBIND11_INC}"
+    "${Python3_INCLUDE_DIRS}"
+    "${coralnpu_mpact_SOURCE_DIR}"
+    "${CMAKE_BINARY_DIR}/gen"
+  )
+  target_link_libraries(coralnpu_v2_sim_pybind PRIVATE
+    coreintnpu_coralnpu_mpact_lib
+  )
+  target_compile_options(coralnpu_v2_sim_pybind PRIVATE -O3 -DNDEBUG -fexceptions -w)
+  install(TARGETS coralnpu_v2_sim_pybind
     LIBRARY DESTINATION lib
   )
 endif()
