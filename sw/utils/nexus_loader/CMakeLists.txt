@@ -62,4 +62,8 @@ if(COREINTNPU_BUILD_TESTS)
     NAME sw/utils/nexus_loader/nexus_loader_test
     COMMAND nexus_loader_test
   )
+  set_tests_properties(sw/utils/nexus_loader/nexus_loader_test PROPERTIES
+    LABELS "ci;cpp;utils"
+    TIMEOUT 120
+  )
 endif()

@@ -64,3 +64,22 @@ jobs:
             //sw/opt/litert-micro/test:conv_sim_test_npusim \
             //sw/opt/litert-micro/test:max_pool_sim_test_npusim \
             //tests/cocotb/coralnpu_dv:smoke_test
+
+  cmake-ci:
+    runs-on: [self-hosted, linux, x64, coreint-builder]
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          clean: true
+
+      - name: Configure, build, and test via pure CMake + Mill
+        run: |
+          set -euo pipefail
+          export PATH="${HOME}/venv/bin:${PATH}"
+          cmake --preset ci
+          python3 tools/cmake/verify_test_parity.py --preset ci
+          cmake --build --preset ci -j "$(nproc)"
+          cmake --build --preset ci --target coreintnpu_prod_sv -j "$(nproc)"
+          ctest --preset ci -L ci -j 8 --output-on-failure

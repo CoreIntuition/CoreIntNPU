@@ -27,7 +27,9 @@ if(COREINTNPU_BUILD_TESTS)
       WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
     )
     set_tests_properties("utils/${_py_test}" PROPERTIES
+      LABELS "ci;python;utils"
       ENVIRONMENT "PYTHONPATH=${CMAKE_SOURCE_DIR}:${CMAKE_CURRENT_SOURCE_DIR}"
+      TIMEOUT 120
     )
   endforeach()
 
@@ -35,5 +37,9 @@ if(COREINTNPU_BUILD_TESTS)
     NAME "utils/check_macro_signatures_test"
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/check_macro_signatures.py"
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+  )
+  set_tests_properties("utils/check_macro_signatures_test" PROPERTIES
+    LABELS "ci;python;utils"
+    TIMEOUT 120
   )
 endif()

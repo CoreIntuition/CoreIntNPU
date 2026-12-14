@@ -22,7 +22,9 @@ if(COREINTNPU_BUILD_TESTS)
       WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
     )
     set_tests_properties("rules/${_py_test}" PROPERTIES
+      LABELS "ci;python;rules"
       ENVIRONMENT "PYTHONPATH=${CMAKE_SOURCE_DIR}:${CMAKE_CURRENT_SOURCE_DIR}:${CMAKE_SOURCE_DIR}/cmake/python_shims;COREINTNPU_SOURCE_DIR=${CMAKE_SOURCE_DIR};COREINTNPU_BUILD_DIR=${CMAKE_BINARY_DIR}"
+      TIMEOUT 120
     )
   endforeach()
 endif()
