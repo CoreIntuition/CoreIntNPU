@@ -23,7 +23,8 @@
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
         "COREINTNPU_BUILD_TESTS": "ON",
         "COREINTNPU_ENABLE_VERILATOR": "ON",
-        "COREINTNPU_ENABLE_CHISEL": "ON"
+        "COREINTNPU_ENABLE_CHISEL": "ON",
+        "COREINTNPU_ENABLE_SIMULATORS": "ON"
       }
     },
     {

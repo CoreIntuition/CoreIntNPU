@@ -26,6 +26,10 @@ class _CMakeRunfiles:
       val = os.environ.get(env_var)
       if val:
         roots.append(Path(val))
+    extra = os.environ.get("COREINTNPU_RUNFILES_ROOTS", "")
+    for part in extra.split(os.pathsep):
+      if part:
+        roots.append(Path(part))
     roots.append(Path.cwd())
     self._roots = roots
 
