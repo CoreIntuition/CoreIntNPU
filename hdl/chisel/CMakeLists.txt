@@ -99,10 +99,11 @@ add_custom_target(coreintnpu_prod_sv
 # ==============================================================================
 # Simulation RTL targets (for Verilator models, hw_sim, and cocotb)
 # ==============================================================================
+set(_CORE_MINI_SIM_INC_ROOT "${CMAKE_BINARY_DIR}/gen_sim/core_mini_axi")
 coreintnpu_add_chisel_verilog(
   NAME core_mini_axi_sim_sv
   EMIT_CLASS coralnpu.EmitCore
-  OUT_DIR "${_SIM_OUT_DIR}/core_mini_axi"
+  OUT_DIR "${_CORE_MINI_SIM_INC_ROOT}/hdl/chisel/src/coralnpu"
   OUTPUTS CoreMiniAxi.sv VCoreMiniAxi_parameters.h
   GEN_FLAGS
     "--fetchDataBits=128"
@@ -149,7 +150,8 @@ coreintnpu_add_chisel_verilog(
     ${_VME_COMMON_GEN_FLAGS}
 )
 
-set(COREINTNPU_CORE_MINI_AXI_SIM_DIR "${_SIM_OUT_DIR}/core_mini_axi" CACHE INTERNAL "")
+set(COREINTNPU_CORE_MINI_AXI_SIM_INC_ROOT "${_CORE_MINI_SIM_INC_ROOT}" CACHE INTERNAL "")
+set(COREINTNPU_CORE_MINI_AXI_SIM_DIR "${_CORE_MINI_SIM_INC_ROOT}/hdl/chisel/src/coralnpu" CACHE INTERNAL "")
 set(COREINTNPU_VME_CORE_MINI_AXI_SIM_DIR "${_SIM_OUT_DIR}/vme_core_mini_axi" CACHE INTERNAL "")
 set(COREINTNPU_VME_CORE_MINI_HIGHMEM_AXI_SIM_DIR "${_SIM_OUT_DIR}/vme_core_mini_highmem_axi" CACHE INTERNAL "")
 set(COREINTNPU_VME_CORE_MINI_VERIFICATION_AXI_SIM_DIR "${_SIM_OUT_DIR}/vme_core_mini_verification_axi" CACHE INTERNAL "")

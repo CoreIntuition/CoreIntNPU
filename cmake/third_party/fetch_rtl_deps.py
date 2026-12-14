@@ -93,6 +93,13 @@ DEPS = {
         "strip_prefix": "diplomacy-6590276fa4dac315ae7c7c01371b954c5687a473",
         "patches": [],
     },
+    "libsystemctlm_soc": {
+        "url": "https://github.com/Xilinx/libsystemctlm-soc/archive/79d624f3c7300a2ead97ca35e683c38f0b6f5021.zip",
+        "sha256": "5c9d08bd33eb6738e3b4a0dda81e24a6d30067e8149bada6ae05aedcab5b786c",
+        "filename": "libsystemctlm-soc-79d624f3.zip",
+        "strip_prefix": "libsystemctlm-soc-79d624f3c7300a2ead97ca35e683c38f0b6f5021",
+        "patches": [],
+    },
 }
 
 ASYNCQUEUE_ROCKET_FILES = [
@@ -283,6 +290,7 @@ def main() -> None:
     f.write(f'set(COREINTNPU_RVVI_DIR "{dirs["RVVI"]}")\n')
     f.write(f'set(COREINTNPU_ASYNCQUEUE_SRC_DIR "{asyncqueue_dir}")\n')
     f.write(f'set(COREINTNPU_CHISEL_RESOURCES_DIR "{res}")\n')
+    f.write(f'set(COREINTNPU_LIBSYSTEMCTLM_SOC_DIR "{dirs["libsystemctlm_soc"]}")\n')
 
 
 if __name__ == "__main__":
