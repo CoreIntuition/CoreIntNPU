@@ -93,7 +93,11 @@ function(coreintnpu_setup_chisel)
     COMMENT "[Mill/Chisel] Compiling ChiselSim ScalaTest suite"
     VERBATIM
   )
-  add_custom_target(coreintnpu_chisel_test_compile DEPENDS "${_TEST_CP_FILE}")
+  if(COREINTNPU_BUILD_TESTS)
+    add_custom_target(coreintnpu_chisel_test_compile ALL DEPENDS "${_TEST_CP_FILE}")
+  else()
+    add_custom_target(coreintnpu_chisel_test_compile DEPENDS "${_TEST_CP_FILE}")
+  endif()
 
   # Deterministic Chisel emitter wrapper script
   set(_EMIT_WRAPPER "${CMAKE_BINARY_DIR}/chisel_emit.sh")

@@ -135,7 +135,16 @@ function(coreintnpu_generate_linker_script)
 
   get_filename_component(_OUT_DIR "${_RULE_OUT}" DIRECTORY)
   file(MAKE_DIRECTORY "${_OUT_DIR}")
-  file(WRITE "${_RULE_OUT}" "${_SCRIPT}")
+  set(_WRITE_LD TRUE)
+  if(EXISTS "${_RULE_OUT}")
+    file(READ "${_RULE_OUT}" _EXISTING_SCRIPT)
+    if("${_EXISTING_SCRIPT}" STREQUAL "${_SCRIPT}")
+      set(_WRITE_LD FALSE)
+    endif()
+  endif()
+  if(_WRITE_LD)
+    file(WRITE "${_RULE_OUT}" "${_SCRIPT}")
+  endif()
 endfunction()
 
 # coreintnpu_add_firmware_binary(

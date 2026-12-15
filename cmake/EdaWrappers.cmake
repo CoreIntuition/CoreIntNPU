@@ -74,6 +74,10 @@ for tool in openroad yosys; do
   fi
 done
 export RTL_NETLIST=\"${COREINTNPU_RVV_CORE_MINI_AXI_PROD_SV}\"
+if [[ -z \"\${RTL_NETLIST}\" || ! -f \"\${RTL_NETLIST}\" ]]; then
+  echo \"[CoreIntNPU Synth] Missing RvvCoreMiniAxi.sv. Reconfigure with -DCOREINTNPU_ENABLE_CHISEL=ON.\" >&2
+  exit 1
+fi
 export PYTHONPATH=\"${CMAKE_SOURCE_DIR}:${CMAKE_SOURCE_DIR}/synthesis/rvv_core_mini/asap7\${PYTHONPATH:+:\${PYTHONPATH}}\"
 exec \"${Python3_EXECUTABLE}\" \"${CMAKE_SOURCE_DIR}/synthesis/rvv_core_mini/asap7/run_full_flow.py\" \"\$@\"
 ")
@@ -102,6 +106,11 @@ if ! command -v vcs >/dev/null 2>&1; then
   echo \"[CoreIntNPU VCS] Source Synopsys VCS environment (VCS_HOME / PATH) first.\" >&2
   exit 1
 fi
+SV_FILE=\"${COREINTNPU_VME_CORE_MINI_VERIFICATION_AXI_SIM_DIR}/VmeCoreMiniVerificationAxi.sv\"
+if [[ -z \"${COREINTNPU_VME_CORE_MINI_VERIFICATION_AXI_SIM_DIR}\" || ! -f \"\${SV_FILE}\" ]]; then
+  echo \"[CoreIntNPU VCS] Missing VmeCoreMiniVerificationAxi.sv. Reconfigure with -DCOREINTNPU_ENABLE_CHISEL=ON.\" >&2
+  exit 1
+fi
 COCOTB_LIBS=\"\$(\"${Python3_EXECUTABLE}\" -c 'import cocotb_tools.config as c; print(c.libs_dir)')\"
 OUT_DIR=\"${_EDA_OUT_DIR}/vcs_vme_verification\"
 mkdir -p \"\${OUT_DIR}\"
@@ -113,7 +122,7 @@ exec vcs -full64 -sverilog +acc+3 +vpi+1 -debug_access+r+w+wn+f+fn+cbk \\
   +define+USE_GENERIC= +define+TB_SUPPORT +define+ZVE32F_ON +define+VLEN_128 \\
   +define+ZVT_ON +define+ZVTBF16FMM_ON \\
   \"${CMAKE_SOURCE_DIR}/hdl/verilog/sram_backdoor.cc\" \\
-  \"${COREINTNPU_VME_CORE_MINI_VERIFICATION_AXI_SIM_DIR}/VmeCoreMiniVerificationAxi.sv\" \\
+  \"\${SV_FILE}\" \\
   -top VmeCoreMiniVerificationAxi -o simv
 ")
   file(CHMOD "${_VCS_SCRIPT}" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
@@ -140,19 +149,24 @@ if ! command -v vcs >/dev/null 2>&1 && [[ -z \"\${UVM_HOME:-}\" ]]; then
   echo \"[CoreIntNPU UVM] Requires Synopsys VCS ('vcs' on PATH) or UVM_HOME for Verilator UVM.\" >&2
   exit 1
 fi
+SV_FILE=\"${COREINTNPU_VME_CORE_MINI_VERIFICATION_AXI_SIM_DIR}/VmeCoreMiniVerificationAxi.sv\"
+if [[ -z \"${COREINTNPU_VME_CORE_MINI_VERIFICATION_AXI_SIM_DIR}\" || ! -f \"\${SV_FILE}\" ]]; then
+  echo \"[CoreIntNPU UVM] Missing VmeCoreMiniVerificationAxi.sv. Reconfigure with -DCOREINTNPU_ENABLE_CHISEL=ON.\" >&2
+  exit 1
+fi
 OUT_DIR=\"${_EDA_OUT_DIR}/uvm_sim\"
 mkdir -p \"\${OUT_DIR}\"
 if command -v vcs >/dev/null 2>&1; then
   cd \"\${OUT_DIR}\"
   exec vcs -full64 -sverilog -ntb_opts uvm-1.2 -timescale=1ns/1ps \\
     -f \"${CMAKE_SOURCE_DIR}/tests/uvm/coralnpu_dv.f\" \\
-    \"${COREINTNPU_VME_CORE_MINI_VERIFICATION_AXI_SIM_DIR}/VmeCoreMiniVerificationAxi.sv\" \\
+    \"\${SV_FILE}\" \\
     -o simv_uvm
 else
   exec \"${COREINTNPU_VERILATOR_BIN}\" --binary -j 4 --timing -Mdir \"\${OUT_DIR}\" \\
     \"+incdir+\${UVM_HOME}/src\" \"\${UVM_HOME}/src/uvm_pkg.sv\" \\
     -f \"${CMAKE_SOURCE_DIR}/tests/uvm/coralnpu_dv.f\" \\
-    \"${COREINTNPU_VME_CORE_MINI_VERIFICATION_AXI_SIM_DIR}/VmeCoreMiniVerificationAxi.sv\"
+    \"\${SV_FILE}\"
 fi
 ")
   file(CHMOD "${_UVM_SCRIPT}" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)

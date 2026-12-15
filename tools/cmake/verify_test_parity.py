@@ -35,6 +35,7 @@ REQUIRED_SUITES = {
     "tests/verilator_sim": 2,
     "examples": 1,
     "sw/coralnpu_sim": 2,
+    "sw/opt/litert-micro/test": 2,
     "sw/utils/nexus_loader": 1,
     "utils": 5,
     "rules": 2,
