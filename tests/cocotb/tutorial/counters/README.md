@@ -1,7 +1,7 @@
 # RISC-V Performance Monitoring: Cycle and Instruction Counters
 
 This document explains the use of the Machine Cycle Counter CSRs (mcycle/mcycleh)
-and Machine Instruction Retirement Counter (minstret/minstreth) in Coralnpu for
+and Machine Instruction Retirement Counter (minstret/minstreth) in CoreIntNPU for
 performance monitoring and measurement.
 
 ## Overview

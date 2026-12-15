@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -31,7 +32,7 @@ from tests.isg.gen.shaping import SHAPING_MODES
 def main() -> None:
     """Parses command-line flags and generates an ISG assembly file."""
     parser = argparse.ArgumentParser(
-        description="CoralNPU Constrained-Random Instruction Stream Generator"
+        description="CoreIntNPU Constrained-Random Instruction Stream Generator"
     )
     parser.add_argument(
         "--alphabet", required=True, help="Path to alphabet JSON file"

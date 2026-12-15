@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Builds pinned riscv-isa-sim (Spike) with CoralNPU/CoreIntNPU patches into a
+# Builds pinned riscv-isa-sim (Spike) with CoreIntNPU/CoreIntNPU patches into a
 # shared cache prefix and exposes imported static library targets.
 
 include(ExternalProject)
@@ -22,13 +22,13 @@ function(coreintnpu_fetch_spike)
   cmake_parse_arguments(
     _ARG
     ""
-    "CORALNPU_HW_DIR;CACHE_DIR;OUT_PREFIX_VAR"
+    "COREINTNPU_HW_DIR;CACHE_DIR;OUT_PREFIX_VAR"
     "EXTRA_PATCHES"
     ${ARGN}
   )
 
-  if(NOT _ARG_CORALNPU_HW_DIR)
-    get_filename_component(_ARG_CORALNPU_HW_DIR "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../.." ABSOLUTE)
+  if(NOT _ARG_COREINTNPU_HW_DIR)
+    get_filename_component(_ARG_COREINTNPU_HW_DIR "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../.." ABSOLUTE)
   endif()
   if(NOT _ARG_CACHE_DIR)
     if(DEFINED COREINTNPU_DEPS_CACHE_DIR)
@@ -42,17 +42,17 @@ function(coreintnpu_fetch_spike)
   set(_SPIKE_SHA256 "064f4c1f22005899fa5106b822bfdc7034ffc9babc2f5821771589047f028a66")
   set(_SPIKE_URL "https://github.com/riscv-software-src/riscv-isa-sim/archive/${_SPIKE_COMMIT}.tar.gz")
 
-  set(_PATCH_DIR "${_ARG_CORALNPU_HW_DIR}/third_party/spike")
+  set(_PATCH_DIR "${_ARG_COREINTNPU_HW_DIR}/third_party/spike")
   set(_SPIKE_PATCHES
     "${_PATCH_DIR}/0001-Add-mpause.patch"
-    "${_PATCH_DIR}/0002-Coral-Deviations.patch"
+    "${_PATCH_DIR}/0002-Coral-Deviations.patch"  # coreintnpu-rebrand: keep-upstream
     "${_PATCH_DIR}/0003-Dump-GPRs-on-EBREAK.patch"
-    "${_PATCH_DIR}/0004-Add-custom-CoralNPU-CSRs-and-update-MVENDORID-MARCHI.patch"
+    "${_PATCH_DIR}/0004-Add-custom-CoralNPU-CSRs-and-update-MVENDORID-MARCHI.patch"  # coreintnpu-rebrand: keep-upstream
     "${_PATCH_DIR}/0005-Force-logging-in-vcompress.patch"
     "${_PATCH_DIR}/0006-Hardwire-misa-as-read-only-WARL.patch"
     "${_PATCH_DIR}/0007-Rename-yield-macro-avoid-boost-std-conflict.patch"
     "${_PATCH_DIR}/0008-Link-libstdc-explicitly-in-LIBS.patch"
-    "${_PATCH_DIR}/0009-Fix-Zvt-and-CoralNPU-mstatus-alignment.patch"
+    "${_PATCH_DIR}/0009-Fix-Zvt-and-CoralNPU-mstatus-alignment.patch"  # coreintnpu-rebrand: keep-upstream
     "${_PATCH_DIR}/0010-Add-Zvti16i32mm-support.patch"
     ${_ARG_EXTRA_PATCHES}
   )

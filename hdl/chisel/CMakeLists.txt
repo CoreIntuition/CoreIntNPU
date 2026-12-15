@@ -35,11 +35,11 @@ set(_VME_COMMON_GEN_FLAGS
 )
 
 # ==============================================================================
-# Production RTL targets (matching hdl/chisel/src/coralnpu/prod/BUILD)
+# Production RTL targets (matching hdl/chisel/src/coreintnpu/prod/BUILD)
 # ==============================================================================
 coreintnpu_add_chisel_verilog(
   NAME core_mini_axi_prod_sv
-  EMIT_CLASS coralnpu.EmitCore
+  EMIT_CLASS coreintnpu.EmitCore
   OUT_DIR "${_PROD_OUT_DIR}/core_mini_axi"
   OUTPUTS CoreMiniAxi.sv VCoreMiniAxi_parameters.h CoreMiniAxi.zip
   GEN_FLAGS
@@ -53,7 +53,7 @@ coreintnpu_add_chisel_verilog(
 
 coreintnpu_add_chisel_verilog(
   NAME rvv_core_mini_axi_prod_sv
-  EMIT_CLASS coralnpu.EmitCore
+  EMIT_CLASS coreintnpu.EmitCore
   OUT_DIR "${_PROD_OUT_DIR}/rvv_core_mini_axi"
   OUTPUTS RvvCoreMiniAxi.sv VRvvCoreMiniAxi_parameters.h RvvCoreMiniAxi.zip
   GEN_FLAGS
@@ -64,7 +64,7 @@ coreintnpu_add_chisel_verilog(
 
 coreintnpu_add_chisel_verilog(
   NAME vme_core_mini_axi_prod_sv
-  EMIT_CLASS coralnpu.EmitCore
+  EMIT_CLASS coreintnpu.EmitCore
   OUT_DIR "${_PROD_OUT_DIR}/vme_core_mini_axi"
   OUTPUTS VmeCoreMiniAxi.sv VVmeCoreMiniAxi_parameters.h VmeCoreMiniAxi.zip
   GEN_FLAGS
@@ -75,7 +75,7 @@ coreintnpu_add_chisel_verilog(
 
 coreintnpu_add_chisel_verilog(
   NAME vme_core_mini_itcm8kb_dtcm128kb_axi_prod_sv
-  EMIT_CLASS coralnpu.EmitCore
+  EMIT_CLASS coreintnpu.EmitCore
   OUT_DIR "${_PROD_OUT_DIR}/vme_core_mini_itcm8kb_dtcm128kb_axi"
   OUTPUTS
     VmeCoreMini_ITCM8KB_DTCM128KBAxi.sv
@@ -102,8 +102,8 @@ add_custom_target(coreintnpu_prod_sv
 set(_CORE_MINI_SIM_INC_ROOT "${CMAKE_BINARY_DIR}/gen_sim/core_mini_axi")
 coreintnpu_add_chisel_verilog(
   NAME core_mini_axi_sim_sv
-  EMIT_CLASS coralnpu.EmitCore
-  OUT_DIR "${_CORE_MINI_SIM_INC_ROOT}/hdl/chisel/src/coralnpu"
+  EMIT_CLASS coreintnpu.EmitCore
+  OUT_DIR "${_CORE_MINI_SIM_INC_ROOT}/hdl/chisel/src/coreintnpu"
   OUTPUTS CoreMiniAxi.sv VCoreMiniAxi_parameters.h
   GEN_FLAGS
     "--fetchDataBits=128"
@@ -117,7 +117,7 @@ coreintnpu_add_chisel_verilog(
 
 coreintnpu_add_chisel_verilog(
   NAME vme_core_mini_axi_sim_sv
-  EMIT_CLASS coralnpu.EmitCore
+  EMIT_CLASS coreintnpu.EmitCore
   OUT_DIR "${_SIM_OUT_DIR}/vme_core_mini_axi"
   OUTPUTS VmeCoreMiniAxi.sv VVmeCoreMiniAxi_parameters.h
   GEN_FLAGS
@@ -129,7 +129,7 @@ coreintnpu_add_chisel_verilog(
 
 coreintnpu_add_chisel_verilog(
   NAME vme_core_mini_highmem_axi_sim_sv
-  EMIT_CLASS coralnpu.EmitCore
+  EMIT_CLASS coreintnpu.EmitCore
   OUT_DIR "${_SIM_OUT_DIR}/vme_core_mini_highmem_axi"
   OUTPUTS VmeCoreMiniHighmemAxi.sv VVmeCoreMiniHighmemAxi_parameters.h
   GEN_FLAGS
@@ -141,7 +141,7 @@ coreintnpu_add_chisel_verilog(
 
 coreintnpu_add_chisel_verilog(
   NAME vme_core_mini_verification_axi_sim_sv
-  EMIT_CLASS coralnpu.EmitCore
+  EMIT_CLASS coreintnpu.EmitCore
   OUT_DIR "${_SIM_OUT_DIR}/vme_core_mini_verification_axi"
   OUTPUTS VmeCoreMiniVerificationAxi.sv VVmeCoreMiniVerificationAxi_parameters.h
   GEN_FLAGS
@@ -151,7 +151,7 @@ coreintnpu_add_chisel_verilog(
 )
 
 set(COREINTNPU_CORE_MINI_AXI_SIM_INC_ROOT "${_CORE_MINI_SIM_INC_ROOT}" CACHE INTERNAL "")
-set(COREINTNPU_CORE_MINI_AXI_SIM_DIR "${_CORE_MINI_SIM_INC_ROOT}/hdl/chisel/src/coralnpu" CACHE INTERNAL "")
+set(COREINTNPU_CORE_MINI_AXI_SIM_DIR "${_CORE_MINI_SIM_INC_ROOT}/hdl/chisel/src/coreintnpu" CACHE INTERNAL "")
 set(COREINTNPU_VME_CORE_MINI_AXI_SIM_DIR "${_SIM_OUT_DIR}/vme_core_mini_axi" CACHE INTERNAL "")
 set(COREINTNPU_VME_CORE_MINI_HIGHMEM_AXI_SIM_DIR "${_SIM_OUT_DIR}/vme_core_mini_highmem_axi" CACHE INTERNAL "")
 set(COREINTNPU_VME_CORE_MINI_VERIFICATION_AXI_SIM_DIR "${_SIM_OUT_DIR}/vme_core_mini_verification_axi" CACHE INTERNAL "")
@@ -160,7 +160,7 @@ set(COREINTNPU_RVV_CORE_MINI_AXI_PROD_SV "${_PROD_OUT_DIR}/rvv_core_mini_axi/Rvv
 # ==============================================================================
 # Decode table / ISA alphabet dump (for ISG unit tests)
 # ==============================================================================
-set(_ALPHABET_JSON "${CMAKE_BINARY_DIR}/hdl/chisel/src/coralnpu/alphabet_core_mini_axi.json")
+set(_ALPHABET_JSON "${CMAKE_BINARY_DIR}/hdl/chisel/src/coreintnpu/alphabet_core_mini_axi.json")
 set(_DECODE_DUMP_WRAPPER "${CMAKE_BINARY_DIR}/chisel_decode_dump.sh")
 file(WRITE "${_DECODE_DUMP_WRAPPER}" "#!/usr/bin/env bash
 set -euo pipefail
@@ -174,7 +174,7 @@ exec java \\
   -Dfile.encoding=UTF-8 \\
   -Duser.timezone=UTC \\
   -cp \"\${CP}\" \\
-  coralnpu.DecodeTableDump --config=core_mini_axi \"--output=\${OUT_JSON}\"
+  coreintnpu.DecodeTableDump --config=core_mini_axi \"--output=\${OUT_JSON}\"
 ")
 file(CHMOD "${_DECODE_DUMP_WRAPPER}" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
 
@@ -225,7 +225,7 @@ if(COREINTNPU_BUILD_TESTS)
   coreintnpu_add_chisel_test(NAME "hdl/chisel/src/common/aligner_test" SUITES common.AlignerSpec)
   coreintnpu_add_chisel_test(NAME "hdl/chisel/src/common/async_queue_smoke_test" SUITES common.AsyncQueueSmokeSpec)
   coreintnpu_add_chisel_test(NAME "hdl/chisel/src/common/circular_buffer_multi_test" SUITES common.CircularBufferMultiSpec)
-  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/common/coralnpu_arbiter_test" SUITES common.CoralNPUArbiterSpec)
+  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/common/coreintnpu_arbiter_test" SUITES common.CoreIntNPUArbiterSpec)
   coreintnpu_add_chisel_test(NAME "hdl/chisel/src/common/fifo_state_test" SUITES common.FIFOStateSpec)
   coreintnpu_add_chisel_test(NAME "hdl/chisel/src/common/fma_test" SUITES common.FmaSpec)
   coreintnpu_add_chisel_test(NAME "hdl/chisel/src/common/fp_test" SUITES common.FpSpec)
@@ -238,27 +238,27 @@ if(COREINTNPU_BUILD_TESTS)
   coreintnpu_add_chisel_test(NAME "hdl/chisel/src/common/sv_generation_utils_test"
     SUITES common.GenerateInterfaceSpec common.ChiselEmitterSpec)
 
-  # --- hdl/chisel/src/coralnpu ---
-  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coralnpu/clock_gate_test" SUITES coralnpu.ClockGateSpec)
-  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coralnpu/coralnpu_core_axi_csr_test"
-    SUITES coralnpu.CoreTlulAxiCSRSpec coralnpu.CoreAxiInstructionFetchSpec coralnpu.CoreDomainTlulBridgeSpec)
-  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coralnpu/coralnpu_retirement_buffer_tests" SUITES coralnpu.RetirementBufferSpec)
-  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coralnpu/rvv_decode_tests" SUITES coralnpu.rvv.RvvS1DecodeInstructionSpec)
-  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coralnpu/coralnpu_alu_tests" SUITES coralnpu.AluSpec coralnpu.Alu64Spec)
-  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coralnpu/coralnpu_csr_tests" SUITES coralnpu.CsrSpec)
-  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coralnpu/coralnpu_decode_tests" SUITES coralnpu.DecodeInstructionSpec)
-  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coralnpu/coralnpu_dispatch_branch_align_tests" SUITES coralnpu.DispatchBranchAlignSpec)
-  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coralnpu/coralnpu_dispatch_lsu_interlock_tests" SUITES coralnpu.DispatchLsuInterlockSpec)
-  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coralnpu/coralnpu_dispatch_rvv_interlock_tests" SUITES coralnpu.DispatchRvvInterlockSpec)
-  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coralnpu/coralnpu_dispatch_scoreboard_tests" SUITES coralnpu.DispatchScoreboardSpec)
-  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coralnpu/coralnpu_dvu_tests" SUITES coralnpu.DvuSpec coralnpu.Dvu64Spec)
-  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coralnpu/coralnpu_fregfile_tests" SUITES coralnpu.FRegfileSpec TIMEOUT 600)
-  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coralnpu/coralnpu_fetch_control_tests" SUITES coralnpu.FetchControlSpec)
-  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coralnpu/coralnpu_fetch_reorder_buffer_tests" SUITES coralnpu.FetchReorderBufferSpec)
-  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coralnpu/coralnpu_fetcher_tests" SUITES coralnpu.FetcherSpec)
-  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coralnpu/coralnpu_fpu_tests" SUITES coralnpu.FpuSpec TIMEOUT 600)
-  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coralnpu/coralnpu_lsu_tests" SUITES coralnpu.LsuSpec TIMEOUT 600)
-  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coralnpu/coralnpu_mlu_tests" SUITES coralnpu.MluSpec coralnpu.Mlu64Spec)
+  # --- hdl/chisel/src/coreintnpu ---
+  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coreintnpu/clock_gate_test" SUITES coreintnpu.ClockGateSpec)
+  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coreintnpu/coreintnpu_core_axi_csr_test"
+    SUITES coreintnpu.CoreTlulAxiCSRSpec coreintnpu.CoreAxiInstructionFetchSpec coreintnpu.CoreDomainTlulBridgeSpec)
+  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coreintnpu/coreintnpu_retirement_buffer_tests" SUITES coreintnpu.RetirementBufferSpec)
+  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coreintnpu/rvv_decode_tests" SUITES coreintnpu.rvv.RvvS1DecodeInstructionSpec)
+  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coreintnpu/coreintnpu_alu_tests" SUITES coreintnpu.AluSpec coreintnpu.Alu64Spec)
+  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coreintnpu/coreintnpu_csr_tests" SUITES coreintnpu.CsrSpec)
+  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coreintnpu/coreintnpu_decode_tests" SUITES coreintnpu.DecodeInstructionSpec)
+  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coreintnpu/coreintnpu_dispatch_branch_align_tests" SUITES coreintnpu.DispatchBranchAlignSpec)
+  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coreintnpu/coreintnpu_dispatch_lsu_interlock_tests" SUITES coreintnpu.DispatchLsuInterlockSpec)
+  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coreintnpu/coreintnpu_dispatch_rvv_interlock_tests" SUITES coreintnpu.DispatchRvvInterlockSpec)
+  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coreintnpu/coreintnpu_dispatch_scoreboard_tests" SUITES coreintnpu.DispatchScoreboardSpec)
+  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coreintnpu/coreintnpu_dvu_tests" SUITES coreintnpu.DvuSpec coreintnpu.Dvu64Spec)
+  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coreintnpu/coreintnpu_fregfile_tests" SUITES coreintnpu.FRegfileSpec TIMEOUT 600)
+  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coreintnpu/coreintnpu_fetch_control_tests" SUITES coreintnpu.FetchControlSpec)
+  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coreintnpu/coreintnpu_fetch_reorder_buffer_tests" SUITES coreintnpu.FetchReorderBufferSpec)
+  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coreintnpu/coreintnpu_fetcher_tests" SUITES coreintnpu.FetcherSpec)
+  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coreintnpu/coreintnpu_fpu_tests" SUITES coreintnpu.FpuSpec TIMEOUT 600)
+  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coreintnpu/coreintnpu_lsu_tests" SUITES coreintnpu.LsuSpec TIMEOUT 600)
+  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coreintnpu/coreintnpu_mlu_tests" SUITES coreintnpu.MluSpec coreintnpu.Mlu64Spec)
 
   # --- hdl/chisel/src/peripherals ---
   coreintnpu_add_chisel_test(NAME "hdl/chisel/src/peripherals/peripheral_tests"

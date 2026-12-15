@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -15,7 +16,7 @@
 #include <cstring>
 #include <type_traits>
 
-#include "coralnpu_test_utils/rvv_cpp_util.h"
+#include "coreintnpu_test_utils/rvv_cpp_util.h"
 
 #ifndef MAX_VREG_GROUP_BYTES
 #define MAX_VREG_GROUP_BYTES 128

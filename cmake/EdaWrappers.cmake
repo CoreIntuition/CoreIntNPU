@@ -16,7 +16,7 @@
 #   - coreintnpu_fpga_bitstream : Xilinx Vivado + FuseSoC Nexus bitstream build
 #   - coreintnpu_synth_asap7    : OpenROAD/Yosys ASAP7 16-partition synthesis flow
 #   - coreintnpu_vcs_sim        : Synopsys VCS cocotb simulation model build
-#   - coreintnpu_uvm_sim        : UVM DV testbench build (tests/uvm/coralnpu_dv.f)
+#   - coreintnpu_uvm_sim        : UVM DV testbench build (tests/uvm/coreintnpu_dv.f)
 #
 # None of these targets are built by default `all` or CI; invoke explicitly via
 # `cmake --build --preset dev --target <name>`.
@@ -44,7 +44,7 @@ WORK_ROOT=\"${_EDA_OUT_DIR}/fpga_nexus\"
 mkdir -p \"\${WORK_ROOT}\"
 exec fusesoc --cores-root=\"${CMAKE_SOURCE_DIR}/fpga\" --cores-root=\"${CMAKE_SOURCE_DIR}/hdl/verilog\" \\
   run --target=synth --setup --build --build-root=\"\${WORK_ROOT}\" \\
-  com.google.coralnpu:fpga:chip_nexus:0.1
+  com.coreintuition.coreintnpu:fpga:chip_nexus:0.1
 ")
   file(CHMOD "${_FPGA_SCRIPT}" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
 
@@ -140,7 +140,7 @@ exec vcs -full64 -sverilog +acc+3 +vpi+1 -debug_access+r+w+wn+f+fn+cbk \\
   )
 
   # ----------------------------------------------------------------------------
-  # 4. UVM DV Simulation Build (tests/uvm/coralnpu_dv.f)
+  # 4. UVM DV Simulation Build (tests/uvm/coreintnpu_dv.f)
   # ----------------------------------------------------------------------------
   set(_UVM_SCRIPT "${_EDA_OUT_DIR}/run_uvm_sim.sh")
   file(WRITE "${_UVM_SCRIPT}" "#!/usr/bin/env bash
@@ -159,13 +159,13 @@ mkdir -p \"\${OUT_DIR}\"
 if command -v vcs >/dev/null 2>&1; then
   cd \"\${OUT_DIR}\"
   exec vcs -full64 -sverilog -ntb_opts uvm-1.2 -timescale=1ns/1ps \\
-    -f \"${CMAKE_SOURCE_DIR}/tests/uvm/coralnpu_dv.f\" \\
+    -f \"${CMAKE_SOURCE_DIR}/tests/uvm/coreintnpu_dv.f\" \\
     \"\${SV_FILE}\" \\
     -o simv_uvm
 else
   exec \"${COREINTNPU_VERILATOR_BIN}\" --binary -j 4 --timing -Mdir \"\${OUT_DIR}\" \\
     \"+incdir+\${UVM_HOME}/src\" \"\${UVM_HOME}/src/uvm_pkg.sv\" \\
-    -f \"${CMAKE_SOURCE_DIR}/tests/uvm/coralnpu_dv.f\" \\
+    -f \"${CMAKE_SOURCE_DIR}/tests/uvm/coreintnpu_dv.f\" \\
     \"\${SV_FILE}\"
 fi
 ")

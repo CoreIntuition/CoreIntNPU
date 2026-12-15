@@ -1,6 +1,6 @@
-# CoralNPU Chisel Style Guide
+# CoreIntNPU Chisel Style Guide
 
-This guide defines idiomatic Chisel for CoralNPU RTL and unit tests.
+This guide defines idiomatic Chisel for CoreIntNPU RTL and unit tests.
 It covers language idioms, hardware structure, deterministic elaboration,
 and `ChiselSim` test suite organization.
 
@@ -10,7 +10,7 @@ focused and easy to review.
 
 ## 1. Automated Checks and Formatting
 
-CoralNPU enforces a subset of this guide automatically in CI:
+CoreIntNPU enforces a subset of this guide automatically in CI:
 
 - **Formatting (`scalafmt`)**: Root `.scalafmt` (Scala 2.13, 100-column
   limit, 2-space indentation, `align.preset = more`, scalastyle import
@@ -43,14 +43,14 @@ CoralNPU enforces a subset of this guide automatically in CI:
 - Start every new `.scala` file with the standard Apache 2.0 license
   header using the current year (`// Copyright YYYY Google LLC`). Keep
   the original year on pre-existing files.
-- Use **CoralNPU** and **Chisel** in new names, comments, and docs.
+- Use **CoreIntNPU** and **Chisel** in new names, comments, and docs.
   Avoid legacy codenames, colloquialisms (such as `VanillaTileLink`),
   or unestablished acronyms.
 
 ### Identifier Naming and Casing
 
 - Use `camelCase` for pure Chisel and Scala internals, methods, values,
-  and internal CoralNPU `Bundle` fields.
+  and internal CoreIntNPU `Bundle` fields.
 - Use `snake_case` at external SystemVerilog, blackbox, or bus-protocol
   boundaries (such as TL-UL, AXI, OpenTitan, and FPnew interfaces) so
   emitted port names match external specifications and blackbox ports.
@@ -344,7 +344,7 @@ Reuse existing `common/` utilities before writing new helpers:
 | `VectorWindow.{mux2,mux4,circularMux2,circularMux4}` | Radix-2/radix-4 barrel-shift window extractors |
 | `OneHotInOrder`, `IrrevocableChecker`, `MakeIrrevocable` | Unary ordering check and `IrrevocableIO` stability assertions |
 | `LoopingCounter` | Self-contained wraparound counter `Bundle` |
-| `CoralNPURRArbiter`, `CircularBufferMulti`, `IndexAllocatorShifting`, `Aligner` | Reusable structural primitives (also `coralnpu.GateDecoupled`, `bus.TlulLocalXbar`) |
+| `CoreIntNPURRArbiter`, `CircularBufferMulti`, `IndexAllocatorShifting`, `Aligner` | Reusable structural primitives (also `coreintnpu.GateDecoupled`, `bus.TlulLocalXbar`) |
 | `ChiselEmitter.emit(...)` | Unified monolithic `.sv` and split-module `.zip` emitter |
 
 ## 5. Parameterization, Clocking, and Synthesis
@@ -498,7 +498,7 @@ bits):
   imports in non-emitter files.
 - Keep `--enableVerification=True` strictly isolated to verification
   targets. Never add it to shared generator flag lists in
-  `hdl/chisel/src/coralnpu/flags.bzl`; it introduces non-synthesizable
+  `hdl/chisel/src/coreintnpu/flags.bzl`; it introduces non-synthesizable
   logic that breaks production synthesis.
 - Elaborate full top-level targets (such as `RvvCoreMiniAxi.sv` or
   `CoreMiniAxi.sv`) when changing shared RTL so cross-module FIRRTL
@@ -570,7 +570,7 @@ JVMs, operating systems, timezones, and host configurations. The
 Every `simulate(new MyModule(p))` invocation runs Scala elaboration,
 FIRRTL lowering, Verilator C++ code generation, compilation, and
 linking (typically 3–5 seconds per call, versus milliseconds of cycle
-execution). CoralNPU uses a two-tier structure to stay fast and
+execution). CoreIntNPU uses a two-tier structure to stay fast and
 flake-free:
 
 1. **Bazel target tier — one ScalaTest suite per `chisel_test` target.**
@@ -585,7 +585,7 @@ flake-free:
    `simulate`, and isolate each sub-test in a braced lexical scope
    `{ ... }`.
 
-Reference implementation: `hdl/chisel/src/coralnpu/scalar/AluTest.scala`.
+Reference implementation: `hdl/chisel/src/coreintnpu/scalar/AluTest.scala`.
 
 ```scala
 class MyModuleSpec extends AnyFreeSpec with ChiselSim {

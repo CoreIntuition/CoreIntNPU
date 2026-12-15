@@ -1,5 +1,5 @@
 CAPI=2:
-name: "com.google.coralnpu:fpga:display_dpi:0.1"
+name: "com.coreintuition.coreintnpu:fpga:display_dpi:0.1"
 description: "DPI-based Display Model"
 filesets:
   rtl_files:

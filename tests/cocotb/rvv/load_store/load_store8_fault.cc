@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -23,7 +24,7 @@ uint8_t *out_ptr __attribute__((section(".data"))) = &(buffer[0]);
 size_t vl __attribute__((section(".data")))        = 32;
 
 extern "C" {
-void coralnpu_exception_handler() {
+void coreintnpu_exception_handler() {
   uint32_t mcause;
   asm volatile("csrr %[mcause], mcause;" : [mcause] "=r"(mcause));
   fault_count += 1;

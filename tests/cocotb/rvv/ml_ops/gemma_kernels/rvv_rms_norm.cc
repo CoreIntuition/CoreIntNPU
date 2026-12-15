@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -19,7 +20,7 @@
 // =================================================================
 // Generic RMS Normalization Implementation
 //
-// NOTE: CoralNPU / RVV lacks native non-widening BF16 arithmetic instructions
+// NOTE: CoreIntNPU / RVV lacks native non-widening BF16 arithmetic instructions
 // for elementwise transcendental and normalization operations.
 // Therefore, BF16 tensors are widened to FP32 during vector load (vfwcvtbf16_f_f_v_f32m8),
 // computed in FP32 vector registers, and narrowed back to BF16 on vector store

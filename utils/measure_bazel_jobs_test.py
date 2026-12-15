@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -92,7 +93,7 @@ class MeasureBazelJobsTest(unittest.TestCase):
                 tmp,
                 pid=100,
                 ppid=1,
-                comm="bazel(coralnpu)",
+                comm="bazel(coreintnpu)",
                 task_states=["S"]
             )
             # Slot 1: linux-sandbox -> make -> 2 clang leaf processes

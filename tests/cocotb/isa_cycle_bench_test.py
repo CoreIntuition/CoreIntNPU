@@ -8,9 +8,9 @@ import os
 from bazel_tools.tools.python.runfiles import runfiles
 import numpy as np
 
-from coralnpu_test_utils.coralflow.runner import (
-    coralflow_main,
-    coralflow_test,
+from coreintnpu_test_utils.coreintflow.runner import (
+    coreintflow_main,
+    coreintflow_test,
     get_target_environment,
 )
 
@@ -75,11 +75,11 @@ def _compute_output_path(filename):
     return os.path.join(out_dir, filename)
 
 
-@coralflow_test
+@coreintflow_test
 async def isa_cycle_bench_test(fixture):
     """Benchmarks each instruction in BENCHMARKS on RTL and reports its cycle cost."""
     r = runfiles.Create()
-    elf_path = r.Rlocation("coralnpu_hw/tests/cocotb/isa_cycle_bench.elf")
+    elf_path = r.Rlocation("coreintnpu_hw/tests/cocotb/isa_cycle_bench.elf")
 
     md_path = _compute_output_path("measured_instruction_cycles.md")
     stats_path = _compute_output_path("measured_instruction_cycles.json")
@@ -168,4 +168,4 @@ async def isa_cycle_bench_test(fixture):
 
 
 if __name__ == "__main__":
-    coralflow_main()
+    coreintflow_main()

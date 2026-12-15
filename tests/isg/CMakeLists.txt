@@ -55,7 +55,7 @@ endforeach()
 if(COREINTNPU_ENABLE_CHISEL)
   set(_ISG_ALPHABET_ENV
     ${_ISG_ENV}
-    "ALPHABET_JSON=coralnpu_hw/hdl/chisel/src/coralnpu/alphabet_core_mini_axi.json"
+    "ALPHABET_JSON=coreintnpu_hw/hdl/chisel/src/coreintnpu/alphabet_core_mini_axi.json"
   )
   foreach(_spec
     "decode_probe_test|isa/decode_probe_test.py"

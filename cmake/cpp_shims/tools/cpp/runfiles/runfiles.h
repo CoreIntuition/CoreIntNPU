@@ -45,7 +45,7 @@ class Runfiles {
       return path;
     }
     std::string stripped = path;
-    for (const char* prefix : {"coralnpu_hw/", "_main/"}) {
+    for (const char* prefix : {"coreintnpu_hw/", "_main/"}) {
       size_t len = std::char_traits<char>::length(prefix);
       if (stripped.rfind(prefix, 0) == 0) {
         stripped = stripped.substr(len);

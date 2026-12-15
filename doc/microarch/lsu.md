@@ -99,7 +99,7 @@ Each `LsuCell` stores:
 
 ## Bus Transaction Bundling & Memory Modes
 
-CoralNPU bus transactions are aligned to 16-byte rows (`p.lsuDataBytes`). `LsuSuperSlot` maintains a sliding window of cells starting at `leadIndex`:
+CoreIntNPU bus transactions are aligned to 16-byte rows (`p.lsuDataBytes`). `LsuSuperSlot` maintains a sliding window of cells starting at `leadIndex`:
 
 ### Normal Mode (Coalesced & Snooped)
 
@@ -142,7 +142,7 @@ The LSU routes memory transactions to three distinct destinations based on physi
 
 ### `FENCE` & Total Store Order
 
-CoralNPU guarantees total memory order across all execution lanes in hardware. Standard `FENCE` instructions are recognized as NOPs at dispatch and retire immediately without stalling the pipeline.
+CoreIntNPU guarantees total memory order across all execution lanes in hardware. Standard `FENCE` instructions are recognized as NOPs at dispatch and retire immediately without stalling the pipeline.
 
 ### `FENCE.I` (Instruction Cache / Fetch Sync)
 

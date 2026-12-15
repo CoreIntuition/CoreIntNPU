@@ -1,10 +1,10 @@
-# Autonomous Agents in CoralNPU
+# Autonomous Agents in CoreIntNPU
 
-This document provides guidance for AI agents operating in the CoralNPU repository.
+This document provides guidance for AI agents operating in the CoreIntNPU repository.
 
 ## Linting and Formatting
 
-CoralNPU CI runs [`utils/run_linters.sh`](utils/run_linters.sh) on every change and rejects any commit that fails. Run `./utils/run_linters.sh` before committing or finishing a task.
+CoreIntNPU CI runs [`utils/run_linters.sh`](utils/run_linters.sh) on every change and rejects any commit that fails. Run `./utils/run_linters.sh` before committing or finishing a task.
 
 ### Usage
 

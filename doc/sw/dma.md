@@ -2,7 +2,7 @@
 
 ## Overview
 
-The CoralNPU DMA engine offloads bulk data transfers from the CPU. It supports
+The CoreIntNPU DMA engine offloads bulk data transfers from the CPU. It supports
 memory-to-memory, memory-to-peripheral, and peripheral-to-memory transfers
 using descriptor chains in memory. The CPU builds one or more descriptors,
 programs the DMA, and polls for completion.

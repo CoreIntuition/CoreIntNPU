@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -22,9 +23,9 @@ import time
 from elftools.elf.elffile import ELFFile
 from bazel_tools.tools.python.runfiles import runfiles
 try:
-    from coralnpu_hw.coralnpu_test_utils.run_binary import BinaryRunner
+    from coreintnpu_hw.coreintnpu_test_utils.run_binary import BinaryRunner
 except ImportError:
-    from coralnpu_test_utils.run_binary import BinaryRunner
+    from coreintnpu_test_utils.run_binary import BinaryRunner
 from fpga.sw.flash_tool_lib import FlashTool
 
 
@@ -65,9 +66,9 @@ def main():
         sys.exit(1)
 
     r = runfiles.Create()
-    elf_path = r.Rlocation("coralnpu_hw/fpga/flash_tool.elf")
+    elf_path = r.Rlocation("coreintnpu_hw/fpga/flash_tool.elf")
     if not elf_path or not os.path.exists(elf_path):
-        elf_path = r.Rlocation("com_google_coralnpu_hw/fpga/flash_tool.elf")
+        elf_path = r.Rlocation("com_google_coreintnpu_hw/fpga/flash_tool.elf")
         if not elf_path or not os.path.exists(elf_path):
             raise FileNotFoundError(
                 f"Could not find flash_tool.elf in runfiles"

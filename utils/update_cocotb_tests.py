@@ -1,4 +1,5 @@
 # Copyright 2025 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -20,7 +21,7 @@ def find_cocotb_tests(filename):
     with open(filename, "r") as f:
         source = f.read()
     return re.findall(
-        r"@(?:cocotb\.test|coralflow_test)(?:\([^)]*\))?\s+async def\s+(\w+)",
+        r"@(?:cocotb\.test|coreintflow_test)(?:\([^)]*\))?\s+async def\s+(\w+)",
         source,
     )
 

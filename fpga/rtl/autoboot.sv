@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -14,7 +15,7 @@
 
 module autoboot
   import tlul_pkg::*;
-  import coralnpu_tlul_pkg_32::*;
+  import coreintnpu_tlul_pkg_32::*;
 #(
     parameter logic [31:0] CsrBaseAddr = 32'h00030000
 ) (
@@ -22,8 +23,8 @@ module autoboot
     input rst_ni,
 
     // TileLink-UL Interface (Host)
-    output coralnpu_tlul_pkg_32::tl_h2d_t tl_o,
-    input  coralnpu_tlul_pkg_32::tl_d2h_t tl_i
+    output coreintnpu_tlul_pkg_32::tl_h2d_t tl_o,
+    input  coreintnpu_tlul_pkg_32::tl_d2h_t tl_i
 );
 
   // SECDED Functions for Integrity (copied from i2c_master_pkg to break dependencies)

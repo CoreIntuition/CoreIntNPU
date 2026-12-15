@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,16 +14,16 @@
 # limitations under the License.
 
 from bazel_tools.tools.python.runfiles import runfiles
-from coralnpu_test_utils.coralflow.runner import coralflow_main, coralflow_test
+from coreintnpu_test_utils.coreintflow.runner import coreintflow_main, coreintflow_test
 import numpy as np
 
 
-@coralflow_test
+@coreintflow_test
 async def csr_read_write_test(fixture):
     """Test CSR read/write operations."""
     r = runfiles.Create()
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/csr_test/csr_test_program.elf"
+        "coreintnpu_hw/tests/cocotb/csr_test/csr_test_program.elf"
     )
     if not elf_path:
         raise ValueError("Could not find ELF file. Build the target first.")
@@ -63,12 +64,12 @@ async def csr_read_write_test(fixture):
     assert test_status == 0, "CSR test failed in program"
 
 
-@coralflow_test
+@coreintflow_test
 async def csr_mcountinhibit_test(fixture):
     """Test mcountinhibit WARL behavior and mcycle/minstret counter gating."""
     r = runfiles.Create()
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/csr_test/csr_mcountinhibit_program.elf"
+        "coreintnpu_hw/tests/cocotb/csr_test/csr_mcountinhibit_program.elf"
     )
     if not elf_path:
         raise ValueError("Could not find csr_mcountinhibit_program.elf.")
@@ -112,12 +113,12 @@ async def csr_mcountinhibit_test(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def csr_readonly_shadow_test(fixture):
     """Test read-only shadow CSRs (cycle, cycleh, instret, instreth) and illegal write/time traps."""
     r = runfiles.Create()
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/csr_test/csr_readonly_shadow_program.elf"
+        "coreintnpu_hw/tests/cocotb/csr_test/csr_readonly_shadow_program.elf"
     )
     if not elf_path:
         raise ValueError("Could not find csr_readonly_shadow_program.elf.")
@@ -158,4 +159,4 @@ async def csr_readonly_shadow_test(fixture):
 
 
 if __name__ == "__main__":
-    coralflow_main()
+    coreintflow_main()

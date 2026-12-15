@@ -18,7 +18,7 @@ endif()
 
 coreintnpu_add_firmware_binary(
   NAME htif_semihosting_test
-  SRCS coralnpu/htif_semihosting_test.cc
+  SRCS coreintnpu/htif_semihosting_test.cc
   ITCM_KB 1024
   DTCM_KB 1024
   SEMIHOSTING
@@ -53,8 +53,8 @@ coreintnpu_add_verilator_library(
 )
 
 add_library(core_mini_axi_tb STATIC
-  coralnpu/core_mini_axi_tb.cc
-  coralnpu/core_mini_axi_tb.h
+  coreintnpu/core_mini_axi_tb.cc
+  coreintnpu/core_mini_axi_tb.h
 )
 target_compile_definitions(core_mini_axi_tb PUBLIC
   "VERILATOR_MODEL=VCoreMiniAxi"
@@ -80,7 +80,7 @@ target_link_libraries(core_mini_axi_tb PUBLIC
 )
 
 add_executable(core_mini_axi_sim
-  coralnpu/core_mini_axi_sim.cc
+  coreintnpu/core_mini_axi_sim.cc
 )
 target_include_directories(core_mini_axi_sim PRIVATE "${CMAKE_SOURCE_DIR}")
 target_link_libraries(core_mini_axi_sim PRIVATE
@@ -94,7 +94,7 @@ target_link_libraries(core_mini_axi_sim PRIVATE
 
 if(COREINTNPU_BUILD_TESTS)
   add_executable(core_mini_axi_non_incr_tests
-    coralnpu/core_mini_axi_non_incr_tests.cc
+    coreintnpu/core_mini_axi_non_incr_tests.cc
   )
   target_include_directories(core_mini_axi_non_incr_tests PRIVATE "${CMAKE_SOURCE_DIR}")
   target_link_libraries(core_mini_axi_non_incr_tests PRIVATE
@@ -112,7 +112,7 @@ if(COREINTNPU_BUILD_TESTS)
   )
 
   add_executable(backdoor_load_test
-    coralnpu/backdoor_load_test.cc
+    coreintnpu/backdoor_load_test.cc
   )
   target_include_directories(backdoor_load_test PRIVATE "${CMAKE_SOURCE_DIR}")
   target_link_libraries(backdoor_load_test PRIVATE

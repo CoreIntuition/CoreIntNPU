@@ -1,5 +1,6 @@
 CAPI=2:
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 # Copyright 2023 Vivante Corporation
 # Copyright lowRISC contributors.
 # Licensed under the Apache License, Version 2.0, see LICENSE for details.
@@ -11,8 +12,8 @@ filesets:
     depend:
       - lowrisc:tlul:headers
       - lowrisc:prim:subreg
-      - com.google.coralnpu:fpga:coralnpu_soc_pkg:0.1
-      - coralnpuv2:ip:coralnpu_tlul:0.1
+      - com.coreintuition.coreintnpu:fpga:coreintnpu_soc_pkg:0.1
+      - coreintnpuv2:ip:coreintnpu_tlul:0.1
       - vsi:ip:ispyocto:0.1
     files:
       - rtl/ahb_pkg.sv
@@ -32,7 +33,7 @@ filesets:
       - lowrisc:tlul:headers
       - lowrisc:tlul:trans_intg
       - lowrisc:prim:subreg
-      - com.google.coralnpu:fpga:coralnpu_soc_pkg:0.1
+      - com.coreintuition.coreintnpu:fpga:coreintnpu_soc_pkg:0.1
     files:
       - rtl/isp_config.svh: {is_include_file: true}
       - rtl/isp_wrapper_tb.sv

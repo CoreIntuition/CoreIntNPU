@@ -1,5 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -32,7 +33,7 @@ fi
 # Locate runfiles
 function rlocation() {
   local path="$1"
-  local stripped="${path#coralnpu_hw/}"
+  local stripped="${path#coreintnpu_hw/}"
   for p in "${path}" "${stripped}" "_main/${stripped}"; do
     if [[ -n "${RUNFILES_DIR:-}" && -f "${RUNFILES_DIR}/${p}" ]]; then
       echo "${RUNFILES_DIR}/${p}"
@@ -50,8 +51,8 @@ function rlocation() {
   exit 1
 }
 
-SIMULATOR="$(rlocation "coralnpu_hw/tests/vcs_sim/vme_core_mini_verification_axi_sim")"
-ELF="$(rlocation "coralnpu_hw/tests/cocotb/nop_test.elf")"
+SIMULATOR="$(rlocation "coreintnpu_hw/tests/vcs_sim/vme_core_mini_verification_axi_sim")"
+ELF="$(rlocation "coreintnpu_hw/tests/cocotb/nop_test.elf")"
 
 if [[ -z "${SIMULATOR}" || ! -x "${SIMULATOR}" ]]; then
   echo "Error: VCS simulator binary not found or not executable" >&2

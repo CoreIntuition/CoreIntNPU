@@ -1,4 +1,4 @@
-// Trivial test to validate coralnpu_v2_sim_test infrastructure.
+// Trivial test to validate coreintnpu_v2_sim_test infrastructure.
 #include <stdint.h>
 
 #include "fpga/sw/uart.h"

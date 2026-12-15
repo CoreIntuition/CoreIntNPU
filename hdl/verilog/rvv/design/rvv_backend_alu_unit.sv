@@ -124,7 +124,7 @@ module rvv_backend_alu_unit
     endcase
   end
 
-`ifdef CORALNPU_STRUCTURAL_DATAPATH
+`ifdef COREINTNPU_STRUCTURAL_DATAPATH
   always_comb begin
     alu_uop_p1_in = '0;
     if (result_valid_addsub_p0) begin

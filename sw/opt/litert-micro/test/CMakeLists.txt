@@ -64,9 +64,9 @@ coreintnpu_add_firmware_binary(
 
 if(COREINTNPU_BUILD_TESTS)
   set(_LITERT_ENV
-    "PYTHONPATH=${COREINTNPU_V2_SIM_PYBIND_DIR}:${CMAKE_SOURCE_DIR}/sw/coralnpu_sim:${CMAKE_SOURCE_DIR}:${CMAKE_SOURCE_DIR}/cmake/python_shims"
+    "PYTHONPATH=${COREINTNPU_V2_SIM_PYBIND_DIR}:${CMAKE_SOURCE_DIR}/sw/coreintnpu_sim:${CMAKE_SOURCE_DIR}:${CMAKE_SOURCE_DIR}/cmake/python_shims"
     "COREINTNPU_RUNFILES_ROOTS=${CMAKE_BINARY_DIR}:${CMAKE_SOURCE_DIR}"
-    "CORALFLOW_TARGET=npusim"
+    "COREINTFLOW_TARGET=npusim"
   )
 
   add_test(

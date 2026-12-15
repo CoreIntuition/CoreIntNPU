@@ -1,4 +1,5 @@
 # Copyright 2025 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -12,7 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-set input_bit_file "./com.google.coralnpu_fpga_chip_nexus_0.1.runs/impl_1/chip_nexus.bit"
+set input_bit_file "./com.coreintuition.coreintnpu_fpga_chip_nexus_0.1.runs/impl_1/chip_nexus.bit"
 set output_bin_file "chip_nexus.bin"
 
 if {![file exists $input_bit_file]} {
