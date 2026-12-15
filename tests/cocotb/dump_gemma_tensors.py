@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -67,7 +68,7 @@ def extract_gemma_attention_block(out_dir):
         model_id, device_map="cpu", torch_dtype=torch.float32
     )
 
-    prompt = "The architecture of the Coral NPU is designed for"
+    prompt = "The architecture of the CoreInt NPU is designed for"
     inputs = tokenizer(prompt, return_tensors="pt")
 
     extracted_data = {}

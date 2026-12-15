@@ -1,4 +1,5 @@
 // Copyright 2025 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -16,7 +17,7 @@ package top_racl_pkg;
   import tlul_pkg::*;
 
   // This is a placeholder file.
-  // Toplevel RAC-L constants for the CoralNPU SoC will be added here.
+  // Toplevel RAC-L constants for the CoreIntNPU SoC will be added here.
   parameter int unsigned NrRaclPolicies = 1;
 
   // RACL Policy selector bits

@@ -31,6 +31,13 @@ jobs:
         with:
           clean: true
 
+      - name: Brand compliance & rebrand idempotency checks
+        run: |
+          set -euo pipefail
+          python3 tools/rebrand/rebrand_test.py
+          python3 tools/rebrand/rebrand.py --check
+          python3 tools/rebrand/check_brand.py
+
       - name: Configure, build, and test via pure CMake + Mill
         run: |
           set -euo pipefail

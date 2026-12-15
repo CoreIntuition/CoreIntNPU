@@ -38,7 +38,7 @@ class _CMakeRunfiles:
     candidates = [path]
     if "/" in path:
       first, rest = path.split("/", 1)
-      if first in {"coralnpu_hw", "_main", "coralnpu"}:
+      if first in {"coreintnpu_hw", "_main", "coreintnpu"}:
         candidates.append(rest)
     for root in self._roots:
       for cand in candidates:

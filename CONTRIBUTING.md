@@ -32,7 +32,7 @@ information on using pull requests.
 ## Style Guides
 
 - **Chisel**: Follow the
-  [CoralNPU Chisel Style Guide](doc/chisel_style_guide.md) for Chisel RTL and
+  [CoreIntNPU Chisel Style Guide](doc/chisel_style_guide.md) for Chisel RTL and
   `ChiselSim` unit tests.
 
 ## Lint and Quality Checks

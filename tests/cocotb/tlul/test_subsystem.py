@@ -1,4 +1,5 @@
 # Copyright 2025 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -20,10 +21,10 @@ from cocotb.triggers import ClockCycles, RisingEdge, FallingEdge, with_timeout
 from elftools.elf.elffile import ELFFile
 from bazel_tools.tools.python.runfiles import runfiles
 
-from coralnpu_test_utils.TileLinkULInterface import TileLinkULInterface, create_a_channel_req
-from coralnpu_test_utils.axi_slave import AxiSlave
-from coralnpu_test_utils.backdoor import backdoor_load
-from coralnpu_test_utils.spi_master import SPIMaster
+from coreintnpu_test_utils.TileLinkULInterface import TileLinkULInterface, create_a_channel_req
+from coreintnpu_test_utils.axi_slave import AxiSlave
+from coreintnpu_test_utils.backdoor import backdoor_load
+from coreintnpu_test_utils.spi_master import SPIMaster
 
 # --- Constants ---
 BUS_WIDTH_BITS = 128
@@ -395,7 +396,7 @@ async def test_program_execution_via_host(dut):
 
     # Find and load the ELF file
     r = runfiles.Create()
-    elf_path = r.Rlocation("coralnpu_hw/tests/cocotb/spi_exec_test.elf")
+    elf_path = r.Rlocation("coreintnpu_hw/tests/cocotb/spi_exec_test.elf")
     assert elf_path, "Could not find ELF file"
 
     with open(elf_path, "rb") as f:
@@ -409,13 +410,13 @@ async def test_program_execution_via_host(dut):
     # 2. Release clock gate
     # 3. Release reset
 
-    coralnpu_pc_csr_addr = 0x30004
-    coralnpu_reset_csr_addr = 0x30000
+    coreintnpu_pc_csr_addr = 0x30004
+    coreintnpu_reset_csr_addr = 0x30000
 
     # Program the start PC
     dut._log.info(f"Programming start PC to 0x{entry_point:08x}")
     write_txn = create_a_channel_req(
-        address=coralnpu_pc_csr_addr,
+        address=coreintnpu_pc_csr_addr,
         data=entry_point,
         mask=0xF,
         width=host_if.width
@@ -427,7 +428,7 @@ async def test_program_execution_via_host(dut):
     # Release clock gate
     dut._log.info("Releasing clock gate...")
     write_txn = create_a_channel_req(
-        address=coralnpu_reset_csr_addr, data=1, mask=0xF, width=host_if.width
+        address=coreintnpu_reset_csr_addr, data=1, mask=0xF, width=host_if.width
     )
     await host_if.host_put(write_txn)
     resp = await host_if.host_get_response()
@@ -438,7 +439,7 @@ async def test_program_execution_via_host(dut):
     # Release reset
     dut._log.info("Releasing reset...")
     write_txn = create_a_channel_req(
-        address=coralnpu_reset_csr_addr, data=0, mask=0xF, width=host_if.width
+        address=coreintnpu_reset_csr_addr, data=0, mask=0xF, width=host_if.width
     )
     await host_if.host_put(write_txn)
     resp = await host_if.host_get_response()
@@ -491,7 +492,7 @@ async def test_program_execution_via_spi(dut):
 
     # Find and load the ELF file
     r = runfiles.Create()
-    elf_path = r.Rlocation("coralnpu_hw/tests/cocotb/spi_exec_test.elf")
+    elf_path = r.Rlocation("coreintnpu_hw/tests/cocotb/spi_exec_test.elf")
     assert elf_path, "Could not find ELF file"
 
     with open(elf_path, "rb") as f:
@@ -500,22 +501,22 @@ async def test_program_execution_via_spi(dut):
     dut._log.info(f"Program loaded via SPI. Entry point: 0x{entry_point:08x}")
 
     # --- Execute Program ---
-    coralnpu_pc_csr_addr = 0x30004
-    coralnpu_reset_csr_addr = 0x30000
+    coreintnpu_pc_csr_addr = 0x30004
+    coreintnpu_reset_csr_addr = 0x30000
 
     # Program the start PC
     dut._log.info(f"Programming start PC to 0x{entry_point:08x}")
-    await write_word_via_spi(spi_master, coralnpu_pc_csr_addr, entry_point)
+    await write_word_via_spi(spi_master, coreintnpu_pc_csr_addr, entry_point)
 
     # Release clock gate
     dut._log.info("Releasing clock gate...")
-    await write_word_via_spi(spi_master, coralnpu_reset_csr_addr, 1)
+    await write_word_via_spi(spi_master, coreintnpu_reset_csr_addr, 1)
 
     await ClockCycles(dut.io_clk_i, 1)
 
     # Release reset
     dut._log.info("Releasing reset...")
-    await write_word_via_spi(spi_master, coralnpu_reset_csr_addr, 0)
+    await write_word_via_spi(spi_master, coreintnpu_reset_csr_addr, 0)
 
     # --- Wait for Completion ---
     dut._log.info("Waiting for program to halt...")
@@ -557,7 +558,7 @@ async def test_program_execution_via_wide_spi(dut):
 
     # Find and load the ELF file
     r = runfiles.Create()
-    elf_path = r.Rlocation("coralnpu_hw/tests/cocotb/spi_exec_test.elf")
+    elf_path = r.Rlocation("coreintnpu_hw/tests/cocotb/spi_exec_test.elf")
     assert elf_path, "Could not find ELF file"
 
     with open(elf_path, "rb") as f:
@@ -568,24 +569,24 @@ async def test_program_execution_via_wide_spi(dut):
     )
 
     # --- Execute Program ---
-    coralnpu_pc_csr_addr = 0x30004
-    coralnpu_reset_csr_addr = 0x30000
+    coreintnpu_pc_csr_addr = 0x30004
+    coreintnpu_reset_csr_addr = 0x30000
 
     # Program the start PC
     dut._log.info(f"Programming start PC to 0x{entry_point:08x}")
     await write_word_via_spi(
-        wide_spi_master, coralnpu_pc_csr_addr, entry_point
+        wide_spi_master, coreintnpu_pc_csr_addr, entry_point
     )
 
     # Release clock gate
     dut._log.info("Releasing clock gate...")
-    await write_word_via_spi(wide_spi_master, coralnpu_reset_csr_addr, 1)
+    await write_word_via_spi(wide_spi_master, coreintnpu_reset_csr_addr, 1)
 
     await ClockCycles(dut.io_clk_i, 1)
 
     # Release reset
     dut._log.info("Releasing reset...")
-    await write_word_via_spi(wide_spi_master, coralnpu_reset_csr_addr, 0)
+    await write_word_via_spi(wide_spi_master, coreintnpu_reset_csr_addr, 0)
 
     # --- Wait for Completion ---
     dut._log.info("Waiting for program to halt...")
@@ -926,7 +927,7 @@ async def test_tlul_width_bridge_bug_reproduction(dut):
     # 4. Load ELF
     r = runfiles.Create()
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/rvv/arithmetics/rvv_add_int32_m1.elf"
+        "coreintnpu_hw/tests/cocotb/rvv/arithmetics/rvv_add_int32_m1.elf"
     )
     assert elf_path, "Could not find rvv_add_int32_m1.elf"
 
@@ -936,19 +937,19 @@ async def test_tlul_width_bridge_bug_reproduction(dut):
     dut._log.info(f"Program loaded. Entry point: 0x{entry_point:08x}")
 
     # 5. Execute Program
-    coralnpu_pc_csr_addr = 0x30004
-    coralnpu_reset_csr_addr = 0x30000
+    coreintnpu_pc_csr_addr = 0x30004
+    coreintnpu_reset_csr_addr = 0x30000
 
     await host_if.host_put(
         create_a_channel_req(
-            address=coralnpu_pc_csr_addr, data=entry_point, mask=0xF, width=32
+            address=coreintnpu_pc_csr_addr, data=entry_point, mask=0xF, width=32
         )
     )
     await host_if.host_get_response()
 
     await host_if.host_put(
         create_a_channel_req(
-            address=coralnpu_reset_csr_addr, data=1, mask=0xF, width=32
+            address=coreintnpu_reset_csr_addr, data=1, mask=0xF, width=32
         )
     )
     await host_if.host_get_response()
@@ -957,7 +958,7 @@ async def test_tlul_width_bridge_bug_reproduction(dut):
 
     await host_if.host_put(
         create_a_channel_req(
-            address=coralnpu_reset_csr_addr, data=0, mask=0xF, width=32
+            address=coreintnpu_reset_csr_addr, data=0, mask=0xF, width=32
         )
     )
     await host_if.host_get_response()
@@ -1019,7 +1020,7 @@ async def test_timer_interrupt(dut):
                ) > int(mtime_val1), "CLINT mtime is not incrementing"
 
     r = runfiles.Create()
-    elf_path = r.Rlocation("coralnpu_hw/tests/cocotb/timer_interrupt_test.elf")
+    elf_path = r.Rlocation("coreintnpu_hw/tests/cocotb/timer_interrupt_test.elf")
     assert elf_path, "Could not find timer_interrupt_test.elf"
 
     with open(elf_path, "rb") as f:
@@ -1030,11 +1031,11 @@ async def test_timer_interrupt(dut):
     )
 
     # Program start PC, release clock gate, release reset
-    coralnpu_pc_csr_addr = 0x30004
-    coralnpu_reset_csr_addr = 0x30000
+    coreintnpu_pc_csr_addr = 0x30004
+    coreintnpu_reset_csr_addr = 0x30000
 
     write_txn = create_a_channel_req(
-        address=coralnpu_pc_csr_addr,
+        address=coreintnpu_pc_csr_addr,
         data=entry_point,
         mask=0xF,
         width=host_if.width
@@ -1044,7 +1045,7 @@ async def test_timer_interrupt(dut):
     assert resp["error"] == 0
 
     write_txn = create_a_channel_req(
-        address=coralnpu_reset_csr_addr, data=1, mask=0xF, width=host_if.width
+        address=coreintnpu_reset_csr_addr, data=1, mask=0xF, width=host_if.width
     )
     await host_if.host_put(write_txn)
     resp = await host_if.host_get_response()
@@ -1053,7 +1054,7 @@ async def test_timer_interrupt(dut):
     await ClockCycles(dut.io_clk_i, 1)
 
     write_txn = create_a_channel_req(
-        address=coralnpu_reset_csr_addr, data=0, mask=0xF, width=host_if.width
+        address=coreintnpu_reset_csr_addr, data=0, mask=0xF, width=host_if.width
     )
     await host_if.host_put(write_txn)
     resp = await host_if.host_get_response()
@@ -1091,7 +1092,7 @@ async def test_software_interrupt(dut):
 
     r = runfiles.Create()
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/software_interrupt_test.elf"
+        "coreintnpu_hw/tests/cocotb/software_interrupt_test.elf"
     )
     assert elf_path, "Could not find software_interrupt_test.elf"
 
@@ -1103,11 +1104,11 @@ async def test_software_interrupt(dut):
     )
 
     # Program start PC, release clock gate, release reset
-    coralnpu_pc_csr_addr = 0x30004
-    coralnpu_reset_csr_addr = 0x30000
+    coreintnpu_pc_csr_addr = 0x30004
+    coreintnpu_reset_csr_addr = 0x30000
 
     write_txn = create_a_channel_req(
-        address=coralnpu_pc_csr_addr,
+        address=coreintnpu_pc_csr_addr,
         data=entry_point,
         mask=0xF,
         width=host_if.width
@@ -1117,7 +1118,7 @@ async def test_software_interrupt(dut):
     assert resp["error"] == 0
 
     write_txn = create_a_channel_req(
-        address=coralnpu_reset_csr_addr, data=1, mask=0xF, width=host_if.width
+        address=coreintnpu_reset_csr_addr, data=1, mask=0xF, width=host_if.width
     )
     await host_if.host_put(write_txn)
     resp = await host_if.host_get_response()
@@ -1126,7 +1127,7 @@ async def test_software_interrupt(dut):
     await ClockCycles(dut.io_clk_i, 1)
 
     write_txn = create_a_channel_req(
-        address=coralnpu_reset_csr_addr, data=0, mask=0xF, width=host_if.width
+        address=coreintnpu_reset_csr_addr, data=0, mask=0xF, width=host_if.width
     )
     await host_if.host_put(write_txn)
     resp = await host_if.host_get_response()
@@ -1210,7 +1211,7 @@ async def test_plic(dut):
     cocotb.start_soon(uart1_responder())
 
     r = runfiles.Create()
-    elf_path = r.Rlocation("coralnpu_hw/tests/cocotb/plic_test.elf")
+    elf_path = r.Rlocation("coreintnpu_hw/tests/cocotb/plic_test.elf")
     assert elf_path, "Could not find plic_test.elf"
 
     with open(elf_path, "rb") as f:
@@ -1219,11 +1220,11 @@ async def test_plic(dut):
     dut._log.info(f"PLIC test loaded. Entry point: 0x{entry_point:08x}")
 
     # Program start PC, release clock gate, release reset
-    coralnpu_pc_csr_addr = 0x30004
-    coralnpu_reset_csr_addr = 0x30000
+    coreintnpu_pc_csr_addr = 0x30004
+    coreintnpu_reset_csr_addr = 0x30000
 
     write_txn = create_a_channel_req(
-        address=coralnpu_pc_csr_addr,
+        address=coreintnpu_pc_csr_addr,
         data=entry_point,
         mask=0xF,
         width=host_if.width
@@ -1232,7 +1233,7 @@ async def test_plic(dut):
     await host_if.host_get_response()
 
     write_txn = create_a_channel_req(
-        address=coralnpu_reset_csr_addr, data=1, mask=0xF, width=host_if.width
+        address=coreintnpu_reset_csr_addr, data=1, mask=0xF, width=host_if.width
     )
     await host_if.host_put(write_txn)
     await host_if.host_get_response()
@@ -1240,7 +1241,7 @@ async def test_plic(dut):
     await ClockCycles(dut.io_clk_i, 1)
 
     write_txn = create_a_channel_req(
-        address=coralnpu_reset_csr_addr, data=0, mask=0xF, width=host_if.width
+        address=coreintnpu_reset_csr_addr, data=0, mask=0xF, width=host_if.width
     )
     await host_if.host_put(write_txn)
     await host_if.host_get_response()
@@ -1329,13 +1330,13 @@ async def test_ibus_fetch_from_sram(dut):
     dut._log.info("Program loaded into SRAM.")
 
     # --- Execute program from SRAM ---
-    coralnpu_pc_csr_addr = 0x30004
-    coralnpu_reset_csr_addr = 0x30000
+    coreintnpu_pc_csr_addr = 0x30004
+    coreintnpu_reset_csr_addr = 0x30000
 
     # Program the start PC to SRAM base
     dut._log.info(f"Programming start PC to 0x{SRAM_BASE:08x}")
     write_txn = create_a_channel_req(
-        address=coralnpu_pc_csr_addr,
+        address=coreintnpu_pc_csr_addr,
         data=SRAM_BASE,
         mask=0xF,
         width=host_if.width
@@ -1347,7 +1348,7 @@ async def test_ibus_fetch_from_sram(dut):
     # Release clock gate
     dut._log.info("Releasing clock gate...")
     write_txn = create_a_channel_req(
-        address=coralnpu_reset_csr_addr, data=1, mask=0xF, width=host_if.width
+        address=coreintnpu_reset_csr_addr, data=1, mask=0xF, width=host_if.width
     )
     await host_if.host_put(write_txn)
     resp = await host_if.host_get_response()
@@ -1358,7 +1359,7 @@ async def test_ibus_fetch_from_sram(dut):
     # Release reset
     dut._log.info("Releasing reset...")
     write_txn = create_a_channel_req(
-        address=coralnpu_reset_csr_addr, data=0, mask=0xF, width=host_if.width
+        address=coreintnpu_reset_csr_addr, data=0, mask=0xF, width=host_if.width
     )
     await host_if.host_put(write_txn)
     resp = await host_if.host_get_response()
@@ -1378,7 +1379,7 @@ async def test_ibus_fetch_from_sram(dut):
     assert dut.io_external_ports_fault.value == 0, "Core halted with fault!"
 
     # --- Verify the program wrote to DTCM ---
-    # Read DTCM[0] via the test host -> crossbar -> coralnpu_device -> DTCM
+    # Read DTCM[0] via the test host -> crossbar -> coreintnpu_device -> DTCM
     dut._log.info("Verifying DTCM write...")
     read_txn = create_a_channel_req(
         address=DTCM_BASE, width=host_if.width, is_read=True
@@ -1448,11 +1449,11 @@ async def test_boot_addr_sram(dut):
 
     # Do NOT write pcStartReg — it should already be SRAM_BASE from boot_addr wire.
     # Just release clock gate and reset.
-    coralnpu_reset_csr_addr = 0x30000
+    coreintnpu_reset_csr_addr = 0x30000
 
     dut._log.info("Releasing clock gate...")
     write_txn = create_a_channel_req(
-        address=coralnpu_reset_csr_addr, data=1, mask=0xF, width=host_if.width
+        address=coreintnpu_reset_csr_addr, data=1, mask=0xF, width=host_if.width
     )
     await host_if.host_put(write_txn)
     resp = await host_if.host_get_response()
@@ -1462,7 +1463,7 @@ async def test_boot_addr_sram(dut):
 
     dut._log.info("Releasing reset...")
     write_txn = create_a_channel_req(
-        address=coralnpu_reset_csr_addr, data=0, mask=0xF, width=host_if.width
+        address=coreintnpu_reset_csr_addr, data=0, mask=0xF, width=host_if.width
     )
     await host_if.host_put(write_txn)
     resp = await host_if.host_get_response()
@@ -1547,12 +1548,12 @@ async def test_boot_addr_override(dut):
     dut._log.info("Program loaded into SRAM.")
 
     # Override pcStartReg via CSR write
-    coralnpu_pc_csr_addr = 0x30004
-    coralnpu_reset_csr_addr = 0x30000
+    coreintnpu_pc_csr_addr = 0x30004
+    coreintnpu_reset_csr_addr = 0x30000
 
     dut._log.info(f"Overriding pcStartReg with 0x{SRAM_BASE:08x}...")
     write_txn = create_a_channel_req(
-        address=coralnpu_pc_csr_addr,
+        address=coreintnpu_pc_csr_addr,
         data=SRAM_BASE,
         mask=0xF,
         width=host_if.width
@@ -1564,7 +1565,7 @@ async def test_boot_addr_override(dut):
     # Release clock gate and reset
     dut._log.info("Releasing clock gate...")
     write_txn = create_a_channel_req(
-        address=coralnpu_reset_csr_addr, data=1, mask=0xF, width=host_if.width
+        address=coreintnpu_reset_csr_addr, data=1, mask=0xF, width=host_if.width
     )
     await host_if.host_put(write_txn)
     resp = await host_if.host_get_response()
@@ -1575,7 +1576,7 @@ async def test_boot_addr_override(dut):
     # Release reset
     dut._log.info("Releasing reset...")
     write_txn = create_a_channel_req(
-        address=coralnpu_reset_csr_addr, data=0, mask=0xF, width=host_if.width
+        address=coreintnpu_reset_csr_addr, data=0, mask=0xF, width=host_if.width
     )
     await host_if.host_put(write_txn)
     resp = await host_if.host_get_response()
@@ -1641,14 +1642,14 @@ async def test_boot_addr_override_via_wide_spi(dut):
     )
     await write_line_via_spi(wide_spi_master, SRAM_BASE, program_line)
 
-    coralnpu_pc_csr_addr = 0x30004
-    coralnpu_reset_csr_addr = 0x30000
+    coreintnpu_pc_csr_addr = 0x30004
+    coreintnpu_reset_csr_addr = 0x30000
 
     # Override pcStartReg via 128-bit line RMW (addr=0x30000, size=4, mask=0xFFFF)
-    await write_word_via_spi(wide_spi_master, coralnpu_pc_csr_addr, SRAM_BASE)
-    await write_word_via_spi(wide_spi_master, coralnpu_reset_csr_addr, 1)
+    await write_word_via_spi(wide_spi_master, coreintnpu_pc_csr_addr, SRAM_BASE)
+    await write_word_via_spi(wide_spi_master, coreintnpu_reset_csr_addr, 1)
     await ClockCycles(dut.io_clk_i, 1)
-    await write_word_via_spi(wide_spi_master, coralnpu_reset_csr_addr, 0)
+    await write_word_via_spi(wide_spi_master, coreintnpu_reset_csr_addr, 0)
 
     timeout_cycles = 10000
     for _ in range(timeout_cycles):
@@ -1710,27 +1711,27 @@ async def test_ddr_burst_pattern_repro(dut):
 
     # 4. Load ddr_test.elf
     r = runfiles.Create()
-    elf_path = r.Rlocation("coralnpu_hw/tests/cocotb/ddr_test.elf")
+    elf_path = r.Rlocation("coreintnpu_hw/tests/cocotb/ddr_test.elf")
     assert elf_path, "Could not find ddr_test.elf"
     with open(elf_path, "rb") as f:
         entry_point = await load_elf(dut, f, host_if)
     dut._log.info(f"ddr_test.elf loaded. Entry point: 0x{entry_point:08x}")
 
     # 5. Execute Program
-    coralnpu_pc_csr_addr = 0x30004
-    coralnpu_reset_csr_addr = 0x30000
+    coreintnpu_pc_csr_addr = 0x30004
+    coreintnpu_reset_csr_addr = 0x30000
 
     # Program PC
     await host_if.host_put(
         create_a_channel_req(
-            address=coralnpu_pc_csr_addr, data=entry_point, mask=0xF, width=32
+            address=coreintnpu_pc_csr_addr, data=entry_point, mask=0xF, width=32
         )
     )
     await host_if.host_get_response()
     # Release clock gate
     await host_if.host_put(
         create_a_channel_req(
-            address=coralnpu_reset_csr_addr, data=1, mask=0xF, width=32
+            address=coreintnpu_reset_csr_addr, data=1, mask=0xF, width=32
         )
     )
     await host_if.host_get_response()
@@ -1738,7 +1739,7 @@ async def test_ddr_burst_pattern_repro(dut):
     # Release reset
     await host_if.host_put(
         create_a_channel_req(
-            address=coralnpu_reset_csr_addr, data=0, mask=0xF, width=32
+            address=coreintnpu_reset_csr_addr, data=0, mask=0xF, width=32
         )
     )
     await host_if.host_get_response()

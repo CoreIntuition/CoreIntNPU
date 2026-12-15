@@ -1,10 +1,10 @@
-# CoralNPU Physical Implementation & Synthesis
+# CoreIntNPU Physical Implementation & Synthesis
 
-This directory contains the physical design infrastructure, synthesis automation, and timing characterization workflows for CoralNPU (`RvvCoreMiniAxi`) targeting modern open-source and predictive process design kits (PDKs) via [OpenROAD-flow-scripts (ORFS)](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts).
+This directory contains the physical design infrastructure, synthesis automation, and timing characterization workflows for CoreIntNPU (`RvvCoreMiniAxi`) targeting modern open-source and predictive process design kits (PDKs) via [OpenROAD-flow-scripts (ORFS)](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts).
 
 For complete technical documentation on the ~200 MHz ASAP7 physical design flow, structural arithmetic optimizations, and benchmark results, see:
 
-* **[BUILDING_CORALNPU_WITH_OPENROAD.md](BUILDING_CORALNPU_WITH_OPENROAD.md)**: Full physical design report, Yosys arithmetic compiler analysis, structural RTL manifest, and post-route PPA metrics.
+* **[BUILDING_COREINTNPU_WITH_OPENROAD.md](BUILDING_COREINTNPU_WITH_OPENROAD.md)**: Full physical design report, Yosys arithmetic compiler analysis, structural RTL manifest, and post-route PPA metrics.
 
 ---
 
@@ -13,7 +13,7 @@ For complete technical documentation on the ~200 MHz ASAP7 physical design flow,
 ```text
 synthesis/
 ├── .gitignore                      # Run artifact ignore rules
-├── BUILDING_CORALNPU_WITH_OPENROAD.md # ~200 MHz physical implementation guide & architectural analysis
+├── BUILDING_COREINTNPU_WITH_OPENROAD.md # ~200 MHz physical implementation guide & architectural analysis
 ├── README.md                       # This quickstart and user guide
 └── rvv_core_mini/
     ├── emit_rtl.sh                 # On-demand Bazel/Chisel SystemVerilog RTL generation
@@ -40,7 +40,7 @@ synthesis/
 
 ### Step 1: Generate RTL from Chisel
 
-From the CoralNPU repository root (`hw/coralnpu`), generate the top-level SystemVerilog netlist (`RvvCoreMiniAxi.sv`):
+From the CoreIntNPU repository root (`hw/coreintnpu`), generate the top-level SystemVerilog netlist (`RvvCoreMiniAxi.sv`):
 
 ```bash
 ./synthesis/rvv_core_mini/emit_rtl.sh

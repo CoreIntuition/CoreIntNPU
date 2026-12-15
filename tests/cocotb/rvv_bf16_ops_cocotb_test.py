@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -14,7 +15,7 @@
 
 import logging
 
-from coralnpu_test_utils.coralflow.runner import coralflow_main, coralflow_test
+from coreintnpu_test_utils.coreintflow.runner import coreintflow_main, coreintflow_test
 import ml_dtypes
 import numpy as np
 from bazel_tools.tools.python.runfiles import runfiles
@@ -25,7 +26,7 @@ async def run_bfloat16_ops_test_case(fixture, op_name, lmul, num_elements=64):
     r = runfiles.Create()
     elf_name = f"rvv_bf16_{op_name}_{lmul}.elf"
     elf_path = r.Rlocation(
-        f"coralnpu_hw/tests/cocotb/rvv/arithmetics/{elf_name}"
+        f"coreintnpu_hw/tests/cocotb/rvv/arithmetics/{elf_name}"
     )
 
     symbols = ['in_buf_1', 'in_buf_2', 'in_indices', 'out_buf', 'out_buf_f32']
@@ -126,7 +127,7 @@ def _make_bf16_op_test(op_name: str, lmul: str):
 
     _test.__name__ = f"rvv_bf16_{op_name}_{lmul}_test"
     _test.__qualname__ = _test.__name__
-    return coralflow_test(_test)
+    return coreintflow_test(_test)
 
 
 for _op in ["mac_vv", "mac_vf", "pipeline", "strided", "indexed"]:
@@ -136,4 +137,4 @@ for _op in ["mac_vv", "mac_vf", "pipeline", "strided", "indexed"]:
         )
 
 if __name__ == "__main__":
-    coralflow_main()
+    coreintflow_main()

@@ -1,5 +1,6 @@
 /*
  * Copyright 2025 Google LLC
+ * Modifications Copyright 2026 CoreIntuition
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -19,7 +20,7 @@
 
 #include <riscv_vector.h>
 
-namespace coralnpu_v2::opt {
+namespace coreintnpu_v2::opt {
 inline void* Memcpy(void* dst, const void* src, size_t n) {
   const uint8_t* s = reinterpret_cast<const uint8_t*>(src);
   uint8_t* d = reinterpret_cast<uint8_t*>(dst);
@@ -54,6 +55,6 @@ inline void* Memset(void* dst, int val, size_t n) {
   return dst;
 }
 
-}  // namespace coralnpu_v2::opt
+}  // namespace coreintnpu_v2::opt
 
 #endif  // SW_OPT_RVV_OPT_H_

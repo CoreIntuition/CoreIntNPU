@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -104,7 +105,7 @@ def main():
         else:
             os.environ["LD_LIBRARY_PATH"] = vcs_lib_dir
 
-    wrapper_path = r.Rlocation("coralnpu_hw/rules/cocotb_wrapper.py")
+    wrapper_path = r.Rlocation("coreintnpu_hw/rules/cocotb_wrapper.py")
     if not wrapper_path:
         wrapper_path = r.Rlocation("rules/cocotb_wrapper.py")
     if not wrapper_path:

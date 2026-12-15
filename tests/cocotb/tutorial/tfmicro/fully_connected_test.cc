@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -85,7 +86,7 @@ __attribute__((used, retain)) void run_ref() {
 
 __attribute__((used, retain)) void run_optimized() {
   uint64_t start = mcycle_read();
-  coralnpu_v2::opt::litert_micro::FullyConnected(params, input_shape_, input_data, filter_shape_,
+  coreintnpu_v2::opt::litert_micro::FullyConnected(params, input_shape_, input_data, filter_shape_,
                                                  filter_data, bias_shape_, bias_data, output_shape_,
                                                  output_data);
   opt_cycles = mcycle_read() - start;

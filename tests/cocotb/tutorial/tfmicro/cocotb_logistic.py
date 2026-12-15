@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,7 +14,7 @@
 # limitations under the License.
 
 from bazel_tools.tools.python.runfiles import runfiles
-from coralnpu_test_utils.coralflow.runner import coralflow_main, coralflow_test
+from coreintnpu_test_utils.coreintflow.runner import coreintflow_main, coreintflow_test
 import numpy as np
 
 
@@ -23,7 +24,7 @@ class LogisticTester:
         self.input_size = input_size
         r = runfiles.Create()
         self.elf_file = r.Rlocation(
-            "coralnpu_hw/tests/cocotb/tutorial/tfmicro/logistic_test.elf"
+            "coreintnpu_hw/tests/cocotb/tutorial/tfmicro/logistic_test.elf"
         )
         self.fixture = None
 
@@ -108,14 +109,14 @@ class LogisticTester:
         assert (opt_output == ref_output).all()
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_logistic_256(fixture):
     t = LogisticTester(input_size=256)
     await t.setup(fixture)
     await t.test()
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_logistic_1024(fixture):
     t = LogisticTester(input_size=1024)
     await t.setup(fixture)
@@ -123,4 +124,4 @@ async def test_logistic_1024(fixture):
 
 
 if __name__ == "__main__":
-    coralflow_main()
+    coreintflow_main()

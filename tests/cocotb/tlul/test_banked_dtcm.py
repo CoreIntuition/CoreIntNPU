@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -16,8 +17,8 @@ import cocotb
 import random
 from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge, RisingEdge, ClockCycles
-from coralnpu_test_utils.TileLinkULInterface import TileLinkULInterface, create_a_channel_req
-from coralnpu_test_utils.TlulVerificationEnv import TlulVerificationEnv
+from coreintnpu_test_utils.TileLinkULInterface import TileLinkULInterface, create_a_channel_req
+from coreintnpu_test_utils.TlulVerificationEnv import TlulVerificationEnv
 
 # Banked DTCM Parameters (matching Chisel configuration)
 NUM_BANKS = 8

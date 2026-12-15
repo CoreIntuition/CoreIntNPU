@@ -1,7 +1,7 @@
-package coralnpu.soc
+package coreintnpu.soc
 
 import chisel3.Data
-import coralnpu.{DmReqOp, DmRspOp, MemoryRegion, MemoryRegions, MemorySize, Parameters}
+import coreintnpu.{DmReqOp, DmRspOp, MemoryRegion, MemoryRegions, MemorySize, Parameters}
 
 // --- External Port Definitions ---
 
@@ -165,7 +165,7 @@ class SoCChiselConfig(
   val modules  = Seq(
     ChiselModuleConfig(
       name = "rvv_core",
-      moduleClass = "coralnpu.CoreTlul",
+      moduleClass = "coreintnpu.CoreTlul",
       params = CoreTlulParameters(
         lsuDataBits = 128,
         enableRvv = true,
@@ -176,8 +176,8 @@ class SoCChiselConfig(
         enableVme = enableVme,
         memoryRegions = memoryRegions
       ),
-      hostConnections = Map("io.tl_host" -> "coralnpu_core"),
-      deviceConnections = Map("io.tl_device" -> "coralnpu_device"),
+      hostConnections = Map("io.tl_host" -> "coreintnpu_core"),
+      deviceConnections = Map("io.tl_device" -> "coreintnpu_device"),
       externalPorts = Seq(
         ExternalPort("halted", Bool, Out, "io.halted"),
         ExternalPort("fault", Bool, Out, "io.fault"),

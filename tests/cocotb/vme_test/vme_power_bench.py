@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -14,14 +15,14 @@
 """Cocotb testbench for static VME GEMM power characterization and FSDB generation."""
 
 import cocotb
-from coralnpu_test_utils.sim_backends.verilator_test_fixture import VerilatorTestFixture
+from coreintnpu_test_utils.sim_backends.verilator_test_fixture import VerilatorTestFixture
 import numpy as np
 from bazel_tools.tools.python.runfiles import runfiles
 
 
 def _find_vme_elf(r, candidate_names):
     for name in candidate_names:
-        path = r.Rlocation("coralnpu_hw/tests/cocotb/vme_test/" + name)
+        path = r.Rlocation("coreintnpu_hw/tests/cocotb/vme_test/" + name)
         if path:
             return path
     raise ValueError(f"Could not find any of {candidate_names}")

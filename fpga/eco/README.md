@@ -11,7 +11,7 @@ station from 4 to 8 entries, see
 
 ## When to Use This Flow
 
-A full CoralNPU Nexus (`xcvu13p`, 4-SLR) bitstream build takes roughly 9 to 10
+A full CoreIntNPU Nexus (`xcvu13p`, 4-SLR) bitstream build takes roughly 9 to 10
 hours. Canonical CI builds leave `--//fpga:ooc_modules` empty so Vivado
 optimizes freely across all module boundaries.
 
@@ -69,9 +69,9 @@ Copy the exported artifacts out of `bazel-bin/` before editing RTL so later
 Bazel builds do not overwrite your baseline:
 
 ```bash
-mkdir -p /tmp/coralnpu_ooc_baseline
+mkdir -p /tmp/coreintnpu_ooc_baseline
 cp -a bazel-bin/fpga/build.build_chip_nexus_bitstream_matrix/exported/* \
-  /tmp/coralnpu_ooc_baseline/
+  /tmp/coreintnpu_ooc_baseline/
 ```
 
 ### 2. Re-emit RTL and Run the First Swap
@@ -83,21 +83,21 @@ a host with Vivado:
 
 ```bash
 # Regenerate the Chisel subsystem SystemVerilog (~30s warm):
-bazel build //hdl/chisel/src/soc:CoralNPUChiselSubsystemMatrixHighmem.sv
+bazel build //hdl/chisel/src/soc:CoreIntNPUChiselSubsystemMatrixHighmem.sv
 
 # Synthesize LsuV3 OOC, carve and save a reusable shell, route the delta,
 # and emit a SelectMAP .bin image:
 python3 fpga/eco/swap_ooc_module.py \
-  --checkpoint /tmp/coralnpu_ooc_baseline/chip_nexus_postroute.dcp \
+  --checkpoint /tmp/coreintnpu_ooc_baseline/chip_nexus_postroute.dcp \
   --module LsuV3 \
-  --sv bazel-bin/hdl/chisel/src/soc/CoralNPUChiselSubsystemMatrixHighmem.sv \
-  --save-shell /tmp/coralnpu_ooc_baseline/chip_nexus_LsuV3_shell.dcp \
+  --sv bazel-bin/hdl/chisel/src/soc/CoreIntNPUChiselSubsystemMatrixHighmem.sv \
+  --save-shell /tmp/coreintnpu_ooc_baseline/chip_nexus_LsuV3_shell.dcp \
   --out-bin fpga/bitstreams/chip_nexus_eco.bin
 ```
 
 If your baseline checkpoint includes the internal Xilinx DDR4 IP (instead of
 `//fpga/ip/ddr4_stub`) and you want DDR4 calibration enabled on hardware, also
-pass `--mmi /tmp/coralnpu_ooc_baseline/memories.mmi` and
+pass `--mmi /tmp/coreintnpu_ooc_baseline/memories.mmi` and
 `--elf internal/fpga/ip/ddr4/calibration_ddr.elf` (see
 [DDR4 Calibration Firmware and External Builds](#ddr4-calibration-firmware-and-external-builds)).
 
@@ -110,9 +110,9 @@ the saved shell to `--checkpoint` to skip black-boxing and shell preparation:
 
 ```bash
 python3 fpga/eco/swap_ooc_module.py \
-  --checkpoint /tmp/coralnpu_ooc_baseline/chip_nexus_LsuV3_shell.dcp \
+  --checkpoint /tmp/coreintnpu_ooc_baseline/chip_nexus_LsuV3_shell.dcp \
   --module LsuV3 \
-  --sv bazel-bin/hdl/chisel/src/soc/CoralNPUChiselSubsystemMatrixHighmem.sv \
+  --sv bazel-bin/hdl/chisel/src/soc/CoreIntNPUChiselSubsystemMatrixHighmem.sv \
   --out-bin fpga/bitstreams/chip_nexus_eco_v2.bin
 ```
 

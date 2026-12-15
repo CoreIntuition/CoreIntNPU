@@ -13,29 +13,29 @@
 # limitations under the License.
 
 coreintnpu_add_firmware_binary(
-  NAME coralnpu_v2_hello_world_add_floats
+  NAME coreintnpu_v2_hello_world_add_floats
   SRCS hello_world_add_floats.cc
   OUT_ELF_VAR _HELLO_FLOATS_ELF
 )
 
 coreintnpu_add_firmware_binary(
-  NAME coralnpu_v2_hello_world_add_floats_highmem
+  NAME coreintnpu_v2_hello_world_add_floats_highmem
   SRCS hello_world_add_floats.cc
   ITCM_KB 1024
   DTCM_KB 1024
 )
 
 coreintnpu_add_firmware_binary(
-  NAME coralnpu_v2_rvv_add_intrinsic
+  NAME coreintnpu_v2_rvv_add_intrinsic
   SRCS rvv_add_intrinsic.cc
 )
 
 if(COREINTNPU_BUILD_TESTS AND TARGET core_mini_axi_sim)
   add_test(
-    NAME "examples/coralnpu_v2_hello_world_add_floats_sim_test"
+    NAME "examples/coreintnpu_v2_hello_world_add_floats_sim_test"
     COMMAND $<TARGET_FILE:core_mini_axi_sim> --binary "${_HELLO_FLOATS_ELF}"
   )
-  set_tests_properties("examples/coralnpu_v2_hello_world_add_floats_sim_test" PROPERTIES
+  set_tests_properties("examples/coreintnpu_v2_hello_world_add_floats_sim_test" PROPERTIES
     LABELS "ci;verilator;firmware;examples"
     PASS_REGULAR_EXPRESSION "Simulation stopped by user"
     TIMEOUT 120

@@ -1,5 +1,6 @@
 /*
  * Copyright 2026 Google LLC
+ * Modifications Copyright 2026 CoreIntuition
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -40,7 +41,7 @@ test_failed_flag:
 
 .section .text
 .global main
-.global coralnpu_exception_handler
+.global coreintnpu_exception_handler
 .global jump_jal
 .global fault_jal
 .global jump_jalr
@@ -53,7 +54,7 @@ test_failed_flag:
 
 .option norelax
 
-coralnpu_exception_handler:
+coreintnpu_exception_handler:
     mv t1, ra
 
     la t6, total_traps

@@ -2,7 +2,7 @@
 `ifndef HDL_VERILOG_RVV_DESIGN_RVV_SVH
 `include "rvv_backend.svh"
 `endif
-`ifdef CORALNPU_STRUCTURAL_DATAPATH
+`ifdef COREINTNPU_STRUCTURAL_DATAPATH
 `ifndef ALU_DEFINE_SVH
 `include "rvv_backend_alu.svh"
 `endif
@@ -66,7 +66,7 @@ module rvv_backend_alu_unit_execution_p1
   logic   [`VLENB-1:0]                    cout8;
   logic   [`VLENH-1:0]                    cout16;
   logic   [`VLENW-1:0]                    cout32;  
-`ifndef CORALNPU_STRUCTURAL_DATAPATH
+`ifndef COREINTNPU_STRUCTURAL_DATAPATH
   logic   [`VLENB-1:0][`BYTE_WIDTH-1:0]   round8_src;
   logic   [`VLENH-1:0][`HWORD_WIDTH-1:0]  round16_src;
   logic   [`VLENW-1:0][`WORD_WIDTH-1:0]   round32_src;
@@ -184,7 +184,7 @@ module rvv_backend_alu_unit_execution_p1
 //    
 // calculate the result
 //
-`ifdef CORALNPU_STRUCTURAL_DATAPATH
+`ifdef COREINTNPU_STRUCTURAL_DATAPATH
   generate
     for (j = 0; j < `VLENW; j = j + 1) begin : gen_alu_p1_lane
       rvv_backend_alu_addsub_p1_datapath u_alu_p1_dp (

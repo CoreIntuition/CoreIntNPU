@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -49,7 +50,7 @@ int main() {
     paint.Width = TEXT_W;
     paint.Height = TEXT_H;
     // Draw string into buffer
-    Paint_DrawString_EN(&paint, 0, 0, "Hello Coral!", &Font16, BLUE, WHITE);
+    Paint_DrawString_EN(&paint, 0, 0, "Hello CoreInt!", &Font16, BLUE, WHITE);
     // Swap bytes for Big Endian display (RISC-V is Little Endian)
     for(int i = 0; i < TEXT_W * TEXT_H; i++) {
         text_buffer[i] = (text_buffer[i] << 8) | (text_buffer[i] >> 8);

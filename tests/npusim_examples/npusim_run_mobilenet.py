@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,17 +14,17 @@
 # limitations under the License.
 
 from bazel_tools.tools.python.runfiles import runfiles
-from coralnpu_test_utils.coralflow.runner import coralflow_main, coralflow_test
+from coreintnpu_test_utils.coreintflow.runner import coreintflow_main, coreintflow_test
 import numpy as np
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def run_full_mobilenet(fixture):
     print("Running full mobilenet...")
     r = runfiles.Create()
     symbols = await fixture.load_elf_and_lookup_symbols(
         r.Rlocation(
-            "coralnpu_hw/tests/npusim_examples/run_full_mobilenet_v1_binary.elf"
+            "coreintnpu_hw/tests/npusim_examples/run_full_mobilenet_v1_binary.elf"
         ),
         symbols=["inference_status", "inference_input", "inference_output"],
         optional=True,
@@ -59,4 +60,4 @@ async def run_full_mobilenet(fixture):
 
 
 if __name__ == "__main__":
-    coralflow_main()
+    coreintflow_main()

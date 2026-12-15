@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,7 +14,7 @@
 # limitations under the License.
 
 from bazel_tools.tools.python.runfiles import runfiles
-from coralnpu_test_utils.coralflow.runner import coralflow_main, coralflow_test
+from coreintnpu_test_utils.coreintflow.runner import coreintflow_main, coreintflow_test
 import numpy as np
 
 
@@ -34,7 +35,7 @@ class FullyConnectedTester:
 
         r = runfiles.Create()
         self.elf_file = r.Rlocation(
-            "coralnpu_hw/tests/cocotb/tutorial/tfmicro/fully_connected_test.elf"
+            "coreintnpu_hw/tests/cocotb/tutorial/tfmicro/fully_connected_test.elf"
         )
         self.fixture = None
 
@@ -128,21 +129,21 @@ class FullyConnectedTester:
         assert (opt_output == ref_output).all()
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_fc_16_16(fixture):
     t = FullyConnectedTester(batches=1, input_depth=16, output_depth=16)
     await t.setup(fixture)
     await t.test()
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_fc_64_64(fixture):
     t = FullyConnectedTester(batches=1, input_depth=64, output_depth=64)
     await t.setup(fixture)
     await t.test()
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_fc_256_256(fixture):
     t = FullyConnectedTester(batches=1, input_depth=256, output_depth=256)
     await t.setup(fixture)
@@ -150,4 +151,4 @@ async def test_fc_256_256(fixture):
 
 
 if __name__ == "__main__":
-    coralflow_main()
+    coreintflow_main()

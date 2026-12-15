@@ -1,6 +1,6 @@
-# CoralNPU Nexus FPGA Operations
+# CoreIntNPU Nexus FPGA Operations
 
-This document describes how to operate the CoralNPU Nexus FPGA emulation boards (e.g., Board 09, Board 10) in the lab.
+This document describes how to operate the CoreIntNPU Nexus FPGA emulation boards (e.g., Board 09, Board 10) in the lab.
 
 ## Loading the Bitstream
 

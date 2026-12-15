@@ -116,7 +116,7 @@ logic [`VLENH-1:0][`WORD_WIDTH:0]     vmac_mul_add_eew16_widen_d1;
 logic [`VLENH-1:0][`WORD_WIDTH:0]     vmac_mul_sub_eew16_widen_d1;
 logic [2*`VLEN-1:0]                   vmac_rslt_eew16_widen_d1;
 
-`ifndef CORALNPU_STRUCTURAL_DATAPATH
+`ifndef COREINTNPU_STRUCTURAL_DATAPATH
 logic [`VLENW-1:0][17:0]              mac_rslt_part16_eew32_d1;
 logic [`VLENW-1:0][33:0]              mac_rslt_part32_eew32_d1;
 logic [`VLENW-1:0][49:0]              mac_rslt_part48_eew32_d1;
@@ -124,14 +124,14 @@ logic [`VLENW-1:0][2*`WORD_WIDTH-1:0] mac_rslt_full_eew32_d1;
 `endif
 logic [2*`VLEN-1:0]                   mac_rslt_eew32_widen_d1;
 logic [`VLEN-1:0]                     mac_rslt_eew32_no_widen_d1;
-`ifndef CORALNPU_STRUCTURAL_DATAPATH
+`ifndef COREINTNPU_STRUCTURAL_DATAPATH
 logic [`VLENW-1:0]                    vsmul_round_incr_eew32_d1;
 logic [`VLEN-1:0]                     vsmul_rslt_eew32_d1;
 `endif
 logic [`VLENW-1:0]                    vsmul_sat_eew32_d1;
 logic [`VLEN-1:0]                     mac_rslt_eew32_d1;
 logic [`VLENB-1:0]                    update_vxsat_eew32_d1;
-`ifndef CORALNPU_STRUCTURAL_DATAPATH
+`ifndef COREINTNPU_STRUCTURAL_DATAPATH
 logic [`VLENW-1:0][`WORD_WIDTH:0]     vmac_mul_add_eew32_no_widen_d1;
 logic [`VLENW-1:0][`WORD_WIDTH:0]     vmac_mul_sub_eew32_no_widen_d1;
 logic [`VLEN-1:0]                     vmac_rslt_eew32_no_widen_d1;
@@ -892,7 +892,7 @@ always_comb begin
 end
 
 //eew32
-`ifdef CORALNPU_STRUCTURAL_DATAPATH
+`ifdef COREINTNPU_STRUCTURAL_DATAPATH
 generate
   for (genvar mac_i = 0; mac_i < `VLENW; mac_i = mac_i + 1) begin : gen_mac_eew32_lane
     rvv_backend_mac_eew32_datapath u_mac_eew32_lane (

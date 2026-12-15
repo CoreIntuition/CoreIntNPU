@@ -1,4 +1,5 @@
 # Copyright 2025 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -52,14 +53,14 @@ if {$changed} {
 
 # Apply optional Out-of-Context (OOC) module boundary preservation when
 # --//fpga:ooc_modules=<ModuleName> is specified. Canonical builds leave
-# ::CORALNPU_OOC_MODULES empty so Vivado optimizes across all boundaries.
+# ::COREINTNPU_OOC_MODULES empty so Vivado optimizes across all boundaries.
 if {[file exists "${workroot}/vivado_ooc_modules.tcl"]} {
     source "${workroot}/vivado_ooc_modules.tcl"
 }
-if {[info exists ::CORALNPU_OOC_MODULES] && [llength $::CORALNPU_OOC_MODULES] > 0} {
+if {[info exists ::COREINTNPU_OOC_MODULES] && [llength $::COREINTNPU_OOC_MODULES] > 0} {
     set norm_workroot_prefix "[string trimright [file normalize $workroot] /]/"
     array set found_ooc_mod {}
-    foreach mod_name $::CORALNPU_OOC_MODULES {
+    foreach mod_name $::COREINTNPU_OOC_MODULES {
         set found_ooc_mod($mod_name) 0
     }
 
@@ -74,7 +75,7 @@ if {[info exists ::CORALNPU_OOC_MODULES] && [llength $::CORALNPU_OOC_MODULES] > 
         close $fp
 
         set file_modified 0
-        foreach mod_name $::CORALNPU_OOC_MODULES {
+        foreach mod_name $::COREINTNPU_OOC_MODULES {
             # Escape regex metacharacters (such as '$' in Verilog identifiers)
             # and enforce a Verilog-identifier boundary rather than \M so
             # trailing '$' characters match reliably. Also preserve any
@@ -97,7 +98,7 @@ if {[info exists ::CORALNPU_OOC_MODULES] && [llength $::CORALNPU_OOC_MODULES] > 
         }
     }
 
-    foreach mod_name $::CORALNPU_OOC_MODULES {
+    foreach mod_name $::COREINTNPU_OOC_MODULES {
         if {!$found_ooc_mod($mod_name)} {
             return -code error "Requested OOC module '${mod_name}' (--//fpga:ooc_modules) was not found in sources_1."
         }

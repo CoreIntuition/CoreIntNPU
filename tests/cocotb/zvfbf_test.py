@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -12,7 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from coralnpu_test_utils.coralflow.runner import coralflow_main, coralflow_test
+from coreintnpu_test_utils.coreintflow.runner import coreintflow_main, coreintflow_test
 from bazel_tools.tools.python.runfiles import runfiles
 import logging
 import struct
@@ -26,14 +27,14 @@ def bits_to_fp32(i):
     return struct.unpack('<f', struct.pack('<I', i & 0xFFFFFFFF))[0]
 
 
-@coralflow_test
+@coreintflow_test
 async def zvfbf_test(fixture):
     """Test that runs Zvfbfmin and Zvfbfwma instructions."""
     r = runfiles.Create()
     elf_file = 'zvfbf_test.elf'
 
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation('coralnpu_hw/tests/cocotb/' + elf_file),
+        r.Rlocation('coreintnpu_hw/tests/cocotb/' + elf_file),
         ['vfwcvt_res', 'vfncvt_res', 'vfwmacc_res']
     )
 
@@ -89,4 +90,4 @@ async def zvfbf_test(fixture):
 
 
 if __name__ == "__main__":
-    coralflow_main()
+    coreintflow_main()

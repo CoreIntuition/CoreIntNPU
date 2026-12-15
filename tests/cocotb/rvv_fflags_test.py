@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -14,18 +15,18 @@
 
 import logging
 
-from coralnpu_test_utils.coralflow.runner import coralflow_main, coralflow_test
+from coreintnpu_test_utils.coreintflow.runner import coreintflow_main, coreintflow_test
 from bazel_tools.tools.python.runfiles import runfiles
 
 
-@coralflow_test
+@coreintflow_test
 async def rvv_fflags_test(fixture):
     """Test that RVV floating point operations correctly update fflags."""
     r = runfiles.Create()
     elf_file = 'rvv_fflags_test.elf'
 
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation('coralnpu_hw/tests/cocotb/' + elf_file), [
+        r.Rlocation('coreintnpu_hw/tests/cocotb/' + elf_file), [
             'fflags_initial',
             'fflags_divzero',
             'fcsr_divzero',
@@ -114,4 +115,4 @@ async def rvv_fflags_test(fixture):
 
 
 if __name__ == "__main__":
-    coralflow_main()
+    coreintflow_main()

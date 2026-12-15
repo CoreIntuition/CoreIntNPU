@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -419,7 +420,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--preset",
         choices=sorted(PRESET_DEFINES.keys()),
         default="matrix",
-        help="CoralNPU Nexus Verilog macro preset (default: matrix).",
+        help="CoreIntNPU Nexus Verilog macro preset (default: matrix).",
     )
     parser.add_argument(
         "--define",
