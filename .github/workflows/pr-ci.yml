@@ -22,49 +22,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  bazel-ci:
-    runs-on: [self-hosted, linux, x64, coreint-builder]
-    timeout-minutes: 120
-    env:
-      BAZEL_REPO_CACHE: /home/claus/.cache/bazel-ci/repo-cache
-      BAZEL_DISK_CACHE: /home/claus/.cache/bazel-ci/disk-cache
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          clean: true
-
-      - name: Run core PR unit tests
-        run: |
-          set -euo pipefail
-          mkdir -p "${BAZEL_REPO_CACHE}" "${BAZEL_DISK_CACHE}"
-          bazel test \
-            --build_tests_only \
-            --test_summary=terse \
-            --repository_cache="${BAZEL_REPO_CACHE}" \
-            --disk_cache="${BAZEL_DISK_CACHE}" \
-            //hdl/... \
-            //utils/... \
-            //rules/... \
-            //coralnpu_test_utils/... \
-            //sw/utils/nexus_loader/... \
-            //tests/verilator_sim/...
-
-      - name: Run extended simulator & cocotb suite (nightly / full)
-        if: github.event_name == 'schedule' || inputs.suite == 'full'
-        run: |
-          set -euo pipefail
-          bazel test \
-            --build_tests_only \
-            --test_summary=terse \
-            --repository_cache="${BAZEL_REPO_CACHE}" \
-            --disk_cache="${BAZEL_DISK_CACHE}" \
-            //sw/coralnpu_sim:coralnpu_v2_sim_test \
-            //sw/coralnpu_sim:spike_simulator_test \
-            //sw/opt/litert-micro/test:conv_sim_test_npusim \
-            //sw/opt/litert-micro/test:max_pool_sim_test_npusim \
-            //tests/cocotb/coralnpu_dv:smoke_test
-
   cmake-ci:
     runs-on: [self-hosted, linux, x64, coreint-builder]
     timeout-minutes: 120

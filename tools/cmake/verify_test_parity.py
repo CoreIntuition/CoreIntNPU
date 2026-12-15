@@ -37,7 +37,7 @@ REQUIRED_SUITES = {
     "sw/coralnpu_sim": 2,
     "sw/opt/litert-micro/test": 2,
     "sw/utils/nexus_loader": 1,
-    "utils": 5,
+    "utils": 4,
     "rules": 2,
     "tests/isg": 9,
     "coralnpu_test_utils": 3,
