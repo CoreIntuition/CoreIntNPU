@@ -20,7 +20,11 @@
     ["coralflow", "coreintflow"],
     ["CORALFLOW", "COREINTFLOW"],
     ["-coral.", "-coreint."],
+    ["-coral/", "-coreint/"],
     ["_coral_", "_coreint_"],
+    ["_coral.vmfb", "_coreint.vmfb"],
+    ["Coral plugin activated", "CoreIntNPU plugin activated"],
+    ["Coralboard", "CoreInt board"],
     ["Hello Coral!", "Hello CoreInt!"],
     ["Coral_Logo", "CoreInt_Logo"]
   ],
