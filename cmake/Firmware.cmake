@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Bare-metal RV32IMFV firmware compilation rules mirroring rules/coralnpu_v2.bzl
+# Bare-metal RV32IMFV firmware compilation rules mirroring rules/coreintnpu_v2.bzl
 # and rules/linker.bzl. Host compiler flags are strictly isolated.
 
 include_guard(GLOBAL)
@@ -39,8 +39,8 @@ function(coreintnpu_setup_firmware_toolchain)
     set(_OBJS "")
     set(_ALL_SRCS
       "${_CRT_SRC_DIR}/crt.S"
-      "${_CRT_SRC_DIR}/coralnpu_start.S"
-      "${_CRT_SRC_DIR}/coralnpu_exceptions.cc"
+      "${_CRT_SRC_DIR}/coreintnpu_start.S"
+      "${_CRT_SRC_DIR}/coreintnpu_exceptions.cc"
       "${_CRT_SRC_DIR}/${gloss_src}"
       ${extra_srcs}
     )
@@ -82,8 +82,8 @@ function(coreintnpu_setup_firmware_toolchain)
     set("COREINTNPU_${archive_name}_LIB" "${_LIB}" CACHE INTERNAL "")
   endfunction()
 
-  _build_crt_archive(coreintnpu_fw_crt "-DSKIP_HTIF_SYMBOLS" "coralnpu_gloss.cc" "${_CRT_SRC_DIR}/cxx_guards.cc")
-  _build_crt_archive(coreintnpu_fw_crt_semihosting "" "coralnpu_htif_gloss.cc" "")
+  _build_crt_archive(coreintnpu_fw_crt "-DSKIP_HTIF_SYMBOLS" "coreintnpu_gloss.cc" "${_CRT_SRC_DIR}/cxx_guards.cc")
+  _build_crt_archive(coreintnpu_fw_crt_semihosting "" "coreintnpu_htif_gloss.cc" "")
 endfunction()
 
 # coreintnpu_generate_linker_script(
@@ -124,7 +124,7 @@ function(coreintnpu_generate_linker_script)
     set(_STACK_START_SPEC ". = ORIGIN(DTCM) + LENGTH(DTCM) - STACK_SIZE;")
   endif()
 
-  file(READ "${CMAKE_SOURCE_DIR}/toolchain/coralnpu_tcm.ld.tpl" _SCRIPT)
+  file(READ "${CMAKE_SOURCE_DIR}/toolchain/coreintnpu_tcm.ld.tpl" _SCRIPT)
   string(REPLACE "@@ITCM_LENGTH@@" "${_RULE_ITCM_KB}" _SCRIPT "${_SCRIPT}")
   string(REPLACE "@@DTCM_LENGTH@@" "${_RULE_DTCM_KB}" _SCRIPT "${_SCRIPT}")
   string(REPLACE "@@DTCM_ORIGIN@@" "${_DTCM_ORIGIN}" _SCRIPT "${_SCRIPT}")

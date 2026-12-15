@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -26,7 +27,7 @@ uint32_t fault_vstart = 0;
 
 extern rvv_test_func_t test_fn;
 
-__attribute__((interrupt)) void coralnpu_exception_handler() {
+__attribute__((interrupt)) void coreintnpu_exception_handler() {
   asm volatile(
       "csrr %[mcause], mcause \n"
       "csrr %[mepc], mepc \n"

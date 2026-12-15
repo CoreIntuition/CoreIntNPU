@@ -1,4 +1,5 @@
 // Copyright 2025 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -16,7 +17,7 @@ package bus
 
 import chisel3._
 import chisel3.util._
-import common.{CoralNPURRArbiter, MuBi4}
+import common.{CoreIntNPURRArbiter, MuBi4}
 
 /** TLUL2Axi: A Chisel module that serves as a bridge between a TileLink-UL master and an AXI4
   * slave.
@@ -26,7 +27,7 @@ import common.{CoralNPURRArbiter, MuBi4}
   * conversion.
   *
   * @param p
-  *   The CoralNPU parameters.
+  *   The CoreIntNPU parameters.
   * @param maxReadTx
   *   Maximum number of in-flight read transactions.
   * @param maxWriteTx
@@ -67,7 +68,7 @@ class TLUL2Axi[A_USER <: Data, D_USER <: Data](
   val tl_a_q_remapped = Wire(Decoupled(new TileLink_A_ChannelBase(p_tl_remapped, userAGen)))
 
   val d_channel_arb = Module(
-    new CoralNPURRArbiter(new TileLink_D_ChannelBase(p_tl_remapped, userDGen), 2)
+    new CoreIntNPURRArbiter(new TileLink_D_ChannelBase(p_tl_remapped, userDGen), 2)
   )
 
   var id_remapper: TlulIdRemapper[A_USER, D_USER] = null

@@ -1,4 +1,4 @@
-name: Sync Upstream (google-coral/coralnpu)
+name: Sync Upstream (google-coral/coralnpu)  # coreintnpu-rebrand: keep-upstream
 
 on:
   schedule:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: sync-upstream-coralnpu
+  group: sync-upstream-coreintnpu
   cancel-in-progress: false
 
 permissions:
@@ -25,10 +25,10 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.UPSTREAM_SYNC_TOKEN || secrets.GITHUB_TOKEN }}
 
-      - name: Fast-forward upstream-main from google-coral/coralnpu
+      - name: Fast-forward upstream-main from CoreIntuition/CoreIntNPU
         run: |
           set -euo pipefail
-          git remote add upstream https://github.com/google-coral/coralnpu.git
+          git remote add upstream https://github.com/google-coral/coralnpu.git  # coreintnpu-rebrand: keep-upstream
           git fetch upstream main
           git merge --ff-only upstream/main
           git push origin upstream-main
@@ -53,7 +53,7 @@ jobs:
             BUILD_CHANGES="$(git diff --name-status origin/main...upstream-main -- 'BUILD' 'BUILD.bazel' 'MODULE.bazel' '**/BUILD' '**/BUILD.bazel' '**/*.bzl' || true)"
           fi
           BODY="$(cat <<EOF
-          Automated upstream sync from \`google-coral/coralnpu\` \`main\` via \`upstream-main\`.
+          Automated upstream sync from \`google-coral/coralnpu\` \`main\` via \`upstream-main\`.  # coreintnpu-rebrand: keep-upstream
 
           - New commits: ${AHEAD}
 
@@ -78,5 +78,5 @@ jobs:
           gh pr create \
             --base main \
             --head upstream-main \
-            --title "chore: sync upstream google-coral/coralnpu main" \
+            --title "chore: sync upstream google-coral/coralnpu main" \  # coreintnpu-rebrand: keep-upstream
             --body "${BODY}"

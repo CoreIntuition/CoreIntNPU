@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -132,7 +133,7 @@ TEST_F(SramTest, BackdoorLoadAndByteWriteMask) {
   const Word128 kInit = {0x03020100u, 0x07060504u, 0x0B0A0908u, 0x0F0E0D0Cu};
   uint8_t bytes[16];
   std::memcpy(bytes, kInit.data(), sizeof(bytes));
-  ASSERT_TRUE(coralnpu::SramBackdoorLoad(/*global_addr=*/3 * 16, bytes, sizeof(bytes)));
+  ASSERT_TRUE(coreintnpu::SramBackdoorLoad(/*global_addr=*/3 * 16, bytes, sizeof(bytes)));
 
   top_->enable = 1;
   top_->write  = 0;

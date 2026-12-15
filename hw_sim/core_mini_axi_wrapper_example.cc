@@ -1,4 +1,5 @@
 // Copyright 2025 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -25,7 +26,7 @@
 
 int main() {
   VerilatedContext context;
-  context.threads(CORALNPU_VERILATOR_THREADS);
+  context.threads(COREINTNPU_VERILATOR_THREADS);
   CoreMiniAxiWrapper wrapper(&context);
   wrapper.Reset();
 

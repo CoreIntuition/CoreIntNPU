@@ -34,7 +34,7 @@ During Verilator's build process, code generators produce AST node classes, lexe
 | File | Upstream Path | Description |
 |---|---|---|
 | `verilator.BUILD.bazel` | `dependency_support/verilator/bundled.BUILD.bazel` | Complete Bazel build definition for the `@verilator` external repository (Verilator v5.052, tag `refs/tags/v5.052`). Defines `verilator_bin`, runtime C++ libraries (`libverilated`), headers, and runfiles. |
-| `verilator_utils.bzl` | `dependency_support/verilator/private/verilator_utils.bzl` | Starlark rule macros defining the custom Bazel actions that invoke `verilator_astgen.py` and `verilator_bisonpre.py`. Updated to refer to tools at `@coralnpu_hw//third_party/verilator:...`. |
+| `verilator_utils.bzl` | `dependency_support/verilator/private/verilator_utils.bzl` | Starlark rule macros defining the custom Bazel actions that invoke `verilator_astgen.py` and `verilator_bisonpre.py`. Updated to refer to tools at `@coreintnpu_hw//third_party/verilator:...`. |
 | `0001-Remove-autodetect-of-VERILATOR_ROOT.patch` | `dependency_support/verilator/0001-Remove-autodetect-of-VERILATOR_ROOT.patch` | Patch applied to `@verilator` to disable dynamic auto-detection of `VERILATOR_ROOT` from executable paths, ensuring Verilator uses Bazel runfiles paths consistently. |
 | `BUILD.bazel` | (Local) | Declares `py_binary` targets for the vendored Python helper scripts and exports files for external repository references. |
 
@@ -61,8 +61,8 @@ Verilator requires `flex`, `bison`, `m4`, `zlib`, and `gnulib` during its build.
 * **`rules/cocotb_wrapper.py`**:
   * Vendored from `bazel_rules_hdl` (`cocotb/cocotb_wrapper.py`) at commit `7a1ba0e8d229200b4628e8a676917fc6b8e165d1`.
   * Licensed under Apache 2.0 (Copyright 2023 Antmicro).
-  * Modified for CoralNPU to support running pre-compiled VCS simulation binaries, location expansion for test output XML files, and execution status code handling.
+  * Modified for CoreIntNPU to support running pre-compiled VCS simulation binaries, location expansion for test output XML files, and execution status code handling.
 * **`rules/coco_tb.bzl`**:
-  * CoralNPU's native cocotb Bazel rule implementation.
+  * CoreIntNPU's native cocotb Bazel rule implementation.
 * **`rules/repos.bzl`**:
-  * Defines repository rules (`coralnpu_repos`, `coralnpu_repos2`) pointing to the build files in this directory.
+  * Defines repository rules (`coreintnpu_repos`, `coreintnpu_repos2`) pointing to the build files in this directory.

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -30,7 +31,7 @@ class ScmInfoTest(unittest.TestCase):
                 "BUILD_EMBED_LABEL \n"
                 "BUILD_HOST example.host\n"
                 "BUILD_USER builder\n"
-                "STABLE_CORALNPU_BUILD_GIT_VERSION "
+                "STABLE_COREINTNPU_BUILD_GIT_VERSION "
                 "284f2bd95008aa65f3def70797b09c96dae7093e\n",
                 encoding="utf-8",
             )
@@ -54,7 +55,7 @@ class ScmInfoTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             status = Path(td) / "volatile-status.txt"
             status.write_text(
-                "CORALNPU_BUILD_GIT_VERSION "
+                "COREINTNPU_BUILD_GIT_VERSION "
                 "0123456789abcdef0123456789abcdef01234567\n",
                 encoding="utf-8",
             )

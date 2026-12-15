@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -15,7 +16,7 @@
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, with_timeout, Timer
-from coralnpu_test_utils.TileLinkULInterface import (
+from coreintnpu_test_utils.TileLinkULInterface import (
     TileLinkULInterface,
     create_a_channel_req,
 )

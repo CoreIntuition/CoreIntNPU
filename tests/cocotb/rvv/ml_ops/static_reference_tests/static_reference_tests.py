@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,20 +14,20 @@
 # limitations under the License.
 
 import numpy as np
-from coralnpu_test_utils.coralflow.base_fixture import BaseCoralNPUFixture
-from coralnpu_test_utils.coralflow.runner import coralflow_main, coralflow_test
+from coreintnpu_test_utils.coreintflow.base_fixture import BaseCoreIntNPUFixture
+from coreintnpu_test_utils.coreintflow.runner import coreintflow_main, coreintflow_test
 from sw.utils.metrics import log_matmul_metrics
 
 
-@coralflow_test
-async def float_matmul_16x48x16_test(fixture: BaseCoralNPUFixture):
+@coreintflow_test
+async def float_matmul_16x48x16_test(fixture: BaseCoreIntNPUFixture):
     # Frozen dimensions
     LHS_ROWS = 16
     RHS_COLS = 16
     INNER = 48
 
     await fixture.load_elf_and_lookup_symbols(
-        'coralnpu_hw/tests/cocotb/rvv/ml_ops/static_reference_tests/float_matmul_16x48x16.elf',
+        'coreintnpu_hw/tests/cocotb/rvv/ml_ops/static_reference_tests/float_matmul_16x48x16.elf',
         ['lhs_input', 'rhs_input', 'result_output', 'csr_cycle_count'],
     )
 
@@ -55,15 +56,15 @@ async def float_matmul_16x48x16_test(fixture: BaseCoralNPUFixture):
     )
 
 
-@coralflow_test
-async def int_matmul_16x48x16_test(fixture: BaseCoralNPUFixture):
+@coreintflow_test
+async def int_matmul_16x48x16_test(fixture: BaseCoreIntNPUFixture):
     # Frozen dimensions
     LHS_ROWS = 16
     RHS_COLS = 16
     INNER = 48
 
     await fixture.load_elf_and_lookup_symbols(
-        'coralnpu_hw/tests/cocotb/rvv/ml_ops/static_reference_tests/int_matmul_16x48x16.elf',
+        'coreintnpu_hw/tests/cocotb/rvv/ml_ops/static_reference_tests/int_matmul_16x48x16.elf',
         ['lhs_input', 'rhs_input', 'result_output', 'csr_cycle_count'],
     )
 
@@ -93,4 +94,4 @@ async def int_matmul_16x48x16_test(fixture: BaseCoralNPUFixture):
 
 
 if __name__ == '__main__':
-    coralflow_main()
+    coreintflow_main()

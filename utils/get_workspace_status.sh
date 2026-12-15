@@ -1,5 +1,6 @@
 #!/bin/bash
 # Copyright 2023 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -27,4 +28,4 @@ if ! git_rev=$(git rev-parse HEAD 2>/dev/null); then
   # scm_info.py uses this same special value
   git_rev="ffffffffffffffffffffffffffffffffffffffff"
 fi
-echo "STABLE_CORALNPU_BUILD_GIT_VERSION ${git_rev}"
+echo "STABLE_COREINTNPU_BUILD_GIT_VERSION ${git_rev}"

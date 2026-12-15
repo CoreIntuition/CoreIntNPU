@@ -1,4 +1,5 @@
 # Copyright 2024 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -36,8 +37,8 @@ class VersionInformation():
     def scm_revision(self,
                      default: Union[str, None] = None) -> Union[str, None]:
         return (
-            self.version_stamp.get('STABLE_CORALNPU_BUILD_GIT_VERSION')
-            or self.version_stamp.get('CORALNPU_BUILD_GIT_VERSION') or default
+            self.version_stamp.get('STABLE_COREINTNPU_BUILD_GIT_VERSION')
+            or self.version_stamp.get('COREINTNPU_BUILD_GIT_VERSION') or default
         )
 
 
@@ -54,7 +55,7 @@ def main():
     version_info = VersionInformation(args.infile)
     scm_revision = version_info.scm_revision('f' * 40)
     tpl = f"""
-package coralnpu
+package coreintnpu
 
 class ScmInfo {{
     val revision = BigInt("{scm_revision}", 16)

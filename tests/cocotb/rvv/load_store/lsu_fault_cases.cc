@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -33,7 +34,7 @@ uint32_t fault_mepc   = 0;
 uint32_t fault_mtval  = 0;
 uint32_t fault_vstart = 0;
 
-// Reserve scratch padding at __data_start__ (.sdata precedes .data in coralnpu_tcm.ld.tpl) so
+// Reserve scratch padding at __data_start__ (.sdata precedes .data in coreintnpu_tcm.ld.tpl) so
 // vector store fault subtests straddling the lower DTCM boundary do not clobber .data globals.
 uint8_t boundary_scratch[64] __attribute__((used, retain, section(".sdata")));
 
@@ -44,7 +45,7 @@ size_t vl __attribute__((section(".data")))        = 32;
 
 extern rvv_test_func_t test_fn;
 
-__attribute__((interrupt)) void coralnpu_exception_handler() {
+__attribute__((interrupt)) void coreintnpu_exception_handler() {
   asm volatile(
       "csrr %[mcause], mcause \n"
       "csrr %[mepc], mepc \n"

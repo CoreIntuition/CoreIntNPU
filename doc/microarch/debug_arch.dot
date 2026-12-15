@@ -13,7 +13,7 @@ digraph debug_arch {
   }
 
   subgraph cluster_core {
-    label="CoralNPU Core";
+    label="CoreIntNPU Core";
     core [shape=none, label=""];
   }
 

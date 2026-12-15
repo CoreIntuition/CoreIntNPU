@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -15,7 +16,7 @@
 #include <cstdint>
 
 // Base address of the DMA CSR block on the core-local fabric.
-#define CORALNPU_DMA_BASE 0x00032000u
+#define COREINTNPU_DMA_BASE 0x00032000u
 
 // Register offsets
 #define DMA_CTRL         0x00
@@ -62,7 +63,7 @@ struct DmaDeint2dTestResults {
 volatile DmaDeint2dTestResults results __attribute__((section(".data"))) = {};
 
 extern "C" {
-void coralnpu_exception_handler() {
+void coreintnpu_exception_handler() {
   results.faulted = 1;
   uint32_t local_mcause;
   asm volatile("csrr %0, mcause" : "=r"(local_mcause));
@@ -78,11 +79,11 @@ void coralnpu_exception_handler() {
 }
 
 static inline void dma_wr(uint32_t off, uint32_t v) {
-  *(volatile uint32_t *)(CORALNPU_DMA_BASE + off) = v;
+  *(volatile uint32_t *)(COREINTNPU_DMA_BASE + off) = v;
 }
 
 static inline uint32_t dma_rd(uint32_t off) {
-  return *(volatile uint32_t *)(CORALNPU_DMA_BASE + off);
+  return *(volatile uint32_t *)(COREINTNPU_DMA_BASE + off);
 }
 
 static inline void fence(void) { asm volatile("fence" ::: "memory"); }

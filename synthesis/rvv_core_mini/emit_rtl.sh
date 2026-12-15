@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -38,8 +39,8 @@ if [[ "${DEST_ARG}" = /* ]]; then
 else
   DEST_SV="$(pwd)/${DEST_ARG}"
 fi
-TARGET="//hdl/chisel/src/coralnpu/prod:RvvCoreMiniAxi.sv"
-EMITTED_REL="bazel-bin/hdl/chisel/src/coralnpu/prod/RvvCoreMiniAxi.sv"
+TARGET="//hdl/chisel/src/coreintnpu/prod:RvvCoreMiniAxi.sv"
+EMITTED_REL="bazel-bin/hdl/chisel/src/coreintnpu/prod/RvvCoreMiniAxi.sv"
 
 echo "========================================================================"
 echo " Generating SystemVerilog for RvvCoreMiniAxi via Bazel Chisel Emission"

@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -19,7 +20,7 @@
 #include "tensorflow/lite/micro/kernels/logistic.h"
 #include "tensorflow/lite/micro/micro_common.h"
 
-namespace coralnpu_v2::opt::litert_micro {
+namespace coreintnpu_v2::opt::litert_micro {
 
 void LogisticInit(int32_t input_zero_point, int32_t input_range_radius, int32_t input_multiplier,
                   int32_t input_left_shift);
@@ -30,6 +31,6 @@ void Logistic(int32_t input_zero_point, int32_t input_range_radius, int32_t inpu
 
 TFLMRegistration Register_LOGISTIC();
 
-}  // namespace coralnpu_v2::opt::litert_micro
+}  // namespace coreintnpu_v2::opt::litert_micro
 
 #endif  // SW_OPT_LITERT_MICRO_LOGISTIC_H_

@@ -1,4 +1,5 @@
 // Copyright 2025 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -23,7 +24,7 @@
 
 #include "VVmeCoreMiniAxi.h"
 #include "VVmeCoreMiniHighmemAxi.h"
-#include "hw_sim/coralnpu_simulator.h"
+#include "hw_sim/coreintnpu_simulator.h"
 #include "hw_sim/hw_primitives.h"
 
 class CoreMiniAxiWrapperBase {
@@ -46,7 +47,7 @@ template <typename Model>
 class CoreMiniAxiWrapperTemplate final : public CoreMiniAxiWrapperBase {
  public:
   explicit CoreMiniAxiWrapperTemplate(VerilatedContext *context,
-                                      const CoralNPUSimulatorOptions &options = {})
+                                      const CoreIntNPUSimulatorOptions &options = {})
       : context_(context),
         core_(context, "core"),
         options_(options),
@@ -199,7 +200,7 @@ class CoreMiniAxiWrapperTemplate final : public CoreMiniAxiWrapperBase {
  private:
   VerilatedContext* const context_;
   Model core_;
-  const CoralNPUSimulatorOptions options_;
+  const CoreIntNPUSimulatorOptions options_;
   uint64_t cycle_count_ = 0;
   Clock clock_;
   AxiSlaveWriteDriver slave_write_driver_;

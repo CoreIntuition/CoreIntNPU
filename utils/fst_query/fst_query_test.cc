@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -43,7 +44,7 @@ class FstQueryTest : public ::testing::Test {
   static std::string FindRunfile(const std::string &rel_path) {
     const char *srcdir = std::getenv("TEST_SRCDIR");
     if (srcdir != nullptr) {
-      for (const char *workspace : {"coralnpu_hw", "_main", ""}) {
+      for (const char *workspace : {"coreintnpu_hw", "_main", ""}) {
         std::filesystem::path p = std::filesystem::path(srcdir);
         if (*workspace)
           p = p / workspace;

@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,7 +14,7 @@
 # limitations under the License.
 
 from bazel_tools.tools.python.runfiles import runfiles
-from coralnpu_test_utils.coralflow.runner import coralflow_main, coralflow_test
+from coreintnpu_test_utils.coreintflow.runner import coreintflow_main, coreintflow_test
 import numpy as np
 
 
@@ -35,7 +36,7 @@ class Conv2DTest:
 
         r = runfiles.Create()
         self.elf_file = r.Rlocation(
-            'coralnpu_hw/tests/cocotb/tutorial/tfmicro/conv2d_test.elf'
+            'coreintnpu_hw/tests/cocotb/tutorial/tfmicro/conv2d_test.elf'
         )
         self.fixture = None
 
@@ -113,28 +114,28 @@ class Conv2DTest:
 # slower than `-c opt` because DCHECKs are enabled.
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_conv2d_4x1_h2w2(fixture):
     t = Conv2DTest(in_d=4, out_d=1, out_h=2, out_w=2)
     await t.load_and_populate_input(fixture)
     await t.test(ref_target=5200, opt_target=5100)
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_conv2d_9x2(fixture):
     t = Conv2DTest(in_d=9, out_d=2)
     await t.load_and_populate_input(fixture)
     await t.test(ref_target=77_959, opt_target=14_000)
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_conv2d_16x1(fixture):
     t = Conv2DTest(in_d=16, out_d=1)
     await t.load_and_populate_input(fixture)
     await t.test(ref_target=58_600, opt_target=9_700)
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_conv2d_16x3_s2(fixture):
     t = Conv2DTest(in_d=16, out_d=3, stride=2)
     await t.load_and_populate_input(fixture)
@@ -142,66 +143,66 @@ async def test_conv2d_16x3_s2(fixture):
 
 
 # A case to fall back.
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_conv2d_18x1(fixture):
     t = Conv2DTest(in_d=18, out_d=1)
     await t.load_and_populate_input(fixture)
     await t.test(ref_target=63_700, opt_target=13_600)
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_conv2d_16x16(fixture):
     t = Conv2DTest(in_d=16, out_d=16)
     await t.load_and_populate_input(fixture)
     await t.test(ref_target=913_600, opt_target=80_000)
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_conv2d_16x16_h2w8(fixture):
     t = Conv2DTest(in_d=16, out_d=16, out_h=2, out_w=8)
     await t.load_and_populate_input(fixture)
     await t.test(ref_target=747_900, opt_target=63_900)
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_conv2d_37x1_h2w2(fixture):
     t = Conv2DTest(in_d=37, out_d=1, out_h=2, out_w=2)
     await t.load_and_populate_input(fixture)
     await t.test(ref_target=14_843, opt_target=7_451)
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_conv2d_21x48_h8w8(fixture):
     t = Conv2DTest(in_d=21, out_d=48, out_h=2, out_w=2)
     await t.load_and_populate_input(fixture)
     await t.test(ref_target=438_440, opt_target=131_568)
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_conv2d_48x2(fixture):
     t = Conv2DTest(in_d=48, out_d=2)
     await t.load_and_populate_input(fixture)
     await t.test(ref_target=290_516, opt_target=31_827)
 
 
-# Skipping large tests to reduce over head on pre-submit test :test_coralnpu
+# Skipping large tests to reduce over head on pre-submit test :test_coreintnpu
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_conv2d_16x4_h8w8_s2(fixture):
     t = Conv2DTest(stride=2, in_d=16, out_d=4, out_h=8, out_w=8)
     await t.load_and_populate_input(fixture)
     await t.test(ref_target=3_190_900, opt_target=1_00_000)
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_conv2d_48x48_h2w2(fixture):
     t = Conv2DTest(in_d=48, out_d=48, out_h=2, out_w=2)
     await t.load_and_populate_input(fixture)
     await t.test_opt(opt_target=275_700)
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_conv2d_16x4_h8w8(fixture):
     t = Conv2DTest(in_d=16, out_d=4, out_h=8, out_w=8)
     await t.load_and_populate_input(fixture)
@@ -209,4 +210,4 @@ async def test_conv2d_16x4_h8w8(fixture):
 
 
 if __name__ == '__main__':
-    coralflow_main()
+    coreintflow_main()

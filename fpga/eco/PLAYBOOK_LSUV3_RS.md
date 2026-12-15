@@ -1,7 +1,7 @@
 # Playbook: Swapping an `LsuV3` Reservation-Station Change on Nexus
 
 This playbook walks through a complete Out-of-Context (OOC) module swap on the
-CoralNPU Nexus (`xcvu13p`) FPGA build. We double the `LsuV3` reservation station
+CoreIntNPU Nexus (`xcvu13p`) FPGA build. We double the `LsuV3` reservation station
 depth from 4 entries to 8 entries in Chisel, hot-swap the updated `LsuV3` into a
 boundary-preserved post-route checkpoint, and emit a bootable SelectMAP `.bin`
 image without rerunning the 10-hour full-chip build.
@@ -16,7 +16,7 @@ reference.
   2024.2** on a 64-core Linux host with 503 GiB RAM (the `xcvu13p` checkpoint
   and P&R session used ~50–60 GiB peak RAM and a few GiB of scratch disk
   space).
-* A CoralNPU checkout. **Internal DDR4 IP (`internal/fpga/ip/ddr4/`) is
+* A CoreIntNPU checkout. **Internal DDR4 IP (`internal/fpga/ip/ddr4/`) is
   optional**:
   * Without `internal/`, Bazel builds the baseline with `//fpga/ip/ddr4_stub`,
     and you omit `--mmi` and `--elf` during swaps.
@@ -26,7 +26,7 @@ reference.
 * A persistent working directory outside `bazel-bin/`:
 
 ```bash
-export ECO_WORK=/tmp/coralnpu_ooc_lsu
+export ECO_WORK=/tmp/coreintnpu_ooc_lsu
 mkdir -p "${ECO_WORK}/baseline" "${ECO_WORK}/runs"
 ```
 
@@ -87,7 +87,7 @@ What to verify:
 
 ## Step 2: Modify `LsuV3` in Chisel While Preserving Its Ports
 
-Open `hdl/chisel/src/coralnpu/scalar/Lsu.scala` and double the `LsuV3`
+Open `hdl/chisel/src/coreintnpu/scalar/Lsu.scala` and double the `LsuV3`
 reservation station from 4 entries to 8 entries. (Exact syntax or surrounding
 code may drift as `LsuV3` evolves; the key pattern is keeping `LsuV3`'s
 top-level port widths identical to the baseline checkpoint.)
@@ -135,7 +135,7 @@ Inside `class LsuV3`, update three spots:
 Run the Chisel decode/LSU interlock tests as a fast sanity check:
 
 ```bash
-bazel test //hdl/chisel/src/coralnpu:coralnpu_decode_tests
+bazel test //hdl/chisel/src/coreintnpu:coreintnpu_decode_tests
 ```
 
 ## Step 3: Re-emit the Chisel Subsystem SystemVerilog
@@ -144,7 +144,7 @@ Regenerate the Matrix Highmem SystemVerilog target (~30 seconds with a warm
 Bazel server):
 
 ```bash
-bazel build //hdl/chisel/src/soc:CoralNPUChiselSubsystemMatrixHighmem.sv
+bazel build //hdl/chisel/src/soc:CoreIntNPUChiselSubsystemMatrixHighmem.sv
 ```
 
 ## Step 4: Dry-Run Extraction and Config Check
@@ -170,7 +170,7 @@ transitive module extraction and inspect the generated Vivado configuration:
 python3 fpga/eco/swap_ooc_module.py \
   --checkpoint "${ECO_WORK}/baseline/chip_nexus_postroute.dcp" \
   --module LsuV3 \
-  --sv bazel-bin/hdl/chisel/src/soc/CoralNPUChiselSubsystemMatrixHighmem.sv \
+  --sv bazel-bin/hdl/chisel/src/soc/CoreIntNPUChiselSubsystemMatrixHighmem.sv \
   "${DDR_FLAGS[@]}" \
   --save-shell "${ECO_WORK}/baseline/chip_nexus_LsuV3_shell.dcp" \
   --out-bin "${ECO_WORK}/runs/chip_nexus_eco_rs8.bin" \
@@ -192,7 +192,7 @@ post-route hold fixing enabled so the resulting `.bin` is safe for hardware:
 python3 fpga/eco/swap_ooc_module.py \
   --checkpoint "${ECO_WORK}/baseline/chip_nexus_postroute.dcp" \
   --module LsuV3 \
-  --sv bazel-bin/hdl/chisel/src/soc/CoralNPUChiselSubsystemMatrixHighmem.sv \
+  --sv bazel-bin/hdl/chisel/src/soc/CoreIntNPUChiselSubsystemMatrixHighmem.sv \
   "${DDR_FLAGS[@]}" \
   --save-shell "${ECO_WORK}/baseline/chip_nexus_LsuV3_shell.dcp" \
   --out-bin "${ECO_WORK}/runs/chip_nexus_eco_rs8.bin" \
@@ -235,12 +235,12 @@ and point `--checkpoint` at the saved shell (`chip_nexus_LsuV3_shell.dcp`).
 This skips black-boxing, antenna cleanup, `lock_design`, and shell saving:
 
 ```bash
-bazel build //hdl/chisel/src/soc:CoralNPUChiselSubsystemMatrixHighmem.sv
+bazel build //hdl/chisel/src/soc:CoreIntNPUChiselSubsystemMatrixHighmem.sv
 
 python3 fpga/eco/swap_ooc_module.py \
   --checkpoint "${ECO_WORK}/baseline/chip_nexus_LsuV3_shell.dcp" \
   --module LsuV3 \
-  --sv bazel-bin/hdl/chisel/src/soc/CoralNPUChiselSubsystemMatrixHighmem.sv \
+  --sv bazel-bin/hdl/chisel/src/soc/CoreIntNPUChiselSubsystemMatrixHighmem.sv \
   "${DDR_FLAGS[@]}" \
   --out-bin "${ECO_WORK}/runs/chip_nexus_eco_iter2.bin" \
   --work-dir "${ECO_WORK}/runs/work_iter2"
@@ -292,5 +292,5 @@ When done experimenting, restore `Lsu.scala` if you do not intend to keep the
 test edit:
 
 ```bash
-git checkout -- hdl/chisel/src/coralnpu/scalar/Lsu.scala
+git checkout -- hdl/chisel/src/coreintnpu/scalar/Lsu.scala
 ```

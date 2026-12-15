@@ -1,4 +1,5 @@
 # Copyright 2025 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,16 +14,16 @@
 # limitations under the License.
 
 from bazel_tools.tools.python.runfiles import runfiles
-from coralnpu_test_utils.coralflow.runner import coralflow_main, coralflow_test
+from coreintnpu_test_utils.coreintflow.runner import coreintflow_main, coreintflow_test
 import numpy as np
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def core_mini_rvv_mobilenet_v1(fixture):
     r = runfiles.Create()
     await fixture.load_elf_and_lookup_symbols(
         r.Rlocation(
-            'coralnpu_hw/tests/cocotb/tutorial/tfmicro/run_mobilenet_v1_025_partial_binary.elf'
+            'coreintnpu_hw/tests/cocotb/tutorial/tfmicro/run_mobilenet_v1_025_partial_binary.elf'
         ),
         ['inference_status', 'inference_status_message'],
     )
@@ -44,4 +45,4 @@ async def core_mini_rvv_mobilenet_v1(fixture):
 
 
 if __name__ == '__main__':
-    coralflow_main()
+    coreintflow_main()

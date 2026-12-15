@@ -1,4 +1,5 @@
 // Copyright 2025 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -15,7 +16,7 @@
 package top_pkg;
 
   // This is a placeholder file.
-  // Toplevel constants for the CoralNPU SoC will be added here.
+  // Toplevel constants for the CoreIntNPU SoC will be added here.
   localparam int TL_AW = 32;
   localparam int TL_DW = 32;
   localparam int TL_AIW = 10;

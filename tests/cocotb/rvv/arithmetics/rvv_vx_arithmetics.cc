@@ -2,7 +2,7 @@
 #include <string_view>
 #include <type_traits>
 
-#include "coralnpu_test_utils/rvv_cpp_util.h"
+#include "coreintnpu_test_utils/rvv_cpp_util.h"
 
 #ifndef MAX_VREG_GROUP_BYTES
 #define MAX_VREG_GROUP_BYTES 128

@@ -1,5 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -17,8 +18,8 @@ set -ue -o pipefail
 
 GCP_PROJECT="${PROJECT:-cerebra-shodan-ci-public}"
 GCP_LOCATION="${LOCATION:-us}"
-AR_REPO="${REPO:-coralnpu-artifacts}"
-AR_PACKAGE="${PACKAGE:-coralnpu-bitstreams}"
+AR_REPO="${REPO:-coreintnpu-artifacts}"
+AR_PACKAGE="${PACKAGE:-coreintnpu-bitstreams}"
 TARGET_FILE="${TARGET:-chip_nexus.bin}"
 WITH_CHECKPOINT=0
 LIMIT=10

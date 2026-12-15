@@ -1,4 +1,5 @@
 // Copyright 2025 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -393,7 +394,7 @@ module chip_nexus #(
       .tdo_oe_o(  /*tdo_oe_o*/)
   );
 
-  coralnpu_soc #(
+  coreintnpu_soc #(
       .MemInitFile(MemInitFile),
       .ClockFrequencyMhz(ClockFrequencyMhz),
       .IspClockFrequencyMhz(IspClockFrequencyMhz),
@@ -402,7 +403,7 @@ module chip_nexus #(
       .ItcmSizeKBytes(ItcmSizeKBytes),
       .DtcmSizeKBytes(DtcmSizeKBytes),
       .AddrWidth(AddrWidth)
-  ) i_coralnpu_soc (
+  ) i_coreintnpu_soc (
       .clk_i(clk),
       .clk_isp_i(clk_isp),
       .rst_ni(rst_n),

@@ -125,7 +125,7 @@ module zvt_pe_mulbulk_int_lane#(
   logic[WIDTH-1:0] int8_result;
   logic[WIDTH-1:0] int16_result;
 
-`ifdef CORALNPU_STRUCTURAL_DATAPATH
+`ifdef COREINTNPU_STRUCTURAL_DATAPATH
   // ---------------------------------------------------------------------------
   // Structural OpenROAD Flow: Explicit Compressor Trees
   // ---------------------------------------------------------------------------

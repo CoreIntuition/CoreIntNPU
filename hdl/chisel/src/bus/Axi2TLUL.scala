@@ -1,4 +1,5 @@
 // Copyright 2025 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -16,7 +17,7 @@ package bus
 
 import chisel3._
 import chisel3.util._
-import common.{CoralNPURRArbiter, MuBi4}
+import common.{CoreIntNPURRArbiter, MuBi4}
 
 /** Axi2TLUL: A Chisel module that serves as a bridge between an AXI4 master and a TileLink-UL
   * slave.
@@ -28,7 +29,7 @@ import common.{CoralNPURRArbiter, MuBi4}
   * require more complex logic to be added.
   *
   * @param p
-  *   The CoralNPU parameters.
+  *   The CoreIntNPU parameters.
   */
 class Axi2TLUL[A_USER <: Data with TLUL_A_User_InstrType, D_USER <: Data](
   p: TLULParameters,
@@ -183,7 +184,7 @@ class Axi2TLUL[A_USER <: Data with TLUL_A_User_InstrType, D_USER <: Data](
   write_data_q.ready := write_stream.ready && (!w_unroll_busy && !w_id_conflict || w_unroll_busy)
 
   // Reads are given higher priority.
-  val arb = Module(new CoralNPURRArbiter(new TileLink_A_ChannelBase(tlul_p, userAGen), 2))
+  val arb = Module(new CoreIntNPURRArbiter(new TileLink_A_ChannelBase(tlul_p, userAGen), 2))
   arb.io.in(0) <> read_stream
   arb.io.in(1) <> write_stream
 

@@ -119,16 +119,16 @@ object asyncqueue extends ScalaModule {
 }
 
 // =============================================================================
-// 3. CoreIntNPU / CoralNPU main Chisel RTL module + ScalaTest/ChiselSim suite
+// 3. CoreIntNPU / CoreIntNPU main Chisel RTL module + ScalaTest/ChiselSim suite
 // =============================================================================
-object coralnpu extends ScalaModule {
+object coreintnpu extends ScalaModule {
   def scalaVersion = Versions.scala
 
   override def moduleDeps = Seq(asyncqueue)
 
   override def sources = Task.Sources {
     val root = moduleDir / os.up / "hdl" / "chisel" / "src"
-    val dirs = Seq("common", "bus", "dma", "peripherals", "coralnpu", "soc")
+    val dirs = Seq("common", "bus", "dma", "peripherals", "coreintnpu", "soc")
     val files = dirs.flatMap { d =>
       os.walk(root / d)
         .filter(p => os.isFile(p) && p.ext == "scala" && !isTestScalaFile(p))
@@ -143,10 +143,10 @@ object coralnpu extends ScalaModule {
 
   override def generatedSources = Task {
     val rev = scmRevision()
-    val outFile = Task.dest / "CoralNPUScmInfo.scala"
+    val outFile = Task.dest / "CoreIntNPUScmInfo.scala"
     os.write.over(
       outFile,
-      s"""package coralnpu
+      s"""package coreintnpu
          |
          |class ScmInfo {
          |    val revision = BigInt("$rev", 16)
@@ -204,7 +204,7 @@ object coralnpu extends ScalaModule {
   object test extends ScalaTests with TestModule.ScalaTest {
     override def sources = Task.Sources {
       val root = moduleDir / os.up / os.up / "hdl" / "chisel" / "src"
-      val dirs = Seq("common", "bus", "dma", "peripherals", "coralnpu", "soc")
+      val dirs = Seq("common", "bus", "dma", "peripherals", "coreintnpu", "soc")
       val files = dirs.flatMap { d =>
         os.walk(root / d)
           .filter(p => os.isFile(p) && p.ext == "scala" && isTestScalaFile(p))

@@ -1,4 +1,5 @@
 // Copyright 2025 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -15,7 +16,7 @@
 #ifndef HW_SIM_MAILBOX_H_
 #define HW_SIM_MAILBOX_H_
 
-struct CoralNPUMailbox {
+struct CoreIntNPUMailbox {
   uint32_t message[4] = {0, 0, 0, 0};
 };
 
