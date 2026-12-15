@@ -106,16 +106,39 @@ _coreintnpu_download_cached(
   "https://www.antlr.org/download/antlr4-cpp-runtime-4.13.1-source.zip"
   "antlr4-cpp-runtime-4.13.1-source.zip" "d350e09917a633b738c68e1d6dc7d7710e91f4d6543e154a78bb964cfd8eb4de" _ANTLR4_CPP_ARCHIVE)
 
-# MPACT repos
+# MPACT repos (with pinned SHA256 verification for known commits)
+set(_MPACT_SIM_SHA256 "${COREINTNPU_MPACT_SIM_SHA256}")
+if("${_MPACT_SIM_SHA256}" STREQUAL "")
+  if("${COREINTNPU_MPACT_SIM_COMMIT}" STREQUAL "11dfe5a8e841358b41e012bab1fc2fe18a229728")
+    set(_MPACT_SIM_SHA256 "ec4485fecba6960c14419c7d2fe9e7b6bf837da5727f3ba57d6e886854c9beb0")
+  elseif("${COREINTNPU_MPACT_SIM_COMMIT}" STREQUAL "de9982fbec0e116ccd4e9cd88f5dfddc7fcdebb3")
+    set(_MPACT_SIM_SHA256 "e26321848f9dc93a1929351ad853b3be56087c78fe04b9fa2b1bf3e3e8b45c3e")
+  endif()
+endif()
+set(_MPACT_RISCV_SHA256 "${COREINTNPU_MPACT_RISCV_SHA256}")
+if("${_MPACT_RISCV_SHA256}" STREQUAL "")
+  if("${COREINTNPU_MPACT_RISCV_COMMIT}" STREQUAL "3351913edacf2d1d0255190b00b9902a9552debe")
+    set(_MPACT_RISCV_SHA256 "52e3850c52439f8aa314265878ab12372416189bb2ce594d4259123efe087f80")
+  endif()
+endif()
+set(_CORALNPU_MPACT_SHA256 "${COREINTNPU_CORALNPU_MPACT_SHA256}")
+if("${_CORALNPU_MPACT_SHA256}" STREQUAL "")
+  if("${COREINTNPU_CORALNPU_MPACT_COMMIT}" STREQUAL "0b9e64a0eaed694f77de9a4cf7580eeead8cdb44")
+    set(_CORALNPU_MPACT_SHA256 "1d0ea7118e69d7626fb4f97884e58ed67e7a7760902fc127b5b997f40372e811")
+  elseif("${COREINTNPU_CORALNPU_MPACT_COMMIT}" STREQUAL "c78da7a8511dd2e1578673a548fbe6ab40558e4a")
+    set(_CORALNPU_MPACT_SHA256 "6fb7e70498324441305ad1ca33c287c147227a191ca4f9b5baf2d50a46519d79")
+  endif()
+endif()
+
 _coreintnpu_download_cached(
   "https://github.com/google/mpact-sim/archive/${COREINTNPU_MPACT_SIM_COMMIT}.tar.gz"
-  "mpact-sim-${COREINTNPU_MPACT_SIM_COMMIT}.tar.gz" "" _MPACT_SIM_ARCHIVE)
+  "mpact-sim-${COREINTNPU_MPACT_SIM_COMMIT}.tar.gz" "${_MPACT_SIM_SHA256}" _MPACT_SIM_ARCHIVE)
 _coreintnpu_download_cached(
   "https://github.com/google/mpact-riscv/archive/${COREINTNPU_MPACT_RISCV_COMMIT}.tar.gz"
-  "mpact-riscv-${COREINTNPU_MPACT_RISCV_COMMIT}.tar.gz" "" _MPACT_RISCV_ARCHIVE)
+  "mpact-riscv-${COREINTNPU_MPACT_RISCV_COMMIT}.tar.gz" "${_MPACT_RISCV_SHA256}" _MPACT_RISCV_ARCHIVE)
 _coreintnpu_download_cached(
   "https://github.com/google-coral/coralnpu-mpact/archive/${COREINTNPU_CORALNPU_MPACT_COMMIT}.tar.gz"
-  "coralnpu-mpact-${COREINTNPU_CORALNPU_MPACT_COMMIT}.tar.gz" "" _CORALNPU_MPACT_ARCHIVE)
+  "coralnpu-mpact-${COREINTNPU_CORALNPU_MPACT_COMMIT}.tar.gz" "${_CORALNPU_MPACT_SHA256}" _CORALNPU_MPACT_ARCHIVE)
 
 # Abseil
 set(ABSL_PROPAGATE_CXX_STD ON CACHE BOOL "" FORCE)
