@@ -1,5 +1,6 @@
 /*
  * Copyright 2026 Google LLC
+ * Modifications Copyright 2026 CoreIntuition
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -24,6 +25,6 @@ uint8_t out_buf[512] __attribute__((section(".data"))) __attribute__((aligned(16
 size_t size_n __attribute__((section(".data")));
 
 int main(int argc, char **argv) {
-  coralnpu_v2::opt::Memset(out_buf, val_in, size_n);
+  coreintnpu_v2::opt::Memset(out_buf, val_in, size_n);
   return 0;
 }

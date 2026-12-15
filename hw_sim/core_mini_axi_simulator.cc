@@ -1,4 +1,5 @@
 // Copyright 2025 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -22,7 +23,7 @@
 #include <utility>
 #include <vector>
 
-#include "hw_sim/coralnpu_simulator.h"
+#include "hw_sim/coreintnpu_simulator.h"
 #include "hw_sim/core_mini_axi_wrapper.h"
 
 namespace {
@@ -61,13 +62,13 @@ struct DdrDeleter {
 
 }  // namespace
 
-class CoreMiniAxiSimulator final : public CoralNPUSimulator {
+class CoreMiniAxiSimulator final : public CoreIntNPUSimulator {
  public:
-  explicit CoreMiniAxiSimulator(const CoralNPUSimulatorOptions &options = {})
+  explicit CoreMiniAxiSimulator(const CoreIntNPUSimulatorOptions &options = {})
       : context_(), options_(options) {
     // Match the models' --threads; the context defaults to one per host CPU.
     // threads() also turns on worker CPU pinning, which only adds startup cost.
-    context_.threads(CORALNPU_VERILATOR_THREADS);
+    context_.threads(COREINTNPU_VERILATOR_THREADS);
     context_.useNumaAssign(false);
     // Reserve the 1 GiB DDR address range lazily with anonymous mmap so
     // untouched pages are not faulted in or zero-filled on construction.
@@ -81,21 +82,21 @@ class CoreMiniAxiSimulator final : public CoralNPUSimulator {
   ~CoreMiniAxiSimulator() final = default;
 
   void ReadMem(uint32_t addr, size_t size, char *data) final;
-  const CoralNPUMailbox &ReadMailbox(void) final;
+  const CoreIntNPUMailbox &ReadMailbox(void) final;
   void WriteMem(uint32_t addr, size_t size, const char *data) final;
-  void WriteMailbox(const CoralNPUMailbox &mailbox) final;
+  void WriteMailbox(const CoreIntNPUMailbox &mailbox) final;
   void Run(uint32_t start_addr) final;
   bool WaitForTermination(int timeout) final;
   uint64_t GetCycleCount() const final;
-  bool ReadCoreState(CoralNPUCoreState *state) final;
+  bool ReadCoreState(CoreIntNPUCoreState *state) final;
 
  private:
   VerilatedContext context_;
-  const CoralNPUSimulatorOptions options_;
+  const CoreIntNPUSimulatorOptions options_;
   std::unique_ptr<uint8_t[], DdrDeleter> ddr_memory_;
   std::unique_ptr<CoreMiniAxiWrapperBase> wrapper_;
   bool highmem_ = false;
-  CoralNPUMailbox mailbox_;
+  CoreIntNPUMailbox mailbox_;
   std::vector<std::pair<uint32_t, std::string>> pending_tcm_writes_;
 
   bool IsDdrAddress(uint32_t addr) { return addr >= 0x80000000 && addr < 0xC0000000; }
@@ -149,7 +150,7 @@ void CoreMiniAxiSimulator::ReadMem(uint32_t addr, size_t size, char *data) {
   }
 }
 
-const CoralNPUMailbox &CoreMiniAxiSimulator::ReadMailbox(void) { return mailbox_; }
+const CoreIntNPUMailbox &CoreMiniAxiSimulator::ReadMailbox(void) { return mailbox_; }
 
 void CoreMiniAxiSimulator::WriteMem(uint32_t addr, size_t size, const char *data) {
   if (IsDdrAddress(addr)) {
@@ -173,7 +174,7 @@ void CoreMiniAxiSimulator::WriteMem(uint32_t addr, size_t size, const char *data
   }
 }
 
-void CoreMiniAxiSimulator::WriteMailbox(const CoralNPUMailbox &mailbox) { mailbox_ = mailbox; }
+void CoreMiniAxiSimulator::WriteMailbox(const CoreIntNPUMailbox &mailbox) { mailbox_ = mailbox; }
 
 void CoreMiniAxiSimulator::Run(uint32_t start_addr) {
   CoreMiniAxiWrapperBase &w = GetWrapper();
@@ -197,7 +198,7 @@ uint32_t CoreMiniAxiSimulator::ReadWord(uint32_t addr) {
   return word;
 }
 
-bool CoreMiniAxiSimulator::ReadCoreState(CoralNPUCoreState *state) {
+bool CoreMiniAxiSimulator::ReadCoreState(CoreIntNPUCoreState *state) {
   // Word by word: the CSR block registers are one word wide.
   const uint32_t status = ReadWord(CsrBase() + kCoreCsrStatusOffset);
   state->halted         = (status & 1u) != 0;
@@ -287,11 +288,11 @@ AxiRData CoreMiniAxiSimulator::ReadCallback(const AxiAddr &addr) {
   return data;
 }
 
-extern "C" CoralNPUSimulator *coralnpu_simulator_verilator_create(void) {
+extern "C" CoreIntNPUSimulator *coreintnpu_simulator_verilator_create(void) {
   return new CoreMiniAxiSimulator();
 }
 
-CoralNPUSimulator *coralnpu_simulator_verilator_create_with_options(
-    const CoralNPUSimulatorOptions &options) {
+CoreIntNPUSimulator *coreintnpu_simulator_verilator_create_with_options(
+    const CoreIntNPUSimulatorOptions &options) {
   return new CoreMiniAxiSimulator(options);
 }

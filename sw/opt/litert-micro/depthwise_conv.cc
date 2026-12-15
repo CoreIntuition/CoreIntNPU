@@ -1,4 +1,5 @@
 // Copyright 2025 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -30,7 +31,7 @@
 #error "USE_TFLM_COMPRESSION is not supported"
 #endif  // USE_TFLM_COMPRESSION
 
-namespace coralnpu_v2::opt::litert_micro {
+namespace coreintnpu_v2::opt::litert_micro {
 
 using tflite::DepthwiseParams;
 using tflite::kDepthwiseConvBiasTensor;
@@ -514,4 +515,4 @@ TFLMRegistration Register_DEPTHWISE_CONV_2D() {
   return registration;
 }
 
-}  // namespace coralnpu_v2::opt::litert_micro
+}  // namespace coreintnpu_v2::opt::litert_micro

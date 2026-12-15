@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -18,14 +19,14 @@
 #include <cstdint>
 #include <string>
 
-namespace coralnpu {
+namespace coreintnpu {
 
 // Loads data into SRAMs via backdoor DPI pointers using global byte addresses.
 // This supports late binding; data can be "loaded" before the RTL SRAMs
 // have registered themselves.
 bool SramBackdoorLoad(uint64_t global_addr, const uint8_t* data, size_t len);
 
-}  // namespace coralnpu
+}  // namespace coreintnpu
 
 extern "C" {
 // A C-ABI wrapper for SramBackdoorLoad to allow dynamic invocation from Python.

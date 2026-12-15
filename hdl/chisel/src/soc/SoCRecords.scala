@@ -1,4 +1,4 @@
-package coralnpu.soc
+package coreintnpu.soc
 
 import chisel3._
 import bus._

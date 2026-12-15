@@ -59,7 +59,7 @@ logic [7:0]                    mul8_in1[15:0];
 logic [15:0]                   mul8_in1_is_signed;
 logic [15:0]                   mul8_out[63:0];
 
-`ifdef CORALNPU_STRUCTURAL_DATAPATH
+`ifdef COREINTNPU_STRUCTURAL_DATAPATH
 logic [63:0][15:0]             mul8_out_d1;
 `else
 logic [15:0]                   mul8_out_d1[63:0];
@@ -93,12 +93,12 @@ logic [7:0]                    vsmul_sat_eew16_d1;
 logic [`VLEN-1:0]              mul_rslt_eew16_d1;
 logic [`VLENB-1:0]             update_vxsat_eew16_d1;
 
-`ifndef CORALNPU_STRUCTURAL_DATAPATH
+`ifndef COREINTNPU_STRUCTURAL_DATAPATH
 logic [63:0]                   mul_rslt_full_eew32_d1[3:0];
 `endif
 logic [2*`VLEN-1:0]            mul_rslt_eew32_widen_d1;
 logic [`VLEN-1:0]              mul_rslt_eew32_no_widen_d1;
-`ifndef CORALNPU_STRUCTURAL_DATAPATH
+`ifndef COREINTNPU_STRUCTURAL_DATAPATH
 logic [3:0]                    vsmul_round_incr_eew32_d1;
 logic [`VLEN-1:0]              vsmul_rslt_eew32_d1;
 `endif
@@ -498,7 +498,7 @@ assign update_vxsat_eew16_d1 = {vsmul_sat_eew16_d1[7],1'b0,
                                 vsmul_sat_eew16_d1[1],1'b0,
                                 vsmul_sat_eew16_d1[0],1'b0};
 //eew32
-`ifdef CORALNPU_STRUCTURAL_DATAPATH
+`ifdef COREINTNPU_STRUCTURAL_DATAPATH
 generate
   for (genvar mul_i = 0; mul_i < 4; mul_i = mul_i + 1) begin : gen_mul_eew32_lane
     rvv_backend_mul_eew32_datapath u_mul_eew32_lane (

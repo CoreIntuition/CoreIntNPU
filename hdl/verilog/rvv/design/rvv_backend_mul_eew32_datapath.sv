@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -25,7 +26,7 @@ module rvv_backend_mul_eew32_datapath (
   output logic              vxsat
 );
 
-`ifdef CORALNPU_STRUCTURAL_DATAPATH
+`ifdef COREINTNPU_STRUCTURAL_DATAPATH
   // ---------------------------------------------------------------------------
   // Structural OpenROAD Flow: Trapezoidal Dadda CSA Tree + Han-Carlson VMA
   // Logic Depth: 12 Gate Levels

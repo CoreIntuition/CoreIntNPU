@@ -121,6 +121,7 @@ def main() -> int:
       str(outdir),
       "-f",
       "Vtop.mk",
+      "OBJCACHE=",
       "OPT_FAST=-O3",
       f"CXX={args.cxx}",
       f"AR={args.ar}",

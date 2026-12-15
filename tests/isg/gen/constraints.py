@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -11,7 +12,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Operand synthesis and straight-line execution invariants for CoralNPU ISG."""
+"""Operand synthesis and straight-line execution invariants for CoreIntNPU ISG."""
 
 import random
 from typing import Collection, List, Optional, Tuple, Union
@@ -224,7 +225,7 @@ OVERWRITE_ONLY_CSRS = {CSR_FFLAGS, CSR_FCSR}
 #     rd = x0 so the old value is never observed.
 #   - mip (0x344) reflects pending interrupts, which can depend on cycle timing
 #     in RTL but not in an ISS. It is safe only because ISG programs run with
-#     no interrupt sources active (CoralNPU is used as an accelerator, not as a
+#     no interrupt sources active (CoreIntNPU is used as an accelerator, not as a
 #     microcontroller), so it reads identically everywhere. Remove it from
 #     this set if ISG starts enabling interrupt sources.
 #   - dscratch0 (0x7b2) and dscratch1 (0x7b3) are excluded because MPACT does

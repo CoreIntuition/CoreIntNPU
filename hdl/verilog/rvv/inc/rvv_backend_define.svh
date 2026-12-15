@@ -131,7 +131,7 @@
 `endif
 
 `define ROB_DEPTH_WIDTH         $clog2(`ROB_DEPTH)
-// Matches log2(p.retirementBufferSize) for retirementBufferSize = 16 in CoralNPU
+// Matches log2(p.retirementBufferSize) for retirementBufferSize = 16 in CoreIntNPU
 `ifdef RTBUF_DEPTH
   `define ROB_TAG_WIDTH         $clog2(`RTBUF_DEPTH)
 `else

@@ -1,4 +1,5 @@
 # Copyright 2025 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -15,7 +16,7 @@
 # This script extracts detailed information for all BRAMs in the
 # lmb_bram_I and second_lmb_bram_I hierarchies.
 
-open_project com.google.coralnpu_fpga_chip_nexus_0.1.xpr
+open_project com.coreintuition.coreintnpu_fpga_chip_nexus_0.1.xpr
 open_run impl_1
 
 set output_file "bram_details.txt"

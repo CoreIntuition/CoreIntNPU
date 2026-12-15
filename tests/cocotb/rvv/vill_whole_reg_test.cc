@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -33,7 +34,7 @@ uint8_t src_data[kMaxBufSize] __attribute__((section(".data")));
 uint8_t dst_data[kMaxBufSize];
 
 extern "C" {
-void coralnpu_exception_handler() {
+void coreintnpu_exception_handler() {
   faulted = 1;
   uint32_t local_mcause;
   asm volatile("csrr %0, mcause" : "=r"(local_mcause));

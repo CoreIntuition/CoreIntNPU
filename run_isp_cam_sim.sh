@@ -37,7 +37,7 @@ echo "Building simulation model..."
 bazel build //fpga:build_chip_verilator
 
 echo "Running simulation..."
-bazel build //utils/coralnpu_soc_loader:run_simulation
-./bazel-bin/utils/coralnpu_soc_loader/run_simulation --elf_file ./isp_cam_test.elf --run_time $RUN_TIME $TRACE_ARG
+bazel build //utils/coreintnpu_soc_loader:run_simulation
+./bazel-bin/utils/coreintnpu_soc_loader/run_simulation --elf_file ./isp_cam_test.elf --run_time $RUN_TIME $TRACE_ARG
 
 echo "Simulation Finished."

@@ -1,4 +1,5 @@
 // Copyright 2025 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -12,11 +13,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package coralnpu.soc
+package coreintnpu.soc
 
 import chisel3._
-import coralnpu.Parameters
-import coralnpu.MemorySize
+import coreintnpu.Parameters
+import coreintnpu.MemorySize
 
 /** A simple case class for defining memory regions.
   *
@@ -76,7 +77,7 @@ class CrossbarConfig(itcmSize: MemorySize, dtcmSize: MemorySize) {
   // List of all host (master) interfaces.
   def hosts(enableTestHarness: Boolean): Seq[HostConfig] = {
     val baseHosts = Seq(
-      HostConfig("coralnpu_core", width = 128),
+      HostConfig("coreintnpu_core", width = 128),
       HostConfig("spi2tlul", width = 128),
       HostConfig("wide_spi2tlul", width = 128),
       HostConfig("dma", width = 128),
@@ -91,7 +92,7 @@ class CrossbarConfig(itcmSize: MemorySize, dtcmSize: MemorySize) {
     }
   }
 
-  val coralnpu_ranges = {
+  val coreintnpu_ranges = {
     val defaultItcmSize = MemorySize.fromKBytes(Parameters.itcmSizeKBytesDefault)
     val defaultDtcmSize = MemorySize.fromKBytes(Parameters.dtcmSizeKBytesDefault)
 
@@ -114,7 +115,7 @@ class CrossbarConfig(itcmSize: MemorySize, dtcmSize: MemorySize) {
 
   // List of all device (slave) interfaces with their address maps.
   val devices = Seq(
-    DeviceConfig("coralnpu_device", coralnpu_ranges, width = 128),
+    DeviceConfig("coreintnpu_device", coreintnpu_ranges, width = 128),
     DeviceConfig("rom", Seq(AddressRange(0x10000000, 0x8000))),                 // 32kB
     DeviceConfig("sram", Seq(AddressRange(0x20000000, 0x400000)), width = 128), // 4MB
     DeviceConfig("uart0", Seq(AddressRange(0x40000000, 0x1000))),
@@ -149,10 +150,10 @@ class CrossbarConfig(itcmSize: MemorySize, dtcmSize: MemorySize) {
   // A map defining which hosts are allowed to connect to which devices.
   def connections(enableTestHarness: Boolean): Map[String, Seq[String]] = {
     val baseConnections = Map(
-      "coralnpu_core" -> Seq(
+      "coreintnpu_core" -> Seq(
         "sram",
         "uart1",
-        "coralnpu_device",
+        "coreintnpu_device",
         "rom",
         "uart0",
         "ddr_ctrl",
@@ -167,12 +168,12 @@ class CrossbarConfig(itcmSize: MemorySize, dtcmSize: MemorySize) {
         "ispyocto_ctrl",
         "clk_table"
       ),
-      "spi2tlul"      -> Seq("coralnpu_device", "sram", "ddr_ctrl", "ddr_mem", "clk_table"),
-      "wide_spi2tlul" -> Seq("coralnpu_device", "sram", "ddr_mem", "clk_table"),
+      "spi2tlul"      -> Seq("coreintnpu_device", "sram", "ddr_ctrl", "ddr_mem", "clk_table"),
+      "wide_spi2tlul" -> Seq("coreintnpu_device", "sram", "ddr_mem", "clk_table"),
       // Omit read-only clk_table from dma so 32-bit clk_table stays within the 4-host TL_AIW=10 ID budget.
       "dma" -> Seq(
         "sram",
-        "coralnpu_device",
+        "coreintnpu_device",
         "rom",
         "ddr_ctrl",
         "ddr_mem",
@@ -186,16 +187,16 @@ class CrossbarConfig(itcmSize: MemorySize, dtcmSize: MemorySize) {
         "plic",
         "ispyocto_ctrl"
       ),
-      "ispyocto_m1" -> Seq("sram", "ddr_mem", "coralnpu_device"),
-      "ispyocto_m2" -> Seq("sram", "ddr_mem", "coralnpu_device"),
-      "autoboot"    -> Seq("coralnpu_device")
+      "ispyocto_m1" -> Seq("sram", "ddr_mem", "coreintnpu_device"),
+      "ispyocto_m2" -> Seq("sram", "ddr_mem", "coreintnpu_device"),
+      "autoboot"    -> Seq("coreintnpu_device")
     )
     if (enableTestHarness) {
       baseConnections + ("test_host_32" -> Seq(
         "rom",
         "sram",
         "uart0",
-        "coralnpu_device",
+        "coreintnpu_device",
         "ddr_ctrl",
         "ddr_mem",
         "spi_master",

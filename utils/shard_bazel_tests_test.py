@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -35,7 +36,7 @@ from utils.shard_bazel_tests import (
 SAMPLE_QUERY_XML = b"""<?xml version="1.1" encoding="UTF-8" standalone="no"?>
 <query version="2">
   <rule class="cocotb_test" name="//tests/cocotb:big_rvv_test">
-    <string name="generator_function" value="coralflow_test"/>
+    <string name="generator_function" value="coreintflow_test"/>
     <string name="size" value="enormous"/>
     <int name="shard_count" value="4"/>
     <list name="tags">
@@ -43,7 +44,7 @@ SAMPLE_QUERY_XML = b"""<?xml version="1.1" encoding="UTF-8" standalone="no"?>
       <string value="rtl"/>
     </list>
     <list name="extra_env">
-      <string value="CORALFLOW_TESTCASE=tc1,tc2,tc3,tc4"/>
+      <string value="COREINTFLOW_TESTCASE=tc1,tc2,tc3,tc4"/>
     </list>
     <label name="model" value="//tests/cocotb:rvv_core_mini_axi_model"/>
   </rule>
@@ -266,7 +267,7 @@ class ShardBazelTestsTest(unittest.TestCase):
             errors_missing,
         )
 
-        # Simulate `shard_count` exceeding `CORALFLOW_TESTCASE` count.
+        # Simulate `shard_count` exceeding `COREINTFLOW_TESTCASE` count.
         bad_xml = SAMPLE_QUERY_XML.replace(
             b'shard_count" value="4"', b'shard_count" value="9"'
         )
@@ -278,7 +279,7 @@ class ShardBazelTestsTest(unittest.TestCase):
         )
         self.assertTrue(
             any(
-                "exceeds enabled CORALFLOW_TESTCASE" in e
+                "exceeds enabled COREINTFLOW_TESTCASE" in e
                 for e in errors_bad_shard
             ),
             errors_bad_shard,
@@ -299,14 +300,14 @@ class ShardBazelTestsTest(unittest.TestCase):
 
     def test_verify_sharding_subtracts_excluded_decorators(self):
         with tempfile.TemporaryDirectory() as tmpdir:
-            pkg_dir = os.path.join(tmpdir, "tests", "coralflow")
+            pkg_dir = os.path.join(tmpdir, "tests", "coreintflow")
             os.makedirs(pkg_dir, exist_ok=True)
             py_path = os.path.join(pkg_dir, "sample_test.py")
             with open(py_path, "w", encoding="utf-8") as f:
                 f.write(
-                    "from coralnpu_test_utils.coralflow.runner import coralflow_test\n\n"
+                    "from coreintnpu_test_utils.coreintflow.runner import coreintflow_test\n\n"
                     + "\n".join(
-                        f"@coralflow_test(highmem=True)\n"
+                        f"@coreintflow_test(highmem=True)\n"
                         f"async def tc_{i}(fixture):\n    pass\n"
                         for i in range(5)
                     )
@@ -315,13 +316,13 @@ class ShardBazelTestsTest(unittest.TestCase):
             def _make_xml(shards: int) -> bytes:
                 return f"""<?xml version="1.1" encoding="UTF-8" standalone="no"?>
 <query version="2">
-  <rule class="py_test" name="//tests/coralflow:sample_test_uvm">
-    <string name="generator_function" value="coralflow_test"/>
+  <rule class="py_test" name="//tests/coreintflow:sample_test_uvm">
+    <string name="generator_function" value="coreintflow_test"/>
     <int name="shard_count" value="{shards}"/>
     <list name="tags"><string value="uvm"/></list>
-    <list name="srcs"><label value="//tests/coralflow:sample_test.py"/></list>
+    <list name="srcs"><label value="//tests/coreintflow:sample_test.py"/></list>
     <dict name="env">
-      <pair><string value="CORALFLOW_EXCLUDE_TESTCASE"/><string value="tc_4"/></pair>
+      <pair><string value="COREINTFLOW_EXCLUDE_TESTCASE"/><string value="tc_4"/></pair>
     </dict>
   </rule>
 </query>
@@ -338,7 +339,7 @@ class ShardBazelTestsTest(unittest.TestCase):
             )
             self.assertTrue(
                 any(
-                    "exceeds enabled @coralflow_test count (4)" in e
+                    "exceeds enabled @coreintflow_test count (4)" in e
                     for e in errors_bad
                 ),
                 errors_bad,
@@ -355,16 +356,16 @@ class ShardBazelTestsTest(unittest.TestCase):
             )
             self.assertEqual(errors_ok, [])
 
-            # Dynamic `coralflow_test(_fn)` registrations bypass static count.
+            # Dynamic `coreintflow_test(_fn)` registrations bypass static count.
             dyn_path = os.path.join(pkg_dir, "dyn_test.py")
             with open(dyn_path, "w", encoding="utf-8") as f:
                 f.write(
-                    "from coralnpu_test_utils.coralflow.runner import coralflow_test\n\n"
+                    "from coreintnpu_test_utils.coreintflow.runner import coreintflow_test\n\n"
                     "for idx in range(4):\n"
                     "    async def _test(fixture):\n"
                     "        pass\n"
                     "    _test.__name__ = f'dyn_{idx}'\n"
-                    "    coralflow_test(_test)\n"
+                    "    coreintflow_test(_test)\n"
                 )
             xml_dyn = _make_xml(4).replace(b"sample_test.py", b"dyn_test.py")
             errors_dyn, _, _ = verify_sharding_xml(
@@ -376,17 +377,17 @@ class ShardBazelTestsTest(unittest.TestCase):
             )
             self.assertEqual(errors_dyn, [])
 
-            # CORALFLOW_AXI_SWEEP=1 expands testcases across profiles at runtime.
+            # COREINTFLOW_AXI_SWEEP=1 expands testcases across profiles at runtime.
             xml_sweep = f"""<?xml version="1.1" encoding="UTF-8" standalone="no"?>
 <query version="2">
-  <rule class="verilator_cocotb_test" name="//tests/coralflow:sample_test_axi_sweep_verilator">
-    <string name="generator_function" value="coralflow_test"/>
+  <rule class="verilator_cocotb_test" name="//tests/coreintflow:sample_test_axi_sweep_verilator">
+    <string name="generator_function" value="coreintflow_test"/>
     <int name="shard_count" value="16"/>
     <list name="tags"><string value="verilator"/><string value="axi_sweep"/></list>
-    <list name="test_module"><label value="//tests/coralflow:sample_test.py"/></list>
+    <list name="test_module"><label value="//tests/coreintflow:sample_test.py"/></list>
     <list name="extra_env">
-      <string value="CORALFLOW_TESTCASE=tc_0"/>
-      <string value="CORALFLOW_AXI_SWEEP=1"/>
+      <string value="COREINTFLOW_TESTCASE=tc_0"/>
+      <string value="COREINTFLOW_AXI_SWEEP=1"/>
     </list>
   </rule>
 </query>

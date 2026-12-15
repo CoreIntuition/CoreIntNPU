@@ -2,7 +2,7 @@
 
 ## VCS Support
 
-CoralNPU supports using VCS simulator. To enable VCS support, the following
+CoreIntNPU supports using VCS simulator. To enable VCS support, the following
 environment variables need to be set:
 
 ```bash
@@ -48,7 +48,7 @@ bazel --action_env=CCACHE_DISABLE=1 test --config=vcs //...
 
 ## RTL Code Coverage
 
-CoralNPU supports opt-in RTL code coverage instrumentation and artifact capture across Verilator Cocotb (`_verilator`), regular Synopsys VCS Cocotb (`_vcs`), and UVM co-simulation (`_uvm` on Verilator or VCS) targets. Split VCS targets (`vcs_simulation_split_test`, used for gate-level and netlist flows) compile cleanly under `--config=vcs_cov`, without capturing runtime `.vdb` artifacts or `coverage_meta.json`. Coverage defaults to `off` and adds zero compile or runtime overhead unless enabled.
+CoreIntNPU supports opt-in RTL code coverage instrumentation and artifact capture across Verilator Cocotb (`_verilator`), regular Synopsys VCS Cocotb (`_vcs`), and UVM co-simulation (`_uvm` on Verilator or VCS) targets. Split VCS targets (`vcs_simulation_split_test`, used for gate-level and netlist flows) compile cleanly under `--config=vcs_cov`, without capturing runtime `.vdb` artifacts or `coverage_meta.json`. Coverage defaults to `off` and adds zero compile or runtime overhead unless enabled.
 
 ### Enabling Coverage
 
@@ -75,7 +75,7 @@ Coverage builds also apply default scope waivers and source locators automatical
 - **VCS hierarchy waivers**: Passes [`rules/vcs_coverage_hier.cfg`](../rules/vcs_coverage_hier.cfg) via `-cm_hier` to exclude verification-only modules, debug ports, RVVI shadow state, and behavioral SRAM arrays.
 - **Chisel `.scala` locators and coverage pragmas**: Passes `--emit-source-locators` and `--emit-coverage-pragmas` to `ChiselEmitter` on non-`prod` Verilog targets, embedding `// @[File.scala:line:col]` comments in generated SystemVerilog for source mapping and wrapping verification layers and `RvviTrace*` modules in `coverage_off`/`coverage_on` pragmas.
 - **UVM co-simulation**: Uses Verilator by default, or Synopsys VCS when combined with `--config=vcs_cov --define=uvm_simulator=vcs`. If one test invokes multiple UVM runs, `UvmTestFixture` merges Verilator `.dat` parts into a single `.dat` file per shard and appends VCS runs into one `.vdb` directory per shard using distinct `-cm_name` entries.
-- **Top-level tag filtering**: Every `coralflow_test` RTL and UVM target carries an `hdl_toplevel:<TopLevel>` Bazel tag (such as `hdl_toplevel:CoreMiniAxi`, `hdl_toplevel:RvvCoreMiniAxi`, or `hdl_toplevel:VmeCoreMiniAxi`) so you can select targets for a single RTL elaboration with `--test_tag_filters`.
+- **Top-level tag filtering**: Every `coreintflow_test` RTL and UVM target carries an `hdl_toplevel:<TopLevel>` Bazel tag (such as `hdl_toplevel:CoreMiniAxi`, `hdl_toplevel:RvvCoreMiniAxi`, or `hdl_toplevel:VmeCoreMiniAxi`) so you can select targets for a single RTL elaboration with `--test_tag_filters`.
 
 ```bash
 # Run a Verilator target with line coverage:
@@ -84,7 +84,7 @@ bazel test --config=rtl_cov_fast //tests/cocotb:core_mini_axi_sim_cocotb_verilat
 # Run a Synopsys VCS target with full coverage:
 bazel test --config=vcs_cov //tests/cocotb:core_mini_axi_debug_cocotb_vcs
 
-# Run all Verilator CoralFlow tests targeting RvvCoreMiniAxi:
+# Run all Verilator CoreIntFlow tests targeting RvvCoreMiniAxi:
 bazel test --config=rtl_cov_fast \
   --test_tag_filters=verilator,hdl_toplevel:RvvCoreMiniAxi \
   //tests/...
@@ -137,8 +137,8 @@ Every emitted coverage artifact includes a sibling `coverage_meta.json` (or `cov
 | `simulator` | Underlying RTL simulator (`"verilator"` or `"vcs"`). |
 | `model_label` | Bazel label of the compiled RTL model. |
 | `hdl_toplevel` | Simulated SystemVerilog top module name. |
-| `declared_toplevel` | *(UVM only)* Declared CoralFlow top-level name (`CORALFLOW_DECLARED_TOPLEVEL`), defaulting to `prod_toplevel`. |
-| `dut_scope` | Hierarchy prefix of the DUT (`hdl_toplevel` for Cocotb; `"coralnpu_tb_top.u_dut"` for UVM). |
+| `declared_toplevel` | *(UVM only)* Declared CoreIntFlow top-level name (`COREINTFLOW_DECLARED_TOPLEVEL`), defaulting to `prod_toplevel`. |
+| `dut_scope` | Hierarchy prefix of the DUT (`hdl_toplevel` for Cocotb; `"coreintnpu_tb_top.u_dut"` for UVM). |
 | `prod_toplevel` | Production RTL top-level module name (`CoreMiniAxi`, `RvvCoreMiniAxi`, or `VmeCoreMiniAxi`). |
 | `coverage_mode` | Active `//rules:rtl_coverage` value (`"line"`, `"toggle"`, or `"all"`). |
 | `artifact` | Relative filename of the sibling `.dat` file or `.vdb` directory. |
@@ -147,7 +147,7 @@ Every emitted coverage artifact includes a sibling `coverage_meta.json` (or `cov
 When writing a custom downstream pipeline, follow three invariants:
 
 1. **Partition by `(simulator, model_label)` before merging**: Different RTL elaborations (`CoreMiniAxi`, `RvvCoreMiniAxi`, `VmeCoreMiniAxi`) generate distinct SystemVerilog line numbers and hierarchies. Never merge artifacts across different models.
-2. **Scope UVM reports to `dut_scope`**: Filter UVM coverage metrics to `coralnpu_tb_top.u_dut` so testbench modules outside the DUT do not skew totals.
+2. **Scope UVM reports to `dut_scope`**: Filter UVM coverage metrics to `coreintnpu_tb_top.u_dut` so testbench modules outside the DUT do not skew totals.
 3. **Normalize Verilator sandbox paths**: Raw `.dat` files record Bazel sandbox paths (`.../execroot/_main/bazel-out/...` or `.../execroot/_main/<repo-path>`). Strip the `.../execroot/_main/` prefix before merging artifacts across machines or running source-annotated reports (`--annotate` or `genhtml`).
 
 ### Consuming Raw Artifacts Directly

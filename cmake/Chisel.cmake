@@ -23,7 +23,7 @@ function(coreintnpu_setup_chisel)
 
   # Match Bazel's non-stamped default (40 'f's) unless COREINTNPU_STAMP=ON or
   # COREINTNPU_SCM_REVISION is explicitly provided.
-  option(COREINTNPU_STAMP "Embed current git HEAD SHA1 in CoralNPUScmInfo" OFF)
+  option(COREINTNPU_STAMP "Embed current git HEAD SHA1 in CoreIntNPUScmInfo" OFF)
   if(NOT DEFINED COREINTNPU_SCM_REVISION OR "${COREINTNPU_SCM_REVISION}" STREQUAL "")
     set(_GIT_REV "ffffffffffffffffffffffffffffffffffffffff")
     if(COREINTNPU_STAMP)
@@ -38,7 +38,7 @@ function(coreintnpu_setup_chisel)
         set(_GIT_REV "${_STAMP_REV}")
       endif()
     endif()
-    set(COREINTNPU_SCM_REVISION "${_GIT_REV}" CACHE STRING "Git SHA1 embedded in CoralNPUScmInfo")
+    set(COREINTNPU_SCM_REVISION "${_GIT_REV}" CACHE STRING "Git SHA1 embedded in CoreIntNPUScmInfo")
   endif()
 
   set(_RUN_CP_FILE "${CMAKE_BINARY_DIR}/chisel_run_classpath.txt")
@@ -62,7 +62,7 @@ function(coreintnpu_setup_chisel)
       "TZ=UTC"
       "LC_ALL=C.UTF-8"
       "${CMAKE_SOURCE_DIR}/mill" --no-server
-      coralnpu.writeRunClasspath --outPath "${_RUN_CP_FILE}"
+      coreintnpu.writeRunClasspath --outPath "${_RUN_CP_FILE}"
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
     DEPENDS
       "${CMAKE_SOURCE_DIR}/build.mill"
@@ -84,7 +84,7 @@ function(coreintnpu_setup_chisel)
       "TZ=UTC"
       "LC_ALL=C.UTF-8"
       "${CMAKE_SOURCE_DIR}/mill" --no-server
-      coralnpu.test.writeTestClasspath --outPath "${_TEST_CP_FILE}"
+      coreintnpu.test.writeTestClasspath --outPath "${_TEST_CP_FILE}"
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
     DEPENDS
       "${CMAKE_SOURCE_DIR}/build.mill"

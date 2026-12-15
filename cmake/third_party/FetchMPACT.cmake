@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Reusable CMake module to build or locate libcoralnpu_simulator_mpact.so via
+# Reusable CMake module to build or locate libcoreintnpu_simulator_mpact.so via
 # the standalone MPACT CMake project (zero Bazel dependency, zero target
 # collision with IREE/LLVM's internal Abseil/Protobuf/RE2).
 
@@ -22,8 +22,8 @@ function(coreintnpu_fetch_mpact)
   cmake_parse_arguments(
     _ARG
     ""
-    "MPACT_SIM_COMMIT;MPACT_RISCV_COMMIT;CORALNPU_MPACT_COMMIT;CACHE_DIR;OUT_SO_VAR;PYBIND_SRC;OUT_PYBIND_SO_VAR"
-    "MPACT_SIM_PATCHES;MPACT_RISCV_PATCHES;CORALNPU_MPACT_PATCHES"
+    "MPACT_SIM_COMMIT;MPACT_RISCV_COMMIT;COREINTNPU_MPACT_COMMIT;CACHE_DIR;OUT_SO_VAR;PYBIND_SRC;OUT_PYBIND_SO_VAR"
+    "MPACT_SIM_PATCHES;MPACT_RISCV_PATCHES;COREINTNPU_MPACT_PATCHES"
     ${ARGN}
   )
 
@@ -40,8 +40,8 @@ function(coreintnpu_fetch_mpact)
   if(NOT _ARG_MPACT_RISCV_COMMIT)
     set(_ARG_MPACT_RISCV_COMMIT "3351913edacf2d1d0255190b00b9902a9552debe")
   endif()
-  if(NOT _ARG_CORALNPU_MPACT_COMMIT)
-    set(_ARG_CORALNPU_MPACT_COMMIT "0b9e64a0eaed694f77de9a4cf7580eeead8cdb44")
+  if(NOT _ARG_COREINTNPU_MPACT_COMMIT)
+    set(_ARG_COREINTNPU_MPACT_COMMIT "0b9e64a0eaed694f77de9a4cf7580eeead8cdb44")
   endif()
 
   # Hash commits + patch file contents so each unique configuration shares one
@@ -54,8 +54,8 @@ function(coreintnpu_fetch_mpact)
   if(_ARG_OUT_SO_VAR)
     set(_has_so "1")
   endif()
-  set(_fp_data "${_ARG_MPACT_SIM_COMMIT}|${_ARG_MPACT_RISCV_COMMIT}|${_ARG_CORALNPU_MPACT_COMMIT}|${CMAKE_CXX_COMPILER}|pybind=${_has_pybind}|so=${_has_so}")
-  foreach(_p IN LISTS _ARG_MPACT_SIM_PATCHES _ARG_MPACT_RISCV_PATCHES _ARG_CORALNPU_MPACT_PATCHES)
+  set(_fp_data "${_ARG_MPACT_SIM_COMMIT}|${_ARG_MPACT_RISCV_COMMIT}|${_ARG_COREINTNPU_MPACT_COMMIT}|${CMAKE_CXX_COMPILER}|pybind=${_has_pybind}|so=${_has_so}")
+  foreach(_p IN LISTS _ARG_MPACT_SIM_PATCHES _ARG_MPACT_RISCV_PATCHES _ARG_COREINTNPU_MPACT_PATCHES)
     if(EXISTS "${_p}")
       file(SHA256 "${_p}" _ph)
       string(APPEND _fp_data "|${_ph}")
@@ -69,12 +69,12 @@ function(coreintnpu_fetch_mpact)
   string(SUBSTRING "${_fp_hash}" 0 12 _fp_short)
 
   set(_mpact_prefix "${_ARG_CACHE_DIR}/mpact-${_fp_short}")
-  set(_mpact_so "${_mpact_prefix}/install/lib/libcoralnpu_simulator_mpact.so")
-  set(_pybind_so "${_mpact_prefix}/install/lib/coralnpu_v2_sim_pybind.so")
+  set(_mpact_so "${_mpact_prefix}/install/lib/libcoreintnpu_simulator_mpact.so")
+  set(_pybind_so "${_mpact_prefix}/install/lib/coreintnpu_v2_sim_pybind.so")
 
   string(REPLACE ";" "|" _sim_patches_esc "${_ARG_MPACT_SIM_PATCHES}")
   string(REPLACE ";" "|" _riscv_patches_esc "${_ARG_MPACT_RISCV_PATCHES}")
-  string(REPLACE ";" "|" _coral_patches_esc "${_ARG_CORALNPU_MPACT_PATCHES}")
+  string(REPLACE ";" "|" _coreint_patches_esc "${_ARG_COREINTNPU_MPACT_PATCHES}")
 
   set(_byproducts "")
   set(_extra_cmake_args "")
@@ -123,10 +123,10 @@ function(coreintnpu_fetch_mpact)
           -DCOREINTNPU_DEPS_CACHE_DIR=${_ARG_CACHE_DIR}
           -DCOREINTNPU_MPACT_SIM_COMMIT=${_ARG_MPACT_SIM_COMMIT}
           -DCOREINTNPU_MPACT_RISCV_COMMIT=${_ARG_MPACT_RISCV_COMMIT}
-          -DCOREINTNPU_CORALNPU_MPACT_COMMIT=${_ARG_CORALNPU_MPACT_COMMIT}
+          -DCOREINTNPU_COREINTNPU_MPACT_COMMIT=${_ARG_COREINTNPU_MPACT_COMMIT}
           -DCOREINTNPU_MPACT_SIM_PATCHES=${_sim_patches_esc}
           -DCOREINTNPU_MPACT_RISCV_PATCHES=${_riscv_patches_esc}
-          -DCOREINTNPU_CORALNPU_MPACT_PATCHES=${_coral_patches_esc}
+          -DCOREINTNPU_COREINTNPU_MPACT_PATCHES=${_coreint_patches_esc}
           ${_extra_cmake_args}
         BUILD_BYPRODUCTS ${_byproducts}
         USES_TERMINAL_BUILD TRUE

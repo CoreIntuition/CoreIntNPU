@@ -1,4 +1,5 @@
 # Copyright 2025 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -16,8 +17,8 @@ import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, ClockCycles, with_timeout
 
-from coralnpu_test_utils.TileLinkULInterface import TileLinkULInterface, create_a_channel_req
-from coralnpu_test_utils.secded_golden import get_cmd_intg, get_data_intg, get_rsp_intg
+from coreintnpu_test_utils.TileLinkULInterface import TileLinkULInterface, create_a_channel_req
+from coreintnpu_test_utils.secded_golden import get_cmd_intg, get_data_intg, get_rsp_intg
 
 
 def create_d_channel_rsp(

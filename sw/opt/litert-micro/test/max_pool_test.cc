@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 #include <cstdint>
 
 #include "sw/opt/litert-micro/pooling.h"
@@ -59,7 +60,7 @@ __attribute__((used, retain)) void run_optimized() {
   params.quantized_activation_max = params_activation_max;
 
   uint64_t start = mcycle_read();
-  coralnpu_v2::opt::litert_micro::MaxPool(params, tflite::RuntimeShape(4, input_dims), input_data,
+  coreintnpu_v2::opt::litert_micro::MaxPool(params, tflite::RuntimeShape(4, input_dims), input_data,
                                           tflite::RuntimeShape(4, output_dims), output_data);
   opt_cycles = mcycle_read() - start;
   heartbeat  = 0x22;

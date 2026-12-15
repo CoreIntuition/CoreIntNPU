@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -25,7 +26,7 @@ single hard-coded variant and the harness verifies the readback separately.
 """
 
 import logging
-from coralnpu_test_utils.coralflow.runner import coralflow_main, coralflow_test
+from coreintnpu_test_utils.coreintflow.runner import coreintflow_main, coreintflow_test
 import numpy as np
 from bazel_tools.tools.python.runfiles import runfiles
 from tqdm import tqdm
@@ -174,12 +175,12 @@ def _build_cases():
     ]
 
 
-@coralflow_test
+@coreintflow_test
 async def vme_mset_csr_test(fixture):
     """Drive a table of mset* operands and check the per-row CSR/rd snapshots."""
     r = runfiles.Create()
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/vme_test/vme_mset_test.elf"
+        "coreintnpu_hw/tests/cocotb/vme_test/vme_mset_test.elf"
     )
     if not elf_path:
         raise ValueError("Could not find ELF file. Build the target first.")
@@ -326,7 +327,7 @@ _MM_SYMBOLS = [
 async def _load_matmul_fixture(fixture):
     r = runfiles.Create()
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/vme_test/vme_matmul_test.elf"
+        "coreintnpu_hw/tests/cocotb/vme_test/vme_matmul_test.elf"
     )
     if not elf_path:
         raise ValueError("Could not find ELF file. Build the target first.")
@@ -399,7 +400,7 @@ def _fp_matmul_ref(a, b, c_init, tm, tn, tk=1):
     return ref.view(np.uint32)
 
 
-@coralflow_test
+@coreintflow_test
 async def vme_matmul_int8_test(fixture):
     """vtmmu/vtmms int8 outer-product accumulate into an int32 tile."""
     await _load_matmul_fixture(fixture)
@@ -437,7 +438,7 @@ async def vme_matmul_int8_test(fixture):
         _check_matmul_result("int8", case, actual, expected)
 
 
-@coralflow_test
+@coreintflow_test
 async def vme_matmul_int16_test(fixture):
     """vtmmu/vtmms int16 outer-product accumulate into an int32 tile."""
     await _load_matmul_fixture(fixture)
@@ -522,7 +523,7 @@ async def vme_matmul_int16_test(fixture):
         _check_matmul_result("int16", case, actual, expected)
 
 
-@coralflow_test
+@coreintflow_test
 async def vme_matmul_bf16_test(fixture):
     """vtfmm.alt.tvv bf16 outer-product accumulate into an fp32 tile."""
     await _load_matmul_fixture(fixture)
@@ -563,7 +564,7 @@ async def vme_matmul_bf16_test(fixture):
         _check_matmul_result("bf16", case, actual, expected)
 
 
-@coralflow_test
+@coreintflow_test
 async def vme_matmul_fp32_test(fixture):
     """vtfmm fp32 outer-product accumulate into an fp32 tile."""
     await _load_matmul_fixture(fixture)
@@ -595,7 +596,7 @@ async def vme_matmul_fp32_test(fixture):
         _check_matmul_result("fp32", case, actual, expected)
 
 
-@coralflow_test
+@coreintflow_test
 async def vme_decode_test(fixture):
     """Load and run vme_decode_test to verify illegal instruction trap behavior."""
     test_names = [
@@ -641,7 +642,7 @@ async def vme_decode_test(fixture):
 
     r = runfiles.Create()
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/vme_test/vme_decode_test.elf"
+        "coreintnpu_hw/tests/cocotb/vme_test/vme_decode_test.elf"
     )
     await fixture.load_elf_and_lookup_symbols(
         elf_path,
@@ -681,7 +682,7 @@ async def vme_decode_test(fixture):
             )
 
 
-@coralflow_test
+@coreintflow_test
 async def vme_mtwiden_test(fixture):
     """Load and run vme_mtwiden_test to verify mtwiden unconfigured trap behavior."""
     test_names = [
@@ -729,7 +730,7 @@ async def vme_mtwiden_test(fixture):
 
     r = runfiles.Create()
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/vme_test/vme_mtwiden_test.elf"
+        "coreintnpu_hw/tests/cocotb/vme_test/vme_mtwiden_test.elf"
     )
     await fixture.load_elf_and_lookup_symbols(
         elf_path,
@@ -774,7 +775,7 @@ async def vme_mtwiden_test(fixture):
             )
 
 
-@coralflow_test
+@coreintflow_test
 async def vme_load_store_test(fixture):
     """Load and run valid vtle and vtse instructions, verifying memory."""
     vlen = 128
@@ -907,7 +908,7 @@ async def vme_load_store_test(fixture):
 
     r = runfiles.Create()
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/vme_test/vme_load_store_test.elf"
+        "coreintnpu_hw/tests/cocotb/vme_test/vme_load_store_test.elf"
     )
     await fixture.load_elf_and_lookup_symbols(
         elf_path,
@@ -954,7 +955,7 @@ async def vme_load_store_test(fixture):
             )
 
 
-@coralflow_test
+@coreintflow_test
 async def vme_transpose_test(fixture):
     """Verify 16x16 matrix transposition across EEW8, EEW16, EEW32."""
     test_cases = [
@@ -991,7 +992,7 @@ async def vme_transpose_test(fixture):
 
     r = runfiles.Create()
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/vme_test/vme_transpose_test.elf"
+        "coreintnpu_hw/tests/cocotb/vme_test/vme_transpose_test.elf"
     )
     await fixture.load_elf_and_lookup_symbols(
         elf_path,
@@ -1033,7 +1034,7 @@ async def vme_transpose_test(fixture):
         )
 
 
-@coralflow_test
+@coreintflow_test
 async def vme_msettk_clamp_test(fixture):
     """Test msettk clamping and msetmtype tk unpack.
 
@@ -1045,7 +1046,7 @@ async def vme_msettk_clamp_test(fixture):
     """
     r = runfiles.Create()
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/vme_test/vme_mset_test.elf"
+        "coreintnpu_hw/tests/cocotb/vme_test/vme_mset_test.elf"
     )
     if not elf_path:
         raise ValueError("Could not find ELF file. Build the target first.")
@@ -1141,7 +1142,7 @@ async def vme_msettk_clamp_test(fixture):
     logging.info(f"[msettk_clamp] ✓ All {num_cases} test cases passed")
 
 
-@coralflow_test
+@coreintflow_test
 async def vme_msettm_clamp_test(fixture):
     """Directed tests for msettm clamping behavior:
 
@@ -1155,7 +1156,7 @@ async def vme_msettm_clamp_test(fixture):
     """
     r = runfiles.Create()
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/vme_test/vme_mset_test.elf"
+        "coreintnpu_hw/tests/cocotb/vme_test/vme_mset_test.elf"
     )
     if not elf_path:
         raise ValueError("Could not find ELF file. Build the target first.")
@@ -1243,7 +1244,7 @@ async def vme_msettm_clamp_test(fixture):
             )
 
 
-@coralflow_test
+@coreintflow_test
 async def vme_msettm_matmul_test(fixture):
     """Verifies Matmul execution with msettm.
 
@@ -1276,12 +1277,12 @@ async def vme_msettm_matmul_test(fixture):
     _check_matmul_result("int8", case, actual, expected)
 
 
-@coralflow_test
+@coreintflow_test
 async def vme_altfmt_test(fixture):
     """Test VME altfmt configuration via msetmtype, vtype CSR, and vill/mtwiden=0 handling."""
     r = runfiles.Create()
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/vme_test/vme_altfmt_test.elf"
+        "coreintnpu_hw/tests/cocotb/vme_test/vme_altfmt_test.elf"
     )
     if not elf_path:
         raise ValueError("Could not find ELF file. Build the target first.")
@@ -1493,12 +1494,12 @@ async def vme_altfmt_test(fixture):
     logging.info(f"[altfmt] ✓ All {num_cases} test cases passed")
 
 
-@coralflow_test
+@coreintflow_test
 async def vme_vset_mtype_reset_test(fixture):
     """Verify vsetvli, vsetivli, and vsetvl instructions clear mtype CSR to zero."""
     r = runfiles.Create()
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/vme_test/vme_vset_mtype_reset_test.elf"
+        "coreintnpu_hw/tests/cocotb/vme_test/vme_vset_mtype_reset_test.elf"
     )
     if not elf_path:
         raise ValueError("Could not find ELF file. Build the target first.")
@@ -1534,7 +1535,7 @@ async def vme_vset_mtype_reset_test(fixture):
     logging.info("✓ All vset instructions successfully cleared mtype to zero")
 
 
-@coralflow_test
+@coreintflow_test
 async def vme_mset_retire_test(fixture):
     """Verify msettm and msettk are handled solely in frontend and not sent to backend.
 
@@ -1545,7 +1546,7 @@ async def vme_mset_retire_test(fixture):
     """
     r = runfiles.Create()
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/vme_test/vme_mtwiden_test.elf"
+        "coreintnpu_hw/tests/cocotb/vme_test/vme_mtwiden_test.elf"
     )
     await fixture.load_elf_and_lookup_symbols(
         elf_path,
@@ -1561,7 +1562,7 @@ async def vme_mset_retire_test(fixture):
     assert trap_count_val == 0, f"Expected 0 traps, got {trap_count_val} (last_mcause={last_mcause_val})"
 
 
-@coralflow_test
+@coreintflow_test
 async def vme_mset_vtmmu_sequence_test(fixture):
     """Verify execution of mset configuration, vtzero, and vtmmu sequence.
 
@@ -1571,7 +1572,7 @@ async def vme_mset_vtmmu_sequence_test(fixture):
     """
     r = runfiles.Create()
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/vme_test/vme_mset_vtmmu_sequence_test.elf"
+        "coreintnpu_hw/tests/cocotb/vme_test/vme_mset_vtmmu_sequence_test.elf"
     )
     await fixture.load_elf_and_lookup_symbols(elf_path, [])
     await fixture.run_to_halt()
@@ -1579,12 +1580,12 @@ async def vme_mset_vtmmu_sequence_test(fixture):
     assert not fixture.fault(), "Core faulted unexpectedly"
 
 
-@coralflow_test
+@coreintflow_test
 async def vme_mstatus_ms_test(fixture):
     """Verify mstatus.MS state transitions, SD calculation, and MS==Off trap gating."""
     r = runfiles.Create()
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/vme_test/vme_mstatus_ms_test.elf"
+        "coreintnpu_hw/tests/cocotb/vme_test/vme_mstatus_ms_test.elf"
     )
 
     ms_off_trap_tests = [
@@ -1821,7 +1822,7 @@ async def vme_mstatus_ms_test(fixture):
     logging.info("✓ mstatus.MS, VS, and FS transitions verified successfully")
 
 
-@coralflow_test
+@coreintflow_test
 async def vme_msettn_msettype_test(fixture):
     """Verify msetmtype/msetmtypei XRF writeback suppression and msettn behavior:
     1. msetmtype / msetmtypei must not write back vl to XRF.
@@ -1831,7 +1832,7 @@ async def vme_msettn_msettype_test(fixture):
     """
     r = runfiles.Create()
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/vme_test/vme_mset_test.elf"
+        "coreintnpu_hw/tests/cocotb/vme_test/vme_mset_test.elf"
     )
     if not elf_path:
         raise ValueError("Could not find ELF file. Build the target first.")
@@ -1909,12 +1910,12 @@ async def vme_msettn_msettype_test(fixture):
     logging.info("✓ All msetmtype/msetmtypei/msettn checks passed")
 
 
-@coralflow_test
+@coreintflow_test
 async def vme_rvvi_mtype_retire_test(fixture):
     """Verify per-ROB-slot mtype CSR retirement tracking under overlapping mset* ops."""
     r = runfiles.Create()
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/vme_test/vme_rvvi_mtype_retire_test.elf"
+        "coreintnpu_hw/tests/cocotb/vme_test/vme_rvvi_mtype_retire_test.elf"
     )
     await fixture.load_elf_and_lookup_symbols(elf_path, ["tohost"])
     await fixture.run_to_halt()
@@ -1922,12 +1923,12 @@ async def vme_rvvi_mtype_retire_test(fixture):
     assert tohost == 1, f"Expected tohost == 1, got 0x{tohost:08x}"
 
 
-@coralflow_test
+@coreintflow_test
 async def vme_rvvi_v0_writeback_test(fixture):
     """Verify vtdiscard and de2rt w_valid=0 uops do not emit spurious v0 RVVI writebacks."""
     r = runfiles.Create()
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/vme_test/vme_rvvi_v0_writeback_test.elf"
+        "coreintnpu_hw/tests/cocotb/vme_test/vme_rvvi_v0_writeback_test.elf"
     )
     await fixture.load_elf_and_lookup_symbols(elf_path, ["tohost"])
     await fixture.run_to_halt()
@@ -1935,12 +1936,12 @@ async def vme_rvvi_v0_writeback_test(fixture):
     assert tohost == 1, f"Expected tohost == 1, got 0x{tohost:08x}"
 
 
-@coralflow_test
+@coreintflow_test
 async def vme_misaligned_load_store_test(fixture):
     """Verify Zvt §1.1.6 misaligned element address exceptions for vtle*/vtse*."""
     r = runfiles.Create()
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/vme_test/vme_misaligned_test.elf"
+        "coreintnpu_hw/tests/cocotb/vme_test/vme_misaligned_test.elf"
     )
     if not elf_path:
         raise ValueError("Could not find vme_misaligned_test.elf.")
@@ -1975,4 +1976,4 @@ async def vme_misaligned_load_store_test(fixture):
 
 
 if __name__ == "__main__":
-    coralflow_main()
+    coreintflow_main()

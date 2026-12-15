@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -82,7 +83,7 @@ async def test_freertos(dut):
 
     r = runfiles.Create()
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/freertos_app/freertos_app.elf"
+        "coreintnpu_hw/tests/cocotb/freertos_app/freertos_app.elf"
     )
     assert elf_path, "Could not find freertos_app.elf"
 
@@ -93,12 +94,12 @@ async def test_freertos(dut):
     dut._log.info(f"FreeRTOS app loaded. Entry point: 0x{entry_point:08x}")
 
     # Control CSRs for Highmem are at 0x00200000 (standard is 0x00030000)
-    coralnpu_reset_csr_addr = 0x200000
-    coralnpu_pc_csr_addr = 0x200004
+    coreintnpu_reset_csr_addr = 0x200000
+    coreintnpu_pc_csr_addr = 0x200004
 
     # Program start PC
     write_txn = create_a_channel_req(
-        address=coralnpu_pc_csr_addr,
+        address=coreintnpu_pc_csr_addr,
         data=entry_point,
         mask=0xF,
         width=host_if.width
@@ -108,7 +109,7 @@ async def test_freertos(dut):
 
     # Release reset
     write_txn = create_a_channel_req(
-        address=coralnpu_reset_csr_addr, data=1, mask=0xF, width=host_if.width
+        address=coreintnpu_reset_csr_addr, data=1, mask=0xF, width=host_if.width
     )
     await host_if.host_put(write_txn)
     await host_if.host_get_response()
@@ -116,7 +117,7 @@ async def test_freertos(dut):
     await ClockCycles(dut.io_clk_i, 1)
 
     write_txn = create_a_channel_req(
-        address=coralnpu_reset_csr_addr, data=0, mask=0xF, width=host_if.width
+        address=coreintnpu_reset_csr_addr, data=0, mask=0xF, width=host_if.width
     )
     await host_if.host_put(write_txn)
     await host_if.host_get_response()

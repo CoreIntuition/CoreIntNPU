@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -46,9 +47,9 @@ def resolve_netlist_path() -> Path:
         raise FileNotFoundError(f"RTL_NETLIST not found: {env_path}")
     here = Path(__file__).resolve().parent
     candidates = [
-        Path("hdl/chisel/src/coralnpu/prod/RvvCoreMiniAxi.sv"),
+        Path("hdl/chisel/src/coreintnpu/prod/RvvCoreMiniAxi.sv"),
         here.parents[2] /
-        "bazel-bin/hdl/chisel/src/coralnpu/prod/RvvCoreMiniAxi.sv",
+        "bazel-bin/hdl/chisel/src/coreintnpu/prod/RvvCoreMiniAxi.sv",
         here / "RvvCoreMiniAxi.sv",
     ]
     for path in candidates:

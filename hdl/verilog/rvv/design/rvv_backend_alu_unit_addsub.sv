@@ -1524,7 +1524,7 @@ module rvv_backend_alu_unit_addsub
 //    
 // calculate the result
 //
-`ifdef CORALNPU_STRUCTURAL_DATAPATH
+`ifdef COREINTNPU_STRUCTURAL_DATAPATH
   generate
     for (j = 0; j < `VLENW; j = j + 1) begin : gen_alu_p0_lane
       rvv_backend_alu_addsub_p0_datapath u_alu_p0_dp (

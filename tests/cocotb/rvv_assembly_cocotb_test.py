@@ -1,12 +1,12 @@
-from coralnpu_test_utils.coralflow.runner import coralflow_main, coralflow_test
+from coreintnpu_test_utils.coreintflow.runner import coreintflow_main, coreintflow_test
 import cocotb
 from cocotb.triggers import RisingEdge
 import itertools
 import logging
 import numpy as np
 import tqdm
-from coralnpu_test_utils.core_mini_axi_interface import CoreMiniAxiInterface
-from coralnpu_test_utils.rvv_type_util import construct_vtype, DTYPE_TO_SEW, SEWS, SEW_TO_LMULS_AND_VLMAXS, LMUL_TO_EMUL
+from coreintnpu_test_utils.core_mini_axi_interface import CoreMiniAxiInterface
+from coreintnpu_test_utils.rvv_type_util import construct_vtype, DTYPE_TO_SEW, SEWS, SEW_TO_LMULS_AND_VLMAXS, LMUL_TO_EMUL
 from bazel_tools.tools.python.runfiles import runfiles
 
 SEWS = [
@@ -48,7 +48,7 @@ def _illegal_vtype(sew, lmul):
     return False
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_load(fixture):
     """Testbench to test RVV load intrinsics.
 
@@ -59,7 +59,7 @@ async def core_mini_rvv_load(fixture):
     core_mini_axi = fixture.core_mini_axi
     r = runfiles.Create()
 
-    elf_path = r.Rlocation("coralnpu_hw/tests/cocotb/rvv/rvv_load.elf")
+    elf_path = r.Rlocation("coreintnpu_hw/tests/cocotb/rvv/rvv_load.elf")
     num_test_bytes = 16
     intial_pass = True
     if not elf_path:
@@ -98,7 +98,7 @@ async def core_mini_rvv_load(fixture):
     await core_mini_axi.wait_for_halted()
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_add(fixture):
     """Testbench to test RVV add intrinsics.
 
@@ -110,7 +110,7 @@ async def core_mini_rvv_add(fixture):
     core_mini_axi = fixture.core_mini_axi
     r = runfiles.Create()
 
-    elf_path = r.Rlocation("coralnpu_hw/tests/cocotb/rvv/rvv_add.elf")
+    elf_path = r.Rlocation("coreintnpu_hw/tests/cocotb/rvv/rvv_add.elf")
     num_test_bytes = 16
     intial_pass = True
 
@@ -158,13 +158,13 @@ async def core_mini_rvv_add(fixture):
     await core_mini_axi.wait_for_halted()
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_vstart_store(fixture):
     """Testbench to test vstart store.
     """
     r = runfiles.Create()
 
-    elf_path = r.Rlocation("coralnpu_hw/tests/cocotb/rvv/vstart_store.elf")
+    elf_path = r.Rlocation("coreintnpu_hw/tests/cocotb/rvv/vstart_store.elf")
     if not elf_path:
         raise ValueError("elf_path must consist a valid path")
     await fixture.load_elf_and_lookup_symbols(
@@ -191,12 +191,12 @@ async def core_mini_vstart_store(fixture):
         await fixture.core_mini_axi.wait_for_halted()
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_vcsr_test(fixture):
     """Testbench to test vcsr is set correctly."""
     r = runfiles.Create()
 
-    elf_path = r.Rlocation("coralnpu_hw/tests/cocotb/rvv/vcsr_test.elf")
+    elf_path = r.Rlocation("coreintnpu_hw/tests/cocotb/rvv/vcsr_test.elf")
     if not elf_path:
         raise ValueError("elf_path must consist a valid path")
     await fixture.load_elf_and_lookup_symbols(
@@ -279,31 +279,31 @@ async def test_vstart_not_zero_failure(fixture, binary):
                     assert (mcause_result == 0x2)
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_viota_test(fixture):
     """Testbench to test vstart!=0 viota."""
     await test_vstart_not_zero_failure(
-        fixture, "coralnpu_hw/tests/cocotb/rvv/viota_test.elf"
+        fixture, "coreintnpu_hw/tests/cocotb/rvv/viota_test.elf"
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_vfirst_test(fixture):
     """Testbench to test vstart!=0 vfirst."""
     await test_vstart_not_zero_failure(
-        fixture, "coralnpu_hw/tests/cocotb/rvv/vfirst_test.elf"
+        fixture, "coreintnpu_hw/tests/cocotb/rvv/vfirst_test.elf"
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_vcpop_exception_test(fixture):
     """Testbench to test vstart!=0 vcpop."""
     await test_vstart_not_zero_failure(
-        fixture, "coralnpu_hw/tests/cocotb/rvv/vcpop_exception_test.elf"
+        fixture, "coreintnpu_hw/tests/cocotb/rvv/vcpop_exception_test.elf"
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_vcpop_test(fixture):
     """Test vcpop usage accessible from intrinsics."""
     # mask is not accessible from here.
@@ -375,7 +375,7 @@ async def core_mini_vcpop_test(fixture):
         },
     ]
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation('coralnpu_hw/tests/cocotb/rvv/vcpop_test.elf'),
+        r.Rlocation('coreintnpu_hw/tests/cocotb/rvv/vcpop_test.elf'),
         ['vl', 'in_buf', 'result', 'impl'] + [c['impl'] for c in cases],
     )
     rng = np.random.default_rng()
@@ -410,43 +410,43 @@ async def core_mini_vcpop_test(fixture):
         assert (actual_output == expected_output), debug_msg
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_vcompress_test(fixture):
     """Testbench to test vstart!=0 vcompress."""
     await test_vstart_not_zero_failure(
-        fixture, "coralnpu_hw/tests/cocotb/rvv/vcompress_test.elf"
+        fixture, "coreintnpu_hw/tests/cocotb/rvv/vcompress_test.elf"
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_vmsbf_test(fixture):
     """Testbench to test vstart!=0 vmsbf."""
     await test_vstart_not_zero_failure(
-        fixture, "coralnpu_hw/tests/cocotb/rvv/vmsbf_test.elf"
+        fixture, "coreintnpu_hw/tests/cocotb/rvv/vmsbf_test.elf"
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_vmsof_test(fixture):
     """Testbench to test vstart!=0 vmsof."""
     await test_vstart_not_zero_failure(
-        fixture, "coralnpu_hw/tests/cocotb/rvv/vmsof_test.elf"
+        fixture, "coreintnpu_hw/tests/cocotb/rvv/vmsof_test.elf"
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_vmsif_test(fixture):
     """Testbench to test vstart!=0 vmsbf."""
     await test_vstart_not_zero_failure(
-        fixture, "coralnpu_hw/tests/cocotb/rvv/vmsif_test.elf"
+        fixture, "coreintnpu_hw/tests/cocotb/rvv/vmsif_test.elf"
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_vill_test(fixture):
     r = runfiles.Create()
 
-    elf_path = r.Rlocation("coralnpu_hw/tests/cocotb/rvv/vill_test.elf")
+    elf_path = r.Rlocation("coreintnpu_hw/tests/cocotb/rvv/vill_test.elf")
     if not elf_path:
         raise ValueError("elf_path must consist a valid path")
     await fixture.load_elf_and_lookup_symbols(elf_path, ["faulted", "mcause"])
@@ -459,11 +459,11 @@ async def core_mini_vill_test(fixture):
     assert (mcause_result == 0x2)
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_vill_whole_reg_test(fixture):
     r = runfiles.Create()
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation("coralnpu_hw/tests/cocotb/rvv/vill_whole_reg_test.elf"),
+        r.Rlocation("coreintnpu_hw/tests/cocotb/rvv/vill_whole_reg_test.elf"),
         ["src_data", "faulted", "test_passed"],
     )
 
@@ -478,12 +478,12 @@ async def core_mini_vill_whole_reg_test(fixture):
     assert test_passed == 1, f"Test did not pass (test_passed={test_passed})"
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_vl_test(fixture):
     """Testbench to test vsetvl instruciton saturate vl correctly."""
     r = runfiles.Create()
 
-    elf_path = r.Rlocation("coralnpu_hw/tests/cocotb/rvv/vcsr_test.elf")
+    elf_path = r.Rlocation("coreintnpu_hw/tests/cocotb/rvv/vcsr_test.elf")
     await fixture.load_elf_and_lookup_symbols(
         elf_path, ["sew", "lmul", "vl", "vtype", "result_vl"]
     )
@@ -529,7 +529,7 @@ async def core_mini_vl_test(fixture):
         assert (vl_result == (vlmax - 1))
 
 
-@coralflow_test
+@coreintflow_test
 async def vsetvl_test(fixture):
     cases = [{
         'impl': 'vsetvl_max',
@@ -630,7 +630,7 @@ async def vsetvl_test(fixture):
 
     r = runfiles.Create()
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation('coralnpu_hw/tests/cocotb/rvv/vsetvl_test.elf'),
+        r.Rlocation('coreintnpu_hw/tests/cocotb/rvv/vsetvl_test.elf'),
         ['impl', 'vtype', 'avl', 'vl_out1', 'vl_out2', 'vtype_out'] +
         list({c['impl']
               for c in cases}),
@@ -672,7 +672,7 @@ async def vslide_test(fixture, cases, expfunc):
     # mask is not accessible from here.
     r = runfiles.Create()
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation('coralnpu_hw/tests/cocotb/rvv/vslide.elf'),
+        r.Rlocation('coreintnpu_hw/tests/cocotb/rvv/vslide.elf'),
         [
             'impl',
             'vl',
@@ -758,7 +758,7 @@ async def vslide_test(fixture, cases, expfunc):
         assert (actual_output == expected_output).all(), debug_msg
 
 
-@coralflow_test
+@coreintflow_test
 async def vslideup_test(fixture):
     """Test slideup usage accessible from intrinsics."""
 
@@ -869,7 +869,7 @@ async def vslideup_test(fixture):
     await vslide_test(fixture, cases, expfunc)
 
 
-@coralflow_test
+@coreintflow_test
 async def vslidedown_test(fixture):
     """Test slidedown usage accessible from intrinsics."""
 
@@ -998,7 +998,7 @@ async def vslidedown_test(fixture):
     await vslide_test(fixture, cases, expfunc)
 
 
-@coralflow_test
+@coreintflow_test
 async def vslide1up_test(fixture):
     """Test slide1up usage accessible from intrinsics."""
 
@@ -1101,7 +1101,7 @@ async def vslide1up_test(fixture):
     await vslide_test(fixture, cases, expfunc)
 
 
-@coralflow_test
+@coreintflow_test
 async def vslide1down_test(fixture):
     """Test slide1down usage accessible from intrinsics."""
 
@@ -1210,12 +1210,12 @@ async def vslide1down_test(fixture):
     await vslide_test(fixture, cases, expfunc)
 
 
-@coralflow_test
+@coreintflow_test
 async def vslide_boundary_test(fixture):
     """Test vslide boundary, dynamic LMUL reduction, and masked operations."""
     r = runfiles.Create()
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation('coralnpu_hw/tests/cocotb/rvv/vslide_boundary_test.elf'),
+        r.Rlocation('coreintnpu_hw/tests/cocotb/rvv/vslide_boundary_test.elf'),
         [
             'op_type',
             'use_mask',
@@ -1429,7 +1429,7 @@ async def vgather1_test(fixture, cases):
     """Test gather usage accessible from intrinsics."""
     r = runfiles.Create()
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation('coralnpu_hw/tests/cocotb/rvv/vgather.elf'),
+        r.Rlocation('coreintnpu_hw/tests/cocotb/rvv/vgather.elf'),
         [
             'rvv_shuffle',
             'input_value8',
@@ -1480,7 +1480,7 @@ async def vgather1_test(fixture, cases):
         assert (actual_output == expected_output).all(), debug_msg
 
 
-@coralflow_test
+@coreintflow_test
 async def vgather_test(fixture):
     """Test gather usage accessible from intrinsics."""
     cases = [{
@@ -1527,12 +1527,12 @@ async def vgather_test(fixture):
     await vgather1_test(fixture, cases)
 
 
-@coralflow_test
+@coreintflow_test
 async def vstart_test(fixture):
     """Test vstart usage."""
     r = runfiles.Create()
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation('coralnpu_hw/tests/cocotb/rvv/vstart_test.elf'), [
+        r.Rlocation('coreintnpu_hw/tests/cocotb/rvv/vstart_test.elf'), [
             'vstart',
             'vstart_after_op1',
             'vstart_after_op2',
@@ -1594,13 +1594,13 @@ async def vstart_test(fixture):
         )
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_small_loop_test(fixture):
     """Testbench to test RVV retirement in small loops."""
     r = runfiles.Create()
 
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/rvv/rvv_small_loop_test.elf"
+        "coreintnpu_hw/tests/cocotb/rvv/rvv_small_loop_test.elf"
     )
     if not elf_path:
         raise ValueError("elf_path must consist a valid path")
@@ -1694,13 +1694,13 @@ async def core_mini_rvv_small_loop_test(fixture):
     ), f"Output mismatch: got {output_data}, expected {expected}"
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_flush_race_test(fixture):
     """Testbench to test flush race condition between in-flight vector operations and post-trap dispatch."""
     r = runfiles.Create()
 
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/rvv/rvv_flush_race_test.elf"
+        "coreintnpu_hw/tests/cocotb/rvv/rvv_flush_race_test.elf"
     )
     if not elf_path:
         raise ValueError("elf_path must consist a valid path")
@@ -1719,13 +1719,13 @@ async def core_mini_rvv_flush_race_test(fixture):
     ), f"Output mismatch (Flush race detected!): got {output_data}, expected {expected}"
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_vill_loop_trap_test(fixture):
     """Testbench to test vector-originated trap (vill) tag matching in loops."""
     r = runfiles.Create()
 
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/rvv/rvv_vill_loop_trap_test.elf"
+        "coreintnpu_hw/tests/cocotb/rvv/rvv_vill_loop_trap_test.elf"
     )
     if not elf_path:
         raise ValueError("elf_path must consist a valid path")
@@ -1757,13 +1757,13 @@ async def core_mini_rvv_vill_loop_trap_test(fixture):
     ), f"Output mismatch (Premature trap cancellation on earlier iteration!): got {output_data}, expected {expected}"
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_vstart_rob_test(fixture):
     """Testbench to test vstart architectural reset upon retirement and preservation across flushes."""
     r = runfiles.Create()
 
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/rvv/rvv_vstart_rob_test.elf"
+        "coreintnpu_hw/tests/cocotb/rvv/rvv_vstart_rob_test.elf"
     )
     if not elf_path:
         raise ValueError("elf_path must consist a valid path")
@@ -1797,13 +1797,13 @@ async def core_mini_rvv_vstart_rob_test(fixture):
     ] == 0, f"Expected vstart to reset to 0 upon retirement, got {test_results_normal[0]}"
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_vstart_vset_test(fixture):
     """Testbench to test vstart reset for vector config instructions (vset*)."""
     r = runfiles.Create()
 
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/rvv/rvv_vstart_vset_test.elf"
+        "coreintnpu_hw/tests/cocotb/rvv/rvv_vstart_vset_test.elf"
     )
     if not elf_path:
         raise ValueError("elf_path must consist a valid path")
@@ -1856,13 +1856,13 @@ async def core_mini_rvv_vstart_vset_test(fixture):
     ] == 0, f"Expected vstart to reset to 0 upon dual dispatch retirement, got {test_results_dual_dispatch[0]}"
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_vstart_vmv_scalar_test(fixture):
     """Testbench to test vstart reset for vector instruction writing scalar reg."""
     r = runfiles.Create()
 
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/rvv/rvv_vstart_vmv_scalar_test.elf"
+        "coreintnpu_hw/tests/cocotb/rvv/rvv_vstart_vmv_scalar_test.elf"
     )
     if not elf_path:
         raise ValueError("elf_path must consist a valid path")
@@ -1890,13 +1890,13 @@ async def core_mini_rvv_vstart_vmv_scalar_test(fixture):
     ] == 0, f"Expected vstart to reset to 0 upon vmv.x.s retirement, got {test_results_vmv_scalar[0]}"
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_vstart_trap_flush_test(fixture):
     """Testbench to test vstart architectural preservation across flushes."""
     r = runfiles.Create()
 
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/rvv/rvv_vstart_trap_flush_test.elf"
+        "coreintnpu_hw/tests/cocotb/rvv/rvv_vstart_trap_flush_test.elf"
     )
     if not elf_path:
         raise ValueError("elf_path must consist a valid path")
@@ -1922,12 +1922,12 @@ async def core_mini_rvv_vstart_trap_flush_test(fixture):
     ] == 5, f"Expected vstart=5 to be preserved after trap flush, got {test_results_trap[0]}"
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_vfrdiv_test(fixture):
     """Testbench to test OPFVF instruction with scalar float register."""
     r = runfiles.Create()
 
-    elf_path = r.Rlocation("coralnpu_hw/tests/cocotb/rvv/rvv_vfrdiv_test.elf")
+    elf_path = r.Rlocation("coreintnpu_hw/tests/cocotb/rvv/rvv_vfrdiv_test.elf")
     if not elf_path:
         raise ValueError("elf_path must consist a valid path")
     await fixture.load_elf_and_lookup_symbols(elf_path, ["v18_result"])
@@ -1946,12 +1946,12 @@ async def core_mini_rvv_vfrdiv_test(fixture):
     ), f"v18 mismatch: got {[hex(x) for x in v18_result]}, expected {[hex(x) for x in expected_v18]}"
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_vleff_test(fixture):
     """Testbench to test fault-only-first loads vle16ff.v, vle8ff.v, vle32ff.v across varied configurations."""
     r = runfiles.Create()
 
-    elf_path = r.Rlocation("coralnpu_hw/tests/cocotb/rvv/rvv_vleff_test.elf")
+    elf_path = r.Rlocation("coreintnpu_hw/tests/cocotb/rvv/rvv_vleff_test.elf")
     if not elf_path:
         raise ValueError("elf_path must consist a valid path")
     await fixture.load_elf_and_lookup_symbols(
@@ -2114,13 +2114,13 @@ async def core_mini_rvv_vleff_test(fixture):
     ), f"v3 mismatch (unaligned vle32ff): got {[hex(x) for x in v3_result]}, expected {[hex(x) for x in expected_v3]}"
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_vl0_v0_corruption_test(fixture):
     """Directed test to check vector mask register v0 preservation when vl=0."""
     r = runfiles.Create()
 
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/rvv/rvv_vl0_v0_corruption_test.elf"
+        "coreintnpu_hw/tests/cocotb/rvv/rvv_vl0_v0_corruption_test.elf"
     )
     if not elf_path:
         raise ValueError("elf_path must consist a valid path")
@@ -2156,13 +2156,13 @@ async def core_mini_rvv_vl0_v0_corruption_test(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_lsu_indexed_short_vl_test(fixture):
     """Directed test for indexed vector ops under short vl."""
     r = runfiles.Create()
 
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/rvv/rvv_lsu_indexed_short_vl_test.elf"
+        "coreintnpu_hw/tests/cocotb/rvv/rvv_lsu_indexed_short_vl_test.elf"
     )
     if not elf_path:
         raise ValueError("elf_path must consist a valid path")
@@ -2244,13 +2244,13 @@ async def core_mini_rvv_lsu_indexed_short_vl_test(fixture):
         await fixture.core_mini_axi.wait_for_halted()
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_vstart_pipeline_test(fixture):
     """Testbench to test vstart reset across in-flight vector instructions in pipeline."""
     r = runfiles.Create()
 
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/rvv/rvv_vstart_pipeline_test.elf"
+        "coreintnpu_hw/tests/cocotb/rvv/rvv_vstart_pipeline_test.elf"
     )
     if not elf_path:
         raise ValueError("elf_path must consist a valid path")
@@ -2321,13 +2321,13 @@ async def core_mini_rvv_vstart_pipeline_test(fixture):
     ), f"Dual-dispatch inst 1 mismatch (slot 1 inherited vstart=2): got {output_dual_1}, expected {expected_dual_1}"
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_vstart_dual_dispatch_lsu_test(fixture):
     """Testing vstart dual dispatch"""
     r = runfiles.Create()
     await fixture.load_elf_and_lookup_symbols(
         r.Rlocation(
-            "coralnpu_hw/tests/cocotb/rvv/rvv_vstart_dual_dispatch_lsu_test.elf"
+            "coreintnpu_hw/tests/cocotb/rvv/rvv_vstart_dual_dispatch_lsu_test.elf"
         ), [
             "out_a",
             "out_b",
@@ -2367,7 +2367,7 @@ async def core_mini_rvv_vstart_dual_dispatch_lsu_test(fixture):
 
 
 _FWD_ELF = (
-    "coralnpu_hw/tests/cocotb/rvv/rvv_vstart_forwarding_debug_test.elf"
+    "coreintnpu_hw/tests/cocotb/rvv/rvv_vstart_forwarding_debug_test.elf"
 )
 _FWD_SYMS = [
     "test_sel", "ctrl_out", "ctrl_vstart", "dbg1_vxor", "dbg2_vxor",
@@ -2398,7 +2398,7 @@ async def _dm_halt_state(cm):
     return (dcsr >> 6) & 0b111, dpc, vstart
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_vstart_forwarding_debug_breakpoint_test(fixture):
     """T3a: debug halts (trigger + single-step) around the packet."""
     if not hasattr(fixture, "core_mini_axi"):
@@ -2458,7 +2458,7 @@ async def core_mini_rvv_vstart_forwarding_debug_breakpoint_test(fixture):
         )
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_vstart_forwarding_debug_async_halt_test(fixture):
     """T3b: random asynchronous debug halts over a looped packet."""
     if not hasattr(fixture, "core_mini_axi"):
@@ -2511,7 +2511,7 @@ async def core_mini_rvv_vstart_forwarding_debug_async_halt_test(fixture):
         )
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_vstart_forwarding_whole_reg_control_test(fixture):
     """Control: vill=1, vstart=2, lone whole-register load honours vstart."""
     await _fwd_load(fixture, 0)
@@ -2539,7 +2539,7 @@ async def core_mini_rvv_vstart_forwarding_whole_reg_control_test(fixture):
 
 
 _SQUASH_ELF = (
-    "coralnpu_hw/tests/cocotb/rvv/rvv_vstart_forwarding_squash_test.elf"
+    "coreintnpu_hw/tests/cocotb/rvv/rvv_vstart_forwarding_squash_test.elf"
 )
 _SQUASH_SYMS = [
     "test_sel", "trap_count", "trap_log", "probe_insn", "t1_vadd", "t2_vadd",
@@ -2689,7 +2689,7 @@ _SQUASH_CASES = [
 ]
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_vstart_forwarding_squash_test(fixture):
     """Runs cases T1-T6 of the squash test, loading the ELF once."""
     if not hasattr(fixture, "core_mini_axi"):
@@ -2711,13 +2711,13 @@ async def core_mini_rvv_vstart_forwarding_squash_test(fixture):
             ), (f"{res['case']}: {k}={_hex(res[k])}, expected {_hex(v)}")
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_vill_trap_squashed_load_test(fixture):
     """RVV vill trap squashing a co-dispatched vl1re16.v must not hang."""
     r = runfiles.Create()
     await fixture.load_elf_and_lookup_symbols(
         r.Rlocation(
-            "coralnpu_hw/tests/cocotb/rvv/rvv_vill_trap_squashed_load_test.elf"
+            "coreintnpu_hw/tests/cocotb/rvv/rvv_vill_trap_squashed_load_test.elf"
         ), [
             "trap_count", "trap_mcause", "trap_mepc", "trap_vstart",
             "squash_vadd", "out_reload", "out_after", "vstart_final"
@@ -2768,12 +2768,12 @@ async def core_mini_rvv_vill_trap_squashed_load_test(fixture):
     assert await word("vstart_final") == 0
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_reserved_inst_test(fixture):
     """Reserved RVV encodings & illegal operand overlaps must trap (mcause=2)."""
     r = runfiles.Create()
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation("coralnpu_hw/tests/cocotb/rvv/rvv_reserved_inst_test.elf"),
+        r.Rlocation("coreintnpu_hw/tests/cocotb/rvv/rvv_reserved_inst_test.elf"),
         ["num_cases", "num_passed", "num_failures", "failures"],
     )
 
@@ -2831,12 +2831,12 @@ async def core_mini_rvv_reserved_inst_test(fixture):
     assert num_passed == num_cases and num_cases > 0
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_mask_tail_test(fixture):
     """Test that mask-register logical ops preserve tail elements (>= vl)."""
     r = runfiles.Create()
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/rvv/rvv_mask_tail_test.elf"
+        "coreintnpu_hw/tests/cocotb/rvv/rvv_mask_tail_test.elf"
     )
     await fixture.load_elf_and_lookup_symbols(
         elf_path,
@@ -2895,12 +2895,12 @@ async def core_mini_rvv_mask_tail_test(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_vslide_unsigned_offset_test(fixture):
     """Test unsigned high-bit slide offsets and out-of-range vslideup vstart."""
     r = runfiles.Create()
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/rvv/vslide_unsigned_offset_test.elf"
+        "coreintnpu_hw/tests/cocotb/rvv/vslide_unsigned_offset_test.elf"
     )
     await fixture.load_elf_and_lookup_symbols(
         elf_path,
@@ -2957,12 +2957,12 @@ async def core_mini_vslide_unsigned_offset_test(fixture):
         )
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_vstart_special_test(fixture):
     """Test RVV 1.0 vstart special behaviors."""
     r = runfiles.Create()
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/rvv/rvv_vstart_special_test.elf"
+        "coreintnpu_hw/tests/cocotb/rvv/rvv_vstart_special_test.elf"
     )
     failures = []
 
@@ -3087,4 +3087,4 @@ async def core_mini_rvv_vstart_special_test(fixture):
 
 
 if __name__ == "__main__":
-    coralflow_main()
+    coreintflow_main()

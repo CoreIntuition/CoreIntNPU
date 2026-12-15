@@ -42,6 +42,14 @@ set(COREINTNPU_MPACT_RISCV_COMMIT "3351913edacf2d1d0255190b00b9902a9552debe" CAC
     "Pinned google/mpact-riscv commit")
 set(COREINTNPU_CORALNPU_MPACT_COMMIT "0b9e64a0eaed694f77de9a4cf7580eeead8cdb44" CACHE STRING
     "Pinned google-coral/coralnpu-mpact commit")
+set(COREINTNPU_COREINTNPU_MPACT_COMMIT "" CACHE STRING "Alias for COREINTNPU_CORALNPU_MPACT_COMMIT")
+if(NOT "${COREINTNPU_COREINTNPU_MPACT_COMMIT}" STREQUAL "")
+  set(COREINTNPU_CORALNPU_MPACT_COMMIT "${COREINTNPU_COREINTNPU_MPACT_COMMIT}")
+endif()
+set(COREINTNPU_COREINTNPU_MPACT_PATCHES "" CACHE STRING "Alias for COREINTNPU_CORALNPU_MPACT_PATCHES")
+if(NOT "${COREINTNPU_COREINTNPU_MPACT_PATCHES}" STREQUAL "")
+  set(COREINTNPU_CORALNPU_MPACT_PATCHES "${COREINTNPU_COREINTNPU_MPACT_PATCHES}")
+endif()
 
 set(COREINTNPU_MPACT_SIM_PATCHES "" CACHE STRING
     "Semicolon-separated patch files for mpact-sim")
@@ -606,10 +614,11 @@ target_compile_options(coreintnpu_coralnpu_mpact_lib PRIVATE -O3 -DNDEBUG -w)
 if(COREINTNPU_MPACT_BUILD_SHARED AND EXISTS "${_SIM_SRC}/hw_sim/mpact_simulator.cc")
   add_library(coralnpu_simulator_mpact SHARED
     "${_SIM_SRC}/hw_sim/mpact_simulator.cc"
+    "${CMAKE_CURRENT_LIST_DIR}/coreintnpu_mpact_abi.cc"
   )
   set_target_properties(coralnpu_simulator_mpact PROPERTIES
-    OUTPUT_NAME "coralnpu_simulator_mpact"
-    LINK_DEPENDS "${_SIM_SRC}/hw_sim/simulator.lds"
+    OUTPUT_NAME "coreintnpu_simulator_mpact"
+    LINK_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/coreintnpu_mpact_abi.lds"
   )
   target_include_directories(coralnpu_simulator_mpact PRIVATE
     "${coralnpu_mpact_SOURCE_DIR}"
@@ -619,7 +628,7 @@ if(COREINTNPU_MPACT_BUILD_SHARED AND EXISTS "${_SIM_SRC}/hw_sim/mpact_simulator.
     coreintnpu_coralnpu_mpact_lib
   )
   target_link_options(coralnpu_simulator_mpact PRIVATE
-    "-Wl,--version-script=${_SIM_SRC}/hw_sim/simulator.lds"
+    "-Wl,--version-script=${CMAKE_CURRENT_LIST_DIR}/coreintnpu_mpact_abi.lds"
   )
   target_compile_options(coralnpu_simulator_mpact PRIVATE -O3 -DNDEBUG -w)
 
@@ -644,7 +653,7 @@ if(COREINTNPU_PYBIND_SRC AND EXISTS "${COREINTNPU_PYBIND_SRC}")
   set_target_properties(coralnpu_v2_sim_pybind PROPERTIES
     PREFIX ""
     SUFFIX ".so"
-    OUTPUT_NAME "coralnpu_v2_sim_pybind"
+    OUTPUT_NAME "coreintnpu_v2_sim_pybind"
   )
   target_include_directories(coralnpu_v2_sim_pybind PRIVATE
     "${_PYBIND11_INC}"

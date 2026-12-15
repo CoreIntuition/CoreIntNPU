@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -15,7 +16,7 @@
 
 import logging
 from bazel_tools.tools.python.runfiles import runfiles
-from coralnpu_test_utils.coralflow.runner import coralflow_main, coralflow_test
+from coreintnpu_test_utils.coreintflow.runner import coreintflow_main, coreintflow_test
 import numpy as np
 
 from sw.utils.metrics import log_vector_metrics
@@ -27,14 +28,14 @@ def golden_rms_norm(x, w, eps=1e-6):
     return x / rms * (1.0 + w)
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def core_mini_rvv_rms_norm_test(fixture):
     """FP32 RMSNorm Test."""
     r = runfiles.Create()
 
     elf_name = "rvv_rms_norm.elf"
     elf_path = r.Rlocation(
-        f"coralnpu_hw/tests/cocotb/rvv/ml_ops/gemma_kernels/{elf_name}"
+        f"coreintnpu_hw/tests/cocotb/rvv/ml_ops/gemma_kernels/{elf_name}"
     )
 
     logging.info(f"Loading ELF: {elf_path}")
@@ -104,7 +105,7 @@ async def core_mini_rvv_rms_norm_test(fixture):
         )
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def core_mini_rvv_bf16_rms_norm_test(fixture):
     """BFloat16 RMSNorm Test using ml_dtypes."""
     import ml_dtypes
@@ -113,7 +114,7 @@ async def core_mini_rvv_bf16_rms_norm_test(fixture):
 
     elf_name = "rvv_bf16_rms_norm.elf"
     elf_path = r.Rlocation(
-        f"coralnpu_hw/tests/cocotb/rvv/ml_ops/gemma_kernels/{elf_name}"
+        f"coreintnpu_hw/tests/cocotb/rvv/ml_ops/gemma_kernels/{elf_name}"
     )
 
     logging.info(f"Loading ELF: {elf_path}")
@@ -193,4 +194,4 @@ async def core_mini_rvv_bf16_rms_norm_test(fixture):
 
 
 if __name__ == "__main__":
-    coralflow_main()
+    coreintflow_main()

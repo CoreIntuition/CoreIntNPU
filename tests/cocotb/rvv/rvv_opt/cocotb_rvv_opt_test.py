@@ -1,4 +1,5 @@
 # Copyright 2025 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -14,14 +15,14 @@
 
 import numpy as np
 
-from coralnpu_test_utils.coralflow.base_fixture import BaseCoralNPUFixture
-from coralnpu_test_utils.coralflow.runner import coralflow_main, coralflow_test
+from coreintnpu_test_utils.coreintflow.base_fixture import BaseCoreIntNPUFixture
+from coreintnpu_test_utils.coreintflow.runner import coreintflow_main, coreintflow_test
 
 
-@coralflow_test
-async def rvv_memcpy_test(fixture: BaseCoralNPUFixture):
+@coreintflow_test
+async def rvv_memcpy_test(fixture: BaseCoreIntNPUFixture):
     await fixture.load_elf_and_lookup_symbols(
-        'coralnpu_hw/tests/cocotb/rvv/rvv_opt/rvv_memcpy_test.elf',
+        'coreintnpu_hw/tests/cocotb/rvv/rvv_opt/rvv_memcpy_test.elf',
         ['in_buf', 'out_buf', 'size_n'],
     )
     min_value = np.iinfo(np.uint8).min
@@ -41,10 +42,10 @@ async def rvv_memcpy_test(fixture: BaseCoralNPUFixture):
         assert (expected_output_buffer == result).all()
 
 
-@coralflow_test
-async def rvv_memset_test(fixture: BaseCoralNPUFixture):
+@coreintflow_test
+async def rvv_memset_test(fixture: BaseCoreIntNPUFixture):
     await fixture.load_elf_and_lookup_symbols(
-        'coralnpu_hw/tests/cocotb/rvv/rvv_opt/rvv_memset_test.elf',
+        'coreintnpu_hw/tests/cocotb/rvv/rvv_opt/rvv_memset_test.elf',
         ['val_in', 'out_buf', 'size_n'],
     )
     for size_n in [1, 8, 24, 33, 48, 61, 127, 128, 231, 256, 501, 512, 0]:
@@ -63,4 +64,4 @@ async def rvv_memset_test(fixture: BaseCoralNPUFixture):
 
 
 if __name__ == '__main__':
-    coralflow_main()
+    coreintflow_main()

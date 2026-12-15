@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,7 +14,7 @@
 # limitations under the License.
 
 from bazel_tools.tools.python.runfiles import runfiles
-from coralnpu_test_utils.coralflow.runner import coralflow_main, coralflow_test
+from coreintnpu_test_utils.coreintflow.runner import coreintflow_main, coreintflow_test
 import numpy as np
 
 
@@ -34,7 +35,7 @@ class MaxPoolTest:
 
         r = runfiles.Create()
         self.elf_file = r.Rlocation(
-            "coralnpu_hw/tests/cocotb/tutorial/tfmicro/pooling_test.elf"
+            "coreintnpu_hw/tests/cocotb/tutorial/tfmicro/pooling_test.elf"
         )
         self.fixture = None
 
@@ -103,14 +104,14 @@ class MaxPoolTest:
 # Tests
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_maxpool16stride2(fixture):
     t = MaxPoolTest(in_d=16)
     await t.load_and_populate_input(fixture)
     await t.test(ref_target=500_000, opt_target=100_000)
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_maxpool32stride2(fixture):
     t = MaxPoolTest(in_d=32)
     await t.load_and_populate_input(fixture)
@@ -118,7 +119,7 @@ async def test_maxpool32stride2(fixture):
     await t.test(ref_target=1_000_000, opt_target=100_000)
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_maxpool64stride2(fixture):
     t = MaxPoolTest(in_d=64)
     await t.load_and_populate_input(fixture)
@@ -126,4 +127,4 @@ async def test_maxpool64stride2(fixture):
 
 
 if __name__ == "__main__":
-    coralflow_main()
+    coreintflow_main()

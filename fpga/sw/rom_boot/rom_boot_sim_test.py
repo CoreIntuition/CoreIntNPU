@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -96,7 +97,7 @@ def main():
     parser.add_argument(
         "--flash_image",
         type=str,
-        default="coralnpu_hw/fpga/flash_boot.bin",
+        default="coreintnpu_hw/fpga/flash_boot.bin",
         help="Path to flash image (Rlocation)"
     )
     args = parser.parse_args()
@@ -110,12 +111,12 @@ def main():
     if args.sim_binary:
         sim_bin_path = r.Rlocation(args.sim_binary)
     else:
-        sim_bin_path = r.Rlocation("coralnpu_hw/fpga/Vchip_verilator_rom")
+        sim_bin_path = r.Rlocation("coreintnpu_hw/fpga/Vchip_verilator_rom")
 
     if not sim_bin_path or not os.path.exists(sim_bin_path):
         if not args.sim_binary:
             sim_bin_path = r.Rlocation(
-                "coralnpu_hw/fpga/build_chip_verilator_rom/com.google.coralnpu_fpga_chip_verilator_0.1/sim-verilator/Vchip_verilator"
+                "coreintnpu_hw/fpga/build_chip_verilator_rom/com.coreintuition.coreintnpu_fpga_chip_verilator_0.1/sim-verilator/Vchip_verilator"
             )
 
         if not sim_bin_path or not os.path.exists(sim_bin_path):

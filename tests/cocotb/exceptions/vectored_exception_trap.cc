@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -35,7 +36,7 @@ int main(int argc, char **argv) {
   // Attempt to write mtvec with MODE = 1 (Vectored mode).
   // Under RISC-V Privileged Architecture Specification (Section 3.1.7),
   // mtvec is a WARL register and MODE only accepts supported modes.
-  // Since CoralNPU only supports Direct mode (MODE=0), bits [1:0] must be
+  // Since CoreIntNPU only supports Direct mode (MODE=0), bits [1:0] must be
   // hardwired to 0.
   uint32_t base_addr = reinterpret_cast<uintptr_t>(&isr_wrapper);
   uint32_t mtvec_val = base_addr | 1;

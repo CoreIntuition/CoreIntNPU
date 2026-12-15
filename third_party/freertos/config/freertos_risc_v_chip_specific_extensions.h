@@ -1,5 +1,5 @@
 /*
- * Chip-specific extensions for CoralNPU.
+ * Chip-specific extensions for CoreIntNPU.
  * FreeRTOS RISC-V port requires this file to exist.
  */
 #ifndef FREERTOS_RISC_V_CHIP_SPECIFIC_EXTENSIONS_H
@@ -17,7 +17,7 @@
 
 #define portasmADDITIONAL_CONTEXT_SIZE 0
 
-/* CoralNPU subsystem has a CLINT with MTIME/MTIMECMP. */
+/* CoreIntNPU subsystem has a CLINT with MTIME/MTIMECMP. */
 #define portasmHAS_MTIME 1
 
 #endif /* FREERTOS_RISC_V_CHIP_SPECIFIC_EXTENSIONS_H */

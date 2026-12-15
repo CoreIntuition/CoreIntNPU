@@ -1,0 +1,17 @@
+CAPI=2:
+name: "coreintnpuv2:ip:coreintnpu_tlul:0.1"
+description: "CoreIntNPU TL-UL components"
+
+filesets:
+  rtl:
+    depend:
+      - "lowrisc:tlul:headers"
+    files:
+      - coreintnpu_tlul_pkg_128.sv
+      - coreintnpu_tlul_pkg_32.sv
+    file_type: systemVerilogSource
+
+targets:
+  default:
+    filesets:
+      - rtl

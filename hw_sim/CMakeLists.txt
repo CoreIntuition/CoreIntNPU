@@ -75,22 +75,22 @@ target_link_libraries(hw_primitives PUBLIC
 )
 add_dependencies(hw_primitives coreintnpu_verilator_external)
 
-add_library(coralnpu_simulator_vme SHARED
+add_library(coreintnpu_simulator_vme SHARED
   core_mini_axi_simulator.cc
   core_mini_axi_wrapper.h
-  coralnpu_simulator.h
+  coreintnpu_simulator.h
   mailbox.h
 )
-set_target_properties(coralnpu_simulator_vme PROPERTIES
-  OUTPUT_NAME "coralnpu_simulator_vme"
+set_target_properties(coreintnpu_simulator_vme PROPERTIES
+  OUTPUT_NAME "coreintnpu_simulator_vme"
 )
-target_compile_definitions(coralnpu_simulator_vme PRIVATE
-  "CORALNPU_VERILATOR_THREADS=${COREINTNPU_VERILATOR_THREADS}"
+target_compile_definitions(coreintnpu_simulator_vme PRIVATE
+  "COREINTNPU_VERILATOR_THREADS=${COREINTNPU_VERILATOR_THREADS}"
 )
-target_include_directories(coralnpu_simulator_vme PRIVATE
+target_include_directories(coreintnpu_simulator_vme PRIVATE
   "${CMAKE_SOURCE_DIR}"
 )
-target_link_libraries(coralnpu_simulator_vme PRIVATE
+target_link_libraries(coreintnpu_simulator_vme PRIVATE
   vme_core_mini_axi_model
   vme_core_mini_highmem_axi_model
   hw_primitives

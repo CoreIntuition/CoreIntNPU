@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -15,7 +16,7 @@
 module i2c_master_tb;
   import i2c_master_pkg::*;
   import tlul_pkg::*;
-  import coralnpu_tlul_pkg_32::*;
+  import coreintnpu_tlul_pkg_32::*;
 
   typedef struct packed {
     logic [15:0] addr;
@@ -23,8 +24,8 @@ module i2c_master_tb;
   } init_reg_t;
 
   logic clk, rst_n;
-  coralnpu_tlul_pkg_32::tl_h2d_t tl_h2d;
-  coralnpu_tlul_pkg_32::tl_d2h_t tl_d2h;
+  coreintnpu_tlul_pkg_32::tl_h2d_t tl_h2d;
+  coreintnpu_tlul_pkg_32::tl_d2h_t tl_d2h;
   wire scl_bus, sda_bus;
   logic m_scl_en, m_sda_en, s_sda_en, hm_sda_en;
   logic dummy_scl_o, dummy_sda_o;

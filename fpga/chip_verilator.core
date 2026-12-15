@@ -1,5 +1,6 @@
 CAPI=2:
 # Copyright 2025 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -12,24 +13,24 @@ CAPI=2:
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-name: "com.google.coralnpu:fpga:chip_verilator:0.1"
-description: "Verilator-specific top-level for CoralNPU."
+name: "com.coreintuition.coreintnpu:fpga:chip_verilator:0.1"
+description: "Verilator-specific top-level for CoreIntNPU."
 
 filesets:
   files_rtl:
     depend:
-      - com.google.coralnpu:fpga:coralnpu_soc:0.2
-      - coralnpuv2:ip:coralnpu_tlul:0.1
+      - com.coreintuition.coreintnpu:fpga:coreintnpu_soc:0.2
+      - coreintnpuv2:ip:coreintnpu_tlul:0.1
       - lowrisc:dv_dpi_c:uartdpi:0.1
       - lowrisc:dv_dpi_sv:uartdpi:0.1
       - lowrisc:dv_dpi_c:jtagdpi:0.1
       - lowrisc:dv_dpi_sv:jtagdpi:0.1
-      - com.google.coralnpu:fpga:spi_dpi_master:0.1
-      - com.google.coralnpu:fpga:display_dpi:0.1
-      - com.google.coralnpu:fpga:gpio_dpi:0.1
-      - coralnpuv2:ip:hm01b0_model:0.1
-      - com.google.coralnpu:fpga:s25fl512s_dpi:0.1
-      - com.google.coralnpu:hdl:sram_backdoor:0.1
+      - com.coreintuition.coreintnpu:fpga:spi_dpi_master:0.1
+      - com.coreintuition.coreintnpu:fpga:display_dpi:0.1
+      - com.coreintuition.coreintnpu:fpga:gpio_dpi:0.1
+      - coreintnpuv2:ip:hm01b0_model:0.1
+      - com.coreintuition.coreintnpu:fpga:s25fl512s_dpi:0.1
+      - com.coreintuition.coreintnpu:hdl:sram_backdoor:0.1
     files:
       - rtl/chip_verilator.sv
     file_type: systemVerilogSource

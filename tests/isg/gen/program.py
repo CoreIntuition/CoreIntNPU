@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -11,7 +12,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Whole-program assembly for CoralNPU ISG (prologue, payload, epilogue)."""
+"""Whole-program assembly for CoreIntNPU ISG (prologue, payload, epilogue)."""
 
 import collections
 import hashlib
@@ -189,7 +190,7 @@ def generate_isg_assembly(
     expected_trap_count = sum(1 for op, _ in opcode_plan if is_trap_op(op))
 
     header_lines = [
-        f"# CoralNPU ISG Program (batch_index={batch_index}/{batch_size})",
+        f"# CoreIntNPU ISG Program (batch_index={batch_index}/{batch_size})",
         f"# PRNG seed: {effective_seed}",
         f"# Base register: x{effective_base_reg}",
     ]

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -12,7 +13,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Dynamic CI Tranche Runner for CoralNPU Constrained-Random ISG.
+"""Dynamic CI Tranche Runner for CoreIntNPU Constrained-Random ISG.
 
 This script manages unseeded/fresh execution of ISG program tranches in CI
 pipelines, generating dynamic random seeds per invocation, verifying 100%
@@ -42,7 +43,7 @@ from tests.isg.validate.triage import (
     extract_failed_binaries,
     format_filtered_batch_command,
     format_single_program_target,
-    parse_coralflow_target,
+    parse_coreintflow_target,
 )
 
 DEFAULT_BATCH_SIZE: int = 50
@@ -109,7 +110,7 @@ def print_banner(
 ) -> None:
     """Prints tranche execution banner and run metadata."""
     print("=" * BANNER_WIDTH)
-    print(" CoralNPU ISG Dynamic CI Tranche Runner")
+    print(" CoreIntNPU ISG Dynamic CI Tranche Runner")
     print("=" * BANNER_WIDTH)
     print(f"Target:               {target}")
     print(f"Batch Size:           {batch_size} binaries")
@@ -164,7 +165,7 @@ def print_reproduction_commands(
     failed_binaries: Optional[List[str]] = None,
 ) -> None:
     """Prints exact single-program and batch reproduction commands."""
-    _, stem, _ = parse_coralflow_target(target)
+    _, stem, _ = parse_coreintflow_target(target)
     header = (
         "[ISG CI] To reproduce this exact tranche failure:"
         if failed else "[ISG CI] Exact Reproduction Command:"
@@ -254,7 +255,7 @@ def execute_tranche(
 def parse_arguments() -> argparse.Namespace:
     """Parses command-line arguments for the CI tranche runner."""
     parser = argparse.ArgumentParser(
-        description="CoralNPU ISG Dynamic CI Tranche Runner"
+        description="CoreIntNPU ISG Dynamic CI Tranche Runner"
     )
     parser.add_argument(
         "--seed",

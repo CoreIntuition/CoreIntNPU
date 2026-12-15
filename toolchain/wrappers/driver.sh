@@ -1,5 +1,6 @@
 #!/bin/bash --norc
 # Copyright 2025 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -20,7 +21,7 @@ DRIVER_DIR=$(dirname "$0")
 _resolve_toolchain() {
     local root="$1"
     local match
-    match=$(ls -d "${root}/external/"*toolchain_coralnpu_v2 2>/dev/null | head -1)
+    match=$(ls -d "${root}/external/"*toolchain_coreintnpu_v2 2>/dev/null | head -1)
     [[ -n "${match}" ]] && basename "${match}"
 }
 
@@ -32,7 +33,7 @@ case "${PROG}" in
 esac
 
 # Strip -lpthread / -pthread injected by abseil and a handful of tflite_micro
-# helpers when they're transitively pulled into a coralnpu_v2 (RISC-V bare-
+# helpers when they're transitively pulled into a coreintnpu_v2 (RISC-V bare-
 # metal, newlib) link. The cross newlib has no pthread; the threading code
 # from those libraries is dead under our use because nothing in litert-micro
 # / tfmicro actually starts a thread on this target.
@@ -52,7 +53,7 @@ else
 fi
 TOOLCHAIN=$(_resolve_toolchain "${ROOT}")
 if [[ -z "${TOOLCHAIN}" ]]; then
-    echo "$0: cannot find toolchain_coralnpu_v2 under ${ROOT}/external" 1>&2
+    echo "$0: cannot find toolchain_coreintnpu_v2 under ${ROOT}/external" 1>&2
     exit 1
 fi
 

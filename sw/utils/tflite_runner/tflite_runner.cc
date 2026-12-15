@@ -1,5 +1,6 @@
 /*
  * Copyright 2026 Google LLC
+ * Modifications Copyright 2026 CoreIntuition
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -69,13 +70,13 @@ using GenericOpResolver = tflite::MicroMutableOpResolver<30>;
 
 TfLiteStatus RegisterOps(GenericOpResolver &op_resolver) {
 #ifdef __riscv_vector
-  TF_LITE_ENSURE_STATUS(op_resolver.AddConv2D(coralnpu_v2::opt::litert_micro::Register_CONV_2D()));
+  TF_LITE_ENSURE_STATUS(op_resolver.AddConv2D(coreintnpu_v2::opt::litert_micro::Register_CONV_2D()));
   TF_LITE_ENSURE_STATUS(
-      op_resolver.AddDepthwiseConv2D(coralnpu_v2::opt::litert_micro::Register_DEPTHWISE_CONV_2D()));
+      op_resolver.AddDepthwiseConv2D(coreintnpu_v2::opt::litert_micro::Register_DEPTHWISE_CONV_2D()));
   TF_LITE_ENSURE_STATUS(
-      op_resolver.AddFullyConnected(coralnpu_v2::opt::litert_micro::Register_FULLY_CONNECTED()));
+      op_resolver.AddFullyConnected(coreintnpu_v2::opt::litert_micro::Register_FULLY_CONNECTED()));
   TF_LITE_ENSURE_STATUS(
-      op_resolver.AddMaxPool2D(coralnpu_v2::opt::litert_micro::Register_MAX_POOL_2D()));
+      op_resolver.AddMaxPool2D(coreintnpu_v2::opt::litert_micro::Register_MAX_POOL_2D()));
   TF_LITE_ENSURE_STATUS(op_resolver.AddAveragePool2D());
   TF_LITE_ENSURE_STATUS(op_resolver.AddLogistic());
 #else

@@ -11,7 +11,7 @@ This directory contains RISC-V Vector (RVV) optimized kernels for Gemma model la
 
 ## Test Data & Verification Methodology
 
-The test suite in [`cocotb_tests/rvv_flashattention_cocotb_test.py`](cocotb_tests/rvv_flashattention_cocotb_test.py) tests multi-head FlashAttention on simulated Kelvin/CoralNPU cores.
+The test suite in [`cocotb_tests/rvv_flashattention_cocotb_test.py`](cocotb_tests/rvv_flashattention_cocotb_test.py) tests multi-head FlashAttention on simulated Kelvin/CoreIntNPU cores.
 
 ### Automated CI Test Execution (Synthetic Vectors)
 

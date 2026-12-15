@@ -1,5 +1,6 @@
 #!/bin/bash
 # Copyright 2024 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,12 +14,12 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-## Generates a tar file or directory containing required artifacts to build and test CoralNPU without
+## Generates a tar file or directory containing required artifacts to build and test CoreIntNPU without
 # an internet connection.
 # To use the artifacts, extract them to a known location (or use the generated directory), and use the --vendor_dir
 # arguments for Bazel.
 # An example command which will build and test is as follows:
-# bazel test --vendor_dir=coralnpu_airgap_7d188ddd04e3ecd80527a41889e0c6175102af8b/vendor \
+# bazel test --vendor_dir=coreintnpu_airgap_7d188ddd04e3ecd80527a41889e0c6175102af8b/vendor \
 #            --build_tag_filters="-verilator" --test_tag_filters="-verilator" //...
 # Additionally, the bazel binary is included, in case
 # it is not available on your system.
@@ -30,7 +31,7 @@ CREATE_TAR=true
 function usage {
     echo "Usage: $0 [options]"
     echo ""
-    echo "Generates dependencies for building CoralNPU offline."
+    echo "Generates dependencies for building CoreIntNPU offline."
     echo ""
     echo "Options:"
     echo "  --tar       Create a tarball (default)"
@@ -61,13 +62,13 @@ while [[ $# -gt 0 ]]; do
 done
 
 REPO_TOP="$(git rev-parse --show-toplevel)"
-CORALNPU_VERSION="$(git rev-parse HEAD)"
+COREINTNPU_VERSION="$(git rev-parse HEAD)"
 BAZEL_VERSION="$(cat "${REPO_TOP}/.bazelversion")"
 
 if [[ "${CREATE_TAR}" == "true" ]]; then
     WORKDIR=$(mktemp -d)
 else
-    WORKDIR="${REPO_TOP}/coralnpu_airgap_${CORALNPU_VERSION}"
+    WORKDIR="${REPO_TOP}/coreintnpu_airgap_${COREINTNPU_VERSION}"
     if [[ -d "${WORKDIR}" ]]; then
         rm -rf "${WORKDIR}"
     fi
@@ -94,7 +95,7 @@ chmod +x "bazel-${BAZEL_VERSION}-linux-x86_64"
 ln -s "bazel-${BAZEL_VERSION}-linux-x86_64" bazel
 
 ################################################################################
-# Vendor external dependencies for CoralNPU
+# Vendor external dependencies for CoreIntNPU
 ################################################################################
 
 cd "${REPO_TOP}"
@@ -119,7 +120,7 @@ for repo in "${WORKDIR}/vendor/"*/; do
     fi
 done
 echo "ignore(\"@@nonhermetic\")" >> "${WORKDIR}/vendor/VENDOR.bazel"
-echo "ignore(\"@@+coralnpu_deps_ext+nonhermetic\")" >> "${WORKDIR}/vendor/VENDOR.bazel"
+echo "ignore(\"@@+coreintnpu_deps_ext+nonhermetic\")" >> "${WORKDIR}/vendor/VENDOR.bazel"
 rm -f "${WORKDIR}/vendor/bazel-external"
 while IFS= read -r -d '' link; do
     target="$(readlink "${link}")"
@@ -146,9 +147,9 @@ chmod +x "${WORKDIR}/bazel.sh"
 ################################################################################
 
 if [[ "${CREATE_TAR}" == "true" ]]; then
-    TAR_PATH="${REPO_TOP}/coralnpu_airgap_${CORALNPU_VERSION}.tar"
-    tar --transform="flags=r;s|^\./|coralnpu_airgap_${CORALNPU_VERSION}/|" -cf "${TAR_PATH}" -C "${WORKDIR}" .
-    echo "Tarball containing dependencies for building CoralNPU offline is available at ${TAR_PATH}"
+    TAR_PATH="${REPO_TOP}/coreintnpu_airgap_${COREINTNPU_VERSION}.tar"
+    tar --transform="flags=r;s|^\./|coreintnpu_airgap_${COREINTNPU_VERSION}/|" -cf "${TAR_PATH}" -C "${WORKDIR}" .
+    echo "Tarball containing dependencies for building CoreIntNPU offline is available at ${TAR_PATH}"
 else
-    echo "Directory containing dependencies for building CoralNPU offline is available at ${WORKDIR}"
+    echo "Directory containing dependencies for building CoreIntNPU offline is available at ${WORKDIR}"
 fi

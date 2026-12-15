@@ -1,5 +1,5 @@
 CAPI=2:
-name: "com.google.coralnpu:fpga:s25fl512s_dpi:0.1"
+name: "com.coreintuition.coreintnpu:fpga:s25fl512s_dpi:0.1"
 description: "DPI-based S25FL512S NOR Flash Model"
 filesets:
   rtl_files:

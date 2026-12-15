@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -14,7 +15,7 @@
 
 import asyncio
 from bazel_tools.tools.python.runfiles import runfiles
-from coralnpu_test_utils.sim_backends.mpact_npusim_test_fixture import MpactNpuSimTestFixture
+from coreintnpu_test_utils.sim_backends.mpact_npusim_test_fixture import MpactNpuSimTestFixture
 import numpy as np
 
 
@@ -38,7 +39,7 @@ class MpactDepthwiseConvTest:
 
         r = runfiles.Create()
         self.elf_file = r.Rlocation(
-            'coralnpu_hw/tests/cocotb/tutorial/tfmicro/depthwise_conv_test.elf'
+            'coreintnpu_hw/tests/cocotb/tutorial/tfmicro/depthwise_conv_test.elf'
         )
         self.fixture = None
 
