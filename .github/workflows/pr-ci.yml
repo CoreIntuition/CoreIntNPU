@@ -4,8 +4,8 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    # Nightly full regression at 18:00 UTC (02:00 CST)
-    - cron: "0 18 * * *"
+    # Daily regression at 01:00 UTC (09:00 CST)
+    - cron: "0 1 * * *"
   workflow_dispatch:
     inputs:
       suite:
