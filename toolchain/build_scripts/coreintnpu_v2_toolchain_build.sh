@@ -118,15 +118,22 @@ if [ ! -f "${TOOLCHAIN_OUT_DIR}"/bin/riscv64-unknown-elf-gcc ]; then
 fi
 
 if [ ! -d "libgloss-htif" ]; then
-  git clone --depth=1 https://github.com/ucb-bar/libgloss-htif
+  git clone https://github.com/ucb-bar/libgloss-htif
 fi
 cd libgloss-htif || exit
 git checkout 39234a16247ab1fa234821b251f1f1870c3de343
 # Enable zicsr extension in crt0.S to support CSR instructions under modern GCC multilibs
-sed -i 's|\.section \.text\.init|\.section \.text\.init\n    \.option arch, +zicsr|g' misc/crt0.S
+if ! grep -q '\.option arch, +zicsr' misc/crt0.S; then
+  sed -i 's|\.section \.text\.init|\.section \.text\.init\n    \.option arch, +zicsr|g' misc/crt0.S
+fi
 CC=${TOOLCHAIN_OUT_DIR}/bin/riscv64-unknown-elf-gcc \
 AR=${TOOLCHAIN_OUT_DIR}/bin/riscv64-unknown-elf-ar \
 SIZE=${TOOLCHAIN_OUT_DIR}/bin/riscv64-unknown-elf-size \
 ./configure --prefix=${TOOLCHAIN_OUT_DIR}/riscv64-unknown-elf --host=riscv64-unknown-elf
 make && make install
 cd .. || exit
+
+# Package as toolchain_coreintnpu_v2-2026-06-29.tar.xz (top-level dir: toolchain_coreintnpu_v2/)
+ln -sfn "${TOOLCHAIN_OUT_DIR}" "$(pwd)/toolchain_coreintnpu_v2"
+XZ_OPT="-T0 -6" tar -chJf toolchain_coreintnpu_v2-2026-06-29.tar.xz toolchain_coreintnpu_v2
+sha256sum toolchain_coreintnpu_v2-2026-06-29.tar.xz
