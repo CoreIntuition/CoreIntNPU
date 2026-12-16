@@ -60,7 +60,6 @@ endif()
 coreintnpu_fetch_mpact(
   MPACT_SIM_COMMIT "11dfe5a8e841358b41e012bab1fc2fe18a229728"
   MPACT_RISCV_COMMIT "3351913edacf2d1d0255190b00b9902a9552debe"
-  COREINTNPU_MPACT_COMMIT "c78da7a8511dd2e1578673a548fbe6ab40558e4a"
   MPACT_SIM_PATCHES
     "${CMAKE_SOURCE_DIR}/third_party/patches/mpact_sim_isa_includes.patch"
   MPACT_RISCV_PATCHES
@@ -74,14 +73,7 @@ coreintnpu_fetch_mpact(
     "${CMAKE_SOURCE_DIR}/third_party/patches/mpact_riscv_zvt_alignment.patch"
     "${CMAKE_SOURCE_DIR}/third_party/patches/mpact_riscv_vslide_unsigned_offset.patch"
   COREINTNPU_MPACT_PATCHES
-    "${CMAKE_SOURCE_DIR}/third_party/coralnpu_mpact/0001-configure-mie-mask.patch"  # coreintnpu-rebrand: keep-upstream
-    "${CMAKE_SOURCE_DIR}/third_party/coralnpu_mpact/0003-Hardwire-mtvec-direct-mode.patch"  # coreintnpu-rebrand: keep-upstream
-    "${CMAKE_SOURCE_DIR}/third_party/coralnpu_mpact/0004-Fix-mpact-riscv-includes.patch"  # coreintnpu-rebrand: keep-upstream
-    "${CMAKE_SOURCE_DIR}/third_party/coralnpu_mpact/0006-Fix-svdpi-includes.patch"  # coreintnpu-rebrand: keep-upstream
-    "${CMAKE_SOURCE_DIR}/third_party/coralnpu_mpact/0007-Add-matrix-tile-DPI-accessors.patch"  # coreintnpu-rebrand: keep-upstream
-    "${CMAKE_SOURCE_DIR}/third_party/coralnpu_mpact/0008-CoralNPU-M4-alignment.patch"  # coreintnpu-rebrand: keep-upstream
-    "${CMAKE_SOURCE_DIR}/third_party/coralnpu_mpact/0009-Validate-rvv-lsu-legality.patch"  # coreintnpu-rebrand: keep-upstream
-    "${CMAKE_SOURCE_DIR}/third_party/coralnpu_mpact/0010-Add-memory-transaction-DPI-accessors.patch"  # coreintnpu-rebrand: keep-upstream
+    "${CMAKE_SOURCE_DIR}/third_party/patches/coreintnpu_mpact_hw_dv_alignment.patch"
   PYBIND_SRC "${CMAKE_CURRENT_SOURCE_DIR}/coreintnpu_v2_sim_pybind.cc"
   OUT_PYBIND_SO_VAR _BUILT_PYBIND_SO
 )
