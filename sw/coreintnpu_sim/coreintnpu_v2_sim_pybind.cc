@@ -22,13 +22,13 @@
 
 #include "absl/log/log.h"
 #include "absl/status/status.h"
-#include "sim/coralnpu_simulator.h"  // coreintnpu-rebrand: keep-upstream
+#include "sim/coreintnpu_simulator.h"
 
-using Architecture = coralnpu::sim::Architecture;  // coreintnpu-rebrand: keep-upstream
-using CoreIntNPUSimulator = coralnpu::sim::CoralNPUSimulator;  // coreintnpu-rebrand: keep-upstream
-using CoreIntNPUSimulatorOptions = coralnpu::sim::CoralNPUSimulatorOptions;  // coreintnpu-rebrand: keep-upstream
-using CoreIntNPUV2MemoryRegion = coralnpu::sim::CoralNPUV2MemoryRegion;  // coreintnpu-rebrand: keep-upstream
-using MemoryPermission = coralnpu::sim::MemoryPermission;  // coreintnpu-rebrand: keep-upstream
+using Architecture = coreintnpu::sim::Architecture;
+using CoreIntNPUSimulator = coreintnpu::sim::CoreIntNPUSimulator;
+using CoreIntNPUSimulatorOptions = coreintnpu::sim::CoreIntNPUSimulatorOptions;
+using CoreIntNPUV2MemoryRegion = coreintnpu::sim::CoreIntNPUV2MemoryRegion;
+using MemoryPermission = coreintnpu::sim::MemoryPermission;
 
 namespace py = pybind11;
 
