@@ -80,7 +80,7 @@ function(coreintnpu_fetch_verilator)
   endif()
 
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
-  set(_PATCH_SCRIPT "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/mpact/patch_and_prepare.py")
+  set(_PATCH_SCRIPT "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/patch_and_prepare.py")
 
   # Script invoked at install step to build the two static runtime libraries
   # matching third_party/verilator/verilator.BUILD.bazel (verilator_lib with
