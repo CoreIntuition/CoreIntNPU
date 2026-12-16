@@ -105,7 +105,7 @@ function(coreintnpu_fetch_spike)
   endif()
 
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
-  set(_PATCH_SCRIPT "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/mpact/patch_and_prepare.py")
+  set(_PATCH_SCRIPT "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/patch_and_prepare.py")
 
   if(NOT TARGET coreintnpu_spike_external)
     if(EXISTS "${_LIB_RISCV}" AND EXISTS "${_LIB_SOFTFLOAT}" AND EXISTS "${_LIB_FESVR}" AND EXISTS "${_LIB_DISASM}" AND EXISTS "${_LIB_FDT}")

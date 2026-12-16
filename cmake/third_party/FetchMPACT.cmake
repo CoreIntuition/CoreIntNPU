@@ -12,9 +12,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Reusable CMake module to build or locate libcoreintnpu_simulator_mpact.so via
-# the standalone MPACT CMake project (zero Bazel dependency, zero target
-# collision with IREE/LLVM's internal Abseil/Protobuf/RE2).
+# Reusable CMake module to build or locate libcoreintnpu_simulator_mpact.so and
+# coreintnpu_v2_sim_pybind.so via the private CoreIntNPU-MPACT submodule
+# (zero Bazel dependency, zero target collision with IREE/LLVM's internal
+# Abseil/Protobuf/RE2).
 
 include(ExternalProject)
 
@@ -22,7 +23,7 @@ function(coreintnpu_fetch_mpact)
   cmake_parse_arguments(
     _ARG
     ""
-    "MPACT_SIM_COMMIT;MPACT_RISCV_COMMIT;COREINTNPU_MPACT_COMMIT;CACHE_DIR;OUT_SO_VAR;PYBIND_SRC;OUT_PYBIND_SO_VAR"
+    "MPACT_SIM_COMMIT;MPACT_RISCV_COMMIT;COREINTNPU_MPACT_DIR;CACHE_DIR;OUT_SO_VAR;PYBIND_SRC;OUT_PYBIND_SO_VAR"
     "MPACT_SIM_PATCHES;MPACT_RISCV_PATCHES;COREINTNPU_MPACT_PATCHES"
     ${ARGN}
   )
@@ -40,12 +41,29 @@ function(coreintnpu_fetch_mpact)
   if(NOT _ARG_MPACT_RISCV_COMMIT)
     set(_ARG_MPACT_RISCV_COMMIT "3351913edacf2d1d0255190b00b9902a9552debe")
   endif()
-  if(NOT _ARG_COREINTNPU_MPACT_COMMIT)
-    set(_ARG_COREINTNPU_MPACT_COMMIT "0b9e64a0eaed694f77de9a4cf7580eeead8cdb44")
+  if(NOT _ARG_COREINTNPU_MPACT_DIR)
+    get_filename_component(_ARG_COREINTNPU_MPACT_DIR
+      "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../third_party/coreintnpu_mpact" ABSOLUTE)
+  endif()
+  if(NOT EXISTS "${_ARG_COREINTNPU_MPACT_DIR}/CMakeLists.txt")
+    message(FATAL_ERROR
+      "[CoreIntNPU MPACT] Submodule not initialized at ${_ARG_COREINTNPU_MPACT_DIR}. "
+      "Run `git submodule update --init --recursive` first.")
   endif()
 
-  # Hash commits + patch file contents so each unique configuration shares one
-  # cached install directory across all checkouts and build trees.
+  # Fingerprint the submodule revision + CMakeLists + upstream commits + patch contents
+  # so each unique configuration shares one cached install prefix across checkouts.
+  execute_process(
+    COMMAND git -C "${_ARG_COREINTNPU_MPACT_DIR}" rev-parse HEAD
+    OUTPUT_VARIABLE _mpact_head
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    RESULT_VARIABLE _git_rc
+    ERROR_QUIET
+  )
+  if(NOT _git_rc EQUAL 0 OR "${_mpact_head}" STREQUAL "")
+    file(SHA256 "${_ARG_COREINTNPU_MPACT_DIR}/CMakeLists.txt" _mpact_head)
+  endif()
+
   set(_has_pybind "0")
   if(_ARG_PYBIND_SRC)
     set(_has_pybind "1")
@@ -54,11 +72,13 @@ function(coreintnpu_fetch_mpact)
   if(_ARG_OUT_SO_VAR)
     set(_has_so "1")
   endif()
-  set(_fp_data "${_ARG_MPACT_SIM_COMMIT}|${_ARG_MPACT_RISCV_COMMIT}|${_ARG_COREINTNPU_MPACT_COMMIT}|${CMAKE_CXX_COMPILER}|pybind=${_has_pybind}|so=${_has_so}")
+  set(_fp_data "coreintnpu-mpact=${_mpact_head}|${_ARG_MPACT_SIM_COMMIT}|${_ARG_MPACT_RISCV_COMMIT}|${CMAKE_CXX_COMPILER}|pybind=${_has_pybind}|so=${_has_so}")
   foreach(_p IN LISTS _ARG_MPACT_SIM_PATCHES _ARG_MPACT_RISCV_PATCHES _ARG_COREINTNPU_MPACT_PATCHES)
     if(EXISTS "${_p}")
       file(SHA256 "${_p}" _ph)
       string(APPEND _fp_data "|${_ph}")
+    else()
+      message(FATAL_ERROR "[CoreIntNPU MPACT] Patch file not found: ${_p}")
     endif()
   endforeach()
   if(_ARG_PYBIND_SRC AND EXISTS "${_ARG_PYBIND_SRC}")
@@ -110,7 +130,7 @@ function(coreintnpu_fetch_mpact)
       # Build in a per-workspace binary dir so multiple checkouts sharing
       # COREINTNPU_DEPS_CACHE_DIR never collide on CMakeCache.txt SOURCE_DIR.
       ExternalProject_Add(coreintnpu_mpact_external
-        SOURCE_DIR "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/mpact"
+        SOURCE_DIR "${_ARG_COREINTNPU_MPACT_DIR}"
         BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/coreintnpu_mpact_build_${_fp_short}"
         INSTALL_DIR "${_mpact_prefix}/install"
         LIST_SEPARATOR "|"
@@ -123,10 +143,9 @@ function(coreintnpu_fetch_mpact)
           -DCOREINTNPU_DEPS_CACHE_DIR=${_ARG_CACHE_DIR}
           -DCOREINTNPU_MPACT_SIM_COMMIT=${_ARG_MPACT_SIM_COMMIT}
           -DCOREINTNPU_MPACT_RISCV_COMMIT=${_ARG_MPACT_RISCV_COMMIT}
-          -DCOREINTNPU_COREINTNPU_MPACT_COMMIT=${_ARG_COREINTNPU_MPACT_COMMIT}
           -DCOREINTNPU_MPACT_SIM_PATCHES=${_sim_patches_esc}
           -DCOREINTNPU_MPACT_RISCV_PATCHES=${_riscv_patches_esc}
-          -DCOREINTNPU_COREINTNPU_MPACT_PATCHES=${_coreint_patches_esc}
+          -DCOREINTNPU_MPACT_PATCHES=${_coreint_patches_esc}
           ${_extra_cmake_args}
         BUILD_BYPRODUCTS ${_byproducts}
         USES_TERMINAL_BUILD TRUE

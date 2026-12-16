@@ -79,7 +79,7 @@ def apply_patch(src_dir: Path, patch_file: Path) -> None:
   sys.exit(1)
 
 
-def rewrite_coralnpu_mpact_isa_includes(src_dir: Path) -> None:
+def rewrite_coreintnpu_mpact_isa_includes(src_dir: Path) -> None:
   """Rewrite Bazel external/com_google_mpact-riscv/ includes to relative riscv/."""
   sim_dir = src_dir / "sim"
   if not sim_dir.is_dir():
@@ -100,12 +100,12 @@ def main() -> int:
   parser = argparse.ArgumentParser()
   parser.add_argument("--src-dir", required=True)
   parser.add_argument("--patches", nargs="*", default=[])
-  parser.add_argument("--rewrite-coralnpu-mpact-isa", action="store_true")
+  parser.add_argument("--rewrite-coreintnpu-mpact-isa", action="store_true")
   args = parser.parse_args()
 
   src_dir = Path(args.src_dir)
   stamp = src_dir / ".coreintnpu_patch_stamp"
-  fp = compute_fingerprint(args.patches, args.rewrite_coralnpu_mpact_isa)
+  fp = compute_fingerprint(args.patches, args.rewrite_coreintnpu_mpact_isa)
   if stamp.is_file() and stamp.read_text(encoding="utf-8").strip() == fp:
     return 0
 
@@ -113,8 +113,8 @@ def main() -> int:
     if p:
       apply_patch(src_dir, Path(p))
 
-  if args.rewrite_coralnpu_mpact_isa:
-    rewrite_coralnpu_mpact_isa_includes(src_dir)
+  if args.rewrite_coreintnpu_mpact_isa:
+    rewrite_coreintnpu_mpact_isa_includes(src_dir)
 
   stamp.write_text(fp + "\n", encoding="utf-8")
   return 0
