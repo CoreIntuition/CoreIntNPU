@@ -12,39 +12,94 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Downloads and caches the pinned CoreIntNPU V2 bare-metal RV32 GCC toolchain.
+# Downloads (from CoreIntuition/CoreIntNPU GitHub Releases) and caches the
+# self-built CoreIntNPU V2 bare-metal RV32/RV64 GCC+LLVM toolchain.
 
 include_guard(GLOBAL)
 
 function(coreintnpu_fetch_rv32_toolchain)
-  set(_URL "https://storage.googleapis.com/shodan-public-artifacts/toolchain_coralnpu_v2-2026-06-29.tar.xz")  # coreintnpu-rebrand: keep-upstream
-  set(_SHA256 "de06690c2da5cd783d76b2998208bd4db4dcdc22dec146c7b0a5ee1af40d3db7")
+  set(_RELEASE_REPO "CoreIntuition/CoreIntNPU")
+  set(_RELEASE_TAG "toolchain-v2-2026-06-29")
+  set(_ASSET_NAME "toolchain_coreintnpu_v2-2026-06-29.tar.xz")
+  set(_SHA256 "16dab7f29d4db2a6927114c4a9f1c0fff8613785e07370a945662bd22e07b09b")
+  set(_FALLBACK_URL "https://github.com/${_RELEASE_REPO}/releases/download/${_RELEASE_TAG}/${_ASSET_NAME}")
+
+  set(COREINTNPU_RV32_TOOLCHAIN_ARCHIVE "" CACHE FILEPATH
+      "Optional local path to pre-downloaded ${_ASSET_NAME}")
 
   set(_DL_DIR "${COREINTNPU_DEPS_CACHE_DIR}/downloads")
-  set(_ARCHIVE "${_DL_DIR}/toolchain_coralnpu_v2-2026-06-29.tar.xz")  # coreintnpu-rebrand: keep-upstream
-  set(_INSTALL_DIR "${COREINTNPU_DEPS_CACHE_DIR}/toolchain_coralnpu_v2-2026-06-29")  # coreintnpu-rebrand: keep-upstream
+  set(_ARCHIVE "${_DL_DIR}/${_ASSET_NAME}")
+  if(COREINTNPU_RV32_TOOLCHAIN_ARCHIVE AND EXISTS "${COREINTNPU_RV32_TOOLCHAIN_ARCHIVE}")
+    set(_ARCHIVE "${COREINTNPU_RV32_TOOLCHAIN_ARCHIVE}")
+  endif()
+  set(_INSTALL_DIR "${COREINTNPU_DEPS_CACHE_DIR}/toolchain_coreintnpu_v2-2026-06-29")
   set(_STAMP "${_INSTALL_DIR}/.coreintnpu_ready")
 
-  if(NOT EXISTS "${_STAMP}")
+  set(_NEED_EXTRACT TRUE)
+  if(EXISTS "${_STAMP}")
+    file(READ "${_STAMP}" _EXISTING_SHA)
+    string(STRIP "${_EXISTING_SHA}" _EXISTING_SHA)
+    if("${_EXISTING_SHA}" STREQUAL "${_SHA256}")
+      set(_NEED_EXTRACT FALSE)
+    endif()
+  endif()
+
+  if(_NEED_EXTRACT)
     file(MAKE_DIRECTORY "${_DL_DIR}")
     if(NOT EXISTS "${_ARCHIVE}")
-      message(STATUS "[CoreIntNPU RV32 Toolchain] Downloading toolchain_coreintnpu_v2-2026-06-29.tar.xz...")
-      file(DOWNLOAD "${_URL}" "${_ARCHIVE}"
-        EXPECTED_HASH "SHA256=${_SHA256}"
-        SHOW_PROGRESS
-        STATUS _ST
-      )
-      list(GET _ST 0 _CODE)
-      if(NOT _CODE EQUAL 0)
-        file(REMOVE "${_ARCHIVE}")
-        message(FATAL_ERROR "[CoreIntNPU RV32 Toolchain] Download failed: ${_ST}")
+      message(STATUS "[CoreIntNPU RV32 Toolchain] Downloading ${_ASSET_NAME} from ${_RELEASE_REPO}@${_RELEASE_TAG}...")
+      find_program(_GH_BIN NAMES gh)
+      set(_DOWNLOADED FALSE)
+      if(_GH_BIN)
+        execute_process(
+          COMMAND "${_GH_BIN}" release download "${_RELEASE_TAG}"
+            --repo "${_RELEASE_REPO}"
+            --pattern "${_ASSET_NAME}"
+            --dir "${_DL_DIR}"
+            --clobber
+          RESULT_VARIABLE _GH_RC
+        )
+        if(_GH_RC EQUAL 0 AND EXISTS "${_ARCHIVE}")
+          set(_DOWNLOADED TRUE)
+        endif()
       endif()
+
+      if(NOT _DOWNLOADED)
+        set(_DL_ARGS "")
+        if(DEFINED ENV{GH_TOKEN} AND NOT "$ENV{GH_TOKEN}" STREQUAL "")
+          list(APPEND _DL_ARGS HTTPHEADER "Authorization: Bearer $ENV{GH_TOKEN}")
+        elseif(DEFINED ENV{GITHUB_TOKEN} AND NOT "$ENV{GITHUB_TOKEN}" STREQUAL "")
+          list(APPEND _DL_ARGS HTTPHEADER "Authorization: Bearer $ENV{GITHUB_TOKEN}")
+        endif()
+        file(DOWNLOAD "${_FALLBACK_URL}" "${_ARCHIVE}"
+          EXPECTED_HASH "SHA256=${_SHA256}"
+          SHOW_PROGRESS
+          ${_DL_ARGS}
+          STATUS _ST
+        )
+        list(GET _ST 0 _CODE)
+        if(NOT _CODE EQUAL 0)
+          file(REMOVE "${_ARCHIVE}")
+          message(FATAL_ERROR
+            "[CoreIntNPU RV32 Toolchain] Download failed (${_ST}). "
+            "For private GitHub Releases, authenticate `gh auth login` or set GH_TOKEN / COREINTNPU_RV32_TOOLCHAIN_ARCHIVE.")
+        endif()
+      endif()
+    endif()
+
+    file(SHA256 "${_ARCHIVE}" _ACTUAL_SHA)
+    if(NOT "${_ACTUAL_SHA}" STREQUAL "${_SHA256}")
+      if("${_ARCHIVE}" STREQUAL "${_DL_DIR}/${_ASSET_NAME}")
+        file(REMOVE "${_ARCHIVE}")
+      endif()
+      message(FATAL_ERROR
+        "[CoreIntNPU RV32 Toolchain] SHA256 mismatch for ${_ARCHIVE}: got ${_ACTUAL_SHA}, expected ${_SHA256}")
     endif()
 
     set(_TMP_DIR "${_INSTALL_DIR}.tmp")
     file(REMOVE_RECURSE "${_TMP_DIR}")
     file(MAKE_DIRECTORY "${_TMP_DIR}")
-    message(STATUS "[CoreIntNPU RV32 Toolchain] Extracting toolchain_coreintnpu_v2...")
+    message(STATUS "[CoreIntNPU RV32 Toolchain] Extracting ${_ASSET_NAME}...")
     execute_process(
       COMMAND tar -xJf "${_ARCHIVE}" --strip-components=1 -C "${_TMP_DIR}"
       RESULT_VARIABLE _TAR_RC

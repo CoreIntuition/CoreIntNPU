@@ -47,6 +47,8 @@ jobs:
           python3 tools/rebrand/check_brand.py
 
       - name: Configure, build, and test via pure CMake + Mill
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           if [[ -d "${HOME}/venv/bin" ]]; then
