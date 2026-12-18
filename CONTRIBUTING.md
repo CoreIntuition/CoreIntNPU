@@ -1,33 +1,28 @@
-# How to Contribute
+# Contributing to CoreInt NPU
 
-We'd love to accept your patches and contributions to this project. There are
-just a few small guidelines you need to follow.
+Thank you for your interest in contributing to **CoreInt NPU**!
 
-## Sign our Contributor License Agreement
+## Licensing of Contributions
 
-Contributions to this project must be accompanied by a
-[Contributor License Agreement](https://cla.developers.google.com/about) (CLA).
-You (or your employer) retain the copyright to your contribution; this simply
-gives us permission to use and redistribute your contributions as part of the
-project.
+This project is licensed under the [Apache License, Version 2.0](LICENSE).
+No separate Contributor License Agreement (CLA) is required. Under Section 5 of
+the Apache License 2.0, any contribution intentionally submitted via a GitHub
+Pull Request for inclusion in this project shall be under the terms and
+conditions of the Apache License 2.0, without any additional terms or conditions.
 
-If you or your current employer have already signed the Google CLA (even if it
-was for a different project), you probably don't need to do it again.
+Please ensure that:
 
-Visit <https://cla.developers.google.com/> to see your current agreements or to
-sign a new one.
+- New source files include an Apache-2.0 license header (`Copyright <Year> <Author>`).
+- Modified upstream files preserve all existing copyright notices (see [NOTICE](NOTICE)).
+- You have the right to submit the code under the Apache License 2.0.
 
-## Review our community guidelines
+## Pull Request Workflow
 
-This project follows
-[Google's Open Source Community Guidelines](https://opensource.google/conduct/).
-
-## Code Reviews
-
-All submissions, including submissions by project members, require review. We
-use GitHub pull requests for this purpose. Consult
-[GitHub Help](https://help.github.com/articles/about-pull-requests/) for more
-information on using pull requests.
+1. Fork the repository or create a feature branch from `main`.
+2. Make your changes with clear, focused commits.
+3. Run the local quality and test checks below before opening a Pull Request.
+4. Open a Pull Request targeting `main`. All changes to `main` require a Pull
+   Request with passing `cmake-ci` checks.
 
 ## Style Guides
 
@@ -35,17 +30,24 @@ information on using pull requests.
   [CoreIntNPU Chisel Style Guide](doc/chisel_style_guide.md) for Chisel RTL and
   `ChiselSim` unit tests.
 
-## Lint and Quality Checks
+## Local Verification & Quality Checks
 
-Before sending a pull request, run the following verification scripts:
-
-- **Linters**: Run `utils/run_linters.sh` to check formatting.
-- **Macro Signatures**: Run `utils/check_macro_signatures.py` to ensure
-    parameter parity between the regular and split VCS simulation macros.
-
-You can configure git to run these quality checks automatically before pushing
-by running the following command from the project root:
+Before opening a Pull Request, run:
 
 ```bash
-git config core.hooksPath .githooks
+# Brand & Apache-2.0 compliance checks
+python3 tools/rebrand/rebrand_test.py
+python3 tools/rebrand/rebrand.py --check
+python3 tools/rebrand/check_brand.py
+
+# CMake configure, build, and CI test suite
+cmake --preset dev
+python3 tools/cmake/verify_test_parity.py --preset dev
+cmake --build --preset dev -j "$(nproc)"
+ctest --preset dev -L ci -j 8 --output-on-failure
 ```
+
+You can also run formatting and macro signature checks:
+
+- **Linters**: `utils/run_linters.sh`
+- **Macro Signatures**: `utils/check_macro_signatures.py`
