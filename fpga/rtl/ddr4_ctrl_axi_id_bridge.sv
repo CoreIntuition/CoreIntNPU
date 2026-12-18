@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -15,10 +16,10 @@
 // =============================================================================
 // AXI4 -> AXI4-Lite ID-Preserving Bridge for MIG v2.2 S_AXI_CTRL
 //
-// CoralNPU's `ddr_ctrl` TileLink-to-AXI converter (`TLUL2Axi` + `TlulIdRemapper`)
+// CoreIntNPU's `ddr_ctrl` TileLink-to-AXI converter (`TLUL2Axi` + `TlulIdRemapper`)
 // requires returned `RID` and `BID` to match the issued `ARID` and `AWID` so
 // responses route back through `ddr_ctrl_bridge` (128b->32b) and `TlulSocketM1`
-// to the originating host (`coralnpu_core`, `spi2tlul`, or `wide_spi2tlul`).
+// to the originating host (`coreintnpu_core`, `spi2tlul`, or `wide_spi2tlul`).
 //
 // Xilinx MIG v2.2 `C0_DDR4_S_AXI_CTRL` is an AXI4-Lite slave with no ID ports,
 // single outstanding transaction semantics, and holds `awready`/`arready` low
@@ -46,7 +47,7 @@ module ddr4_ctrl_axi_id_bridge #(
     input logic calib_done_i,
     input logic slverr_mode_i,
 
-    // Slave AXI4 interface (from coralnpu_soc.io_ddr_ctrl_axi_*)
+    // Slave AXI4 interface (from coreintnpu_soc.io_ddr_ctrl_axi_*)
     input  logic              s_axi_awvalid,
     output logic              s_axi_awready,
     input  logic [  ID_W-1:0] s_axi_awid,

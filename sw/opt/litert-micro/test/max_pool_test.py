@@ -1,7 +1,7 @@
 import os
 import numpy as np
 from bazel_tools.tools.python.runfiles import runfiles
-from coralnpu_test_utils.coralflow.runner import coralflow_main, coralflow_test
+from coreintnpu_test_utils.coreintflow.runner import coreintflow_main, coreintflow_test
 
 _MAX_POOL_SYMBOLS = [
     "input_dims",
@@ -103,11 +103,11 @@ async def run_test_case(fixture, input_shape):
         print("  SUCCESS: Outputs match.", flush=True)
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def run_max_pool_sim_test(fixture):
     r = runfiles.Create()
     elf_file = r.Rlocation(
-        "coralnpu_hw/sw/opt/litert-micro/test/max_pool_test.elf"
+        "coreintnpu_hw/sw/opt/litert-micro/test/max_pool_test.elf"
     )
 
     if not os.path.exists(elf_file):
@@ -125,4 +125,4 @@ async def run_max_pool_sim_test(fixture):
 
 
 if __name__ == "__main__":
-    coralflow_main()
+    coreintflow_main()

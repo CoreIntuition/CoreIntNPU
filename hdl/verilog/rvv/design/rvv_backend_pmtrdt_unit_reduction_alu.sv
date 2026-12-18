@@ -144,7 +144,7 @@ module rvv_backend_pmtrdt_unit_reduction_alu
     end //for (i=0; i<ALU_BYTE; i++) begin : gen_cin
   endgenerate
 
-`ifdef CORALNPU_STRUCTURAL_DATAPATH
+`ifdef COREINTNPU_STRUCTURAL_DATAPATH
   // Fast Parallel-Prefix Carry Lookahead across SIMD byte lanes
   logic [ALU_BYTE-1:0][7:0] sum8_raw;
   logic [ALU_BYTE-1:0]      g8, p8;

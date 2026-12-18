@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -16,10 +17,10 @@ import logging
 import ml_dtypes
 import numpy as np
 
-from coralnpu_test_utils.coralflow.base_fixture import BaseCoralNPUFixture
-from coralnpu_test_utils.coralflow.runner import coralflow_main, coralflow_test
+from coreintnpu_test_utils.coreintflow.base_fixture import BaseCoreIntNPUFixture
+from coreintnpu_test_utils.coreintflow.runner import coreintflow_main, coreintflow_test
 
-ELF = "coralnpu_hw/tests/cocotb/rvv/ml_ops/bf16_activations/rvv_math_test.elf"
+ELF = "coreintnpu_hw/tests/cocotb/rvv/ml_ops/bf16_activations/rvv_math_test.elf"
 HALF_ULP = 2.0**-8  # bf16 half-ULP relative spacing (ship line)
 
 # bf16 patterns for the widen check: signed zeros, +-1, +-2, +-inf, q/sNaN, and
@@ -85,8 +86,8 @@ def make_narrow_inputs(rng, n):
     return u.view(np.float32)
 
 
-@coralflow_test(highmem=True)
-async def rvv_math_test(fixture: BaseCoralNPUFixture):
+@coreintflow_test(highmem=True)
+async def rvv_math_test(fixture: BaseCoreIntNPUFixture):
     log = logging.getLogger(__name__)
     await fixture.load_elf_and_lookup_symbols(
         ELF,
@@ -266,4 +267,4 @@ async def rvv_math_test(fixture: BaseCoralNPUFixture):
 
 
 if __name__ == "__main__":
-    coralflow_main()
+    coreintflow_main()

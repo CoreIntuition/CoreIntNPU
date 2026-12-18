@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -200,7 +201,7 @@ class Ddr4CtrlAxiIdBridgeTest : public ::testing::Test {
 
   WriteResult DoWrite(uint32_t addr, uint32_t data, uint8_t awid, bool init_complete,
                       int bready_delay = 0) {
-    // Present AW and W simultaneously (exactly as CoralNPU TLUL2Axi does).
+    // Present AW and W simultaneously (exactly as CoreIntNPU TLUL2Axi does).
     dut_->s_axi_awvalid = 1;
     dut_->s_axi_awid    = awid;
     dut_->s_axi_awaddr  = addr;

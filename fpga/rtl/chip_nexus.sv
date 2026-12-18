@@ -1,4 +1,5 @@
 // Copyright 2025 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -220,7 +221,7 @@ module chip_nexus #(
   logic [         31:0] c0_ddr4_s_axi_ctrl_rdata;
   logic [          1:0] c0_ddr4_s_axi_ctrl_rresp;
 
-  // SoC-side native 512-bit DDR4 AXI4 signals (declared before i_coralnpu_soc
+  // SoC-side native 512-bit DDR4 AXI4 signals (declared before i_coreintnpu_soc
   // to avoid implicit single-bit wire declarations).
   logic [AddrWidth-1:0] soc_ddr_mem_axi_aw_bits_addr;
   logic [AddrWidth-1:0] soc_ddr_mem_axi_ar_bits_addr;
@@ -664,7 +665,7 @@ module chip_nexus #(
       .tdo_oe_o(  /*tdo_oe_o*/)
   );
 
-  coralnpu_soc #(
+  coreintnpu_soc #(
       .MemInitFile(MemInitFile),
       .ClockFrequencyMhz(ClockFrequencyMhz),
       .IspClockFrequencyMhz(IspClockFrequencyMhz),
@@ -673,7 +674,7 @@ module chip_nexus #(
       .ItcmSizeKBytes(ItcmSizeKBytes),
       .DtcmSizeKBytes(DtcmSizeKBytes),
       .AddrWidth(AddrWidth)
-  ) i_coralnpu_soc (
+  ) i_coreintnpu_soc (
       .clk_i(clk),
       .clk_isp_i(clk_isp),
       .rst_ni(rst_n),

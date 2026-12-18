@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -38,7 +39,7 @@
 
 module clk_table
   import tlul_pkg::*;
-  import coralnpu_tlul_pkg_32::*;
+  import coreintnpu_tlul_pkg_32::*;
 #(
     parameter int MainFreqMhz       = 50,
     parameter int IspFreqMhz        = 10,
@@ -50,8 +51,8 @@ module clk_table
     input rst_ni,
 
     // TileLink-UL Interface
-    input  coralnpu_tlul_pkg_32::tl_h2d_t tl_i,
-    output coralnpu_tlul_pkg_32::tl_d2h_t tl_o,
+    input  coreintnpu_tlul_pkg_32::tl_h2d_t tl_i,
+    output coreintnpu_tlul_pkg_32::tl_d2h_t tl_o,
 
     // Integrity Error Signal
     output logic intg_error_o,

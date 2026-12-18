@@ -1,4 +1,5 @@
 // Copyright 2025 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -17,7 +18,7 @@
 
 #include "tensorflow/lite/micro/kernels/depthwise_conv.h"
 
-namespace coralnpu_v2::opt::litert_micro {
+namespace coreintnpu_v2::opt::litert_micro {
 void DepthwiseConvPerChannel(const tflite::DepthwiseParams &params,
                              const int32_t *output_multiplier, const int32_t *output_shift,
                              const tflite::RuntimeShape &in_shape, const int8_t *in_data,
@@ -27,6 +28,6 @@ void DepthwiseConvPerChannel(const tflite::DepthwiseParams &params,
                              int32_t *accs_buf);
 
 TFLMRegistration Register_DEPTHWISE_CONV_2D();
-}  // namespace coralnpu_v2::opt::litert_micro
+}  // namespace coreintnpu_v2::opt::litert_micro
 
 #endif  // SW_OPT_LITERT_MICRO_DEPTHWISE_CONV_H_

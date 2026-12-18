@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -26,10 +27,10 @@ import time
 from elftools.elf.elffile import ELFFile
 from bazel_tools.tools.python.runfiles import runfiles
 try:
-    from coralnpu_hw.utils.coralnpu_soc_loader.spi_driver import SPIDriver
+    from coreintnpu_hw.utils.coreintnpu_soc_loader.spi_driver import SPIDriver
 except ImportError:
     try:
-        from utils.coralnpu_soc_loader.spi_driver import SPIDriver
+        from utils.coreintnpu_soc_loader.spi_driver import SPIDriver
     except ImportError:
         from spi_driver import SPIDriver
 from fpga.sw.flash_tool_lib import FlashTool
@@ -105,10 +106,10 @@ def main():
     )
 
     r = runfiles.Create()
-    sim_bin_path = r.Rlocation("coralnpu_hw/fpga/Vchip_verilator_highmem")
+    sim_bin_path = r.Rlocation("coreintnpu_hw/fpga/Vchip_verilator_highmem")
     if not sim_bin_path or not os.path.exists(sim_bin_path):
         sim_bin_path = r.Rlocation(
-            "coralnpu_hw/fpga/build_chip_verilator_highmem/com.google.coralnpu_fpga_chip_verilator_0.1/sim-verilator/Vchip_verilator"
+            "coreintnpu_hw/fpga/build_chip_verilator_highmem/com.coreintuition.coreintnpu_fpga_chip_verilator_0.1/sim-verilator/Vchip_verilator"
         )
         if not sim_bin_path or not os.path.exists(sim_bin_path):
             raise FileNotFoundError(

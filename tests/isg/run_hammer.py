@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -12,10 +13,10 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Continuous and Duration-Based Hammer Stress Test Runner for CoralNPU ISG.
+"""Continuous and Duration-Based Hammer Stress Test Runner for CoreIntNPU ISG.
 
 This tool executes back-to-back tranches of randomized ISG programs under 3-way
-lockstep co-simulation (CoralNPU RTL vs MPACT ISS vs Spike DPI-C) using dynamic
+lockstep co-simulation (CoreIntNPU RTL vs MPACT ISS vs Spike DPI-C) using dynamic
 fresh seeds to uncover rare pipeline hazards and microarchitectural edge cases
 via the law of large numbers.
 """
@@ -144,7 +145,7 @@ def _signal_handler(sig: int, frame: Optional[types.FrameType]) -> None:
 
 
 def extract_failed_binaries(stdout: str) -> List[str]:
-    """Parses CoralFlow simulation logs to identify failed test binaries."""
+    """Parses CoreIntFlow simulation logs to identify failed test binaries."""
     return _extract_failed_binaries(stdout, echo_errors=True)
 
 
@@ -331,7 +332,7 @@ def print_start_banner(
 ) -> None:
     """Prints hammer start banner and configuration."""
     print("=" * BANNER_WIDTH, flush=True)
-    print(" CoralNPU ISG Continuous Hammer Stress Runner", flush=True)
+    print(" CoreIntNPU ISG Continuous Hammer Stress Runner", flush=True)
     print("=" * BANNER_WIDTH, flush=True)
     print(f"Target Suite:         {suite_desc}")
     if duration_minutes > 0.0:
@@ -389,7 +390,7 @@ def print_final_summary(
     elapsed_mins = total_elapsed / SECONDS_PER_MINUTE
 
     print("\n" + "=" * BANNER_WIDTH, flush=True)
-    print(" CORALNPU ISG HAMMER STRESS RUNNER SUMMARY", flush=True)
+    print(" COREINTNPU ISG HAMMER STRESS RUNNER SUMMARY", flush=True)
     print("=" * BANNER_WIDTH, flush=True)
     print(f"Total Tranches:       {total_tranches}")
     print(f"Total Binaries:       {total_programs}")

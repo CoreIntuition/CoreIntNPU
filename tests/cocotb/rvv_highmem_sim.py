@@ -1,4 +1,5 @@
 # Copyright 2025 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,13 +14,13 @@
 # limitations under the License.
 
 from bazel_tools.tools.python.runfiles import runfiles
-from coralnpu_test_utils.coralflow.runner import coralflow_main, coralflow_test
-from coralnpu_test_utils.core_mini_axi_interface import AxiBurst
+from coreintnpu_test_utils.coreintflow.runner import coreintflow_main, coreintflow_test
+from coreintnpu_test_utils.core_mini_axi_interface import AxiBurst
 import numpy as np
 import tqdm
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def core_mini_axi_run_wfi_in_all_slots_highmem(fixture):
     """Tests the WFI instruction in each of the 4 issue slots with custom memory."""
     core_mini_axi = fixture.core_mini_axi
@@ -27,7 +28,7 @@ async def core_mini_axi_run_wfi_in_all_slots_highmem(fixture):
 
     for slot in range(0, 4):
         with open(r.Rlocation(
-                f"coralnpu_hw/tests/cocotb/wfi_slot_{slot}_highmem.elf"),
+                f"coreintnpu_hw/tests/cocotb/wfi_slot_{slot}_highmem.elf"),
                   "rb") as f:
             await core_mini_axi.reset()
             entry_point = await core_mini_axi.load_elf(f)
@@ -38,7 +39,7 @@ async def core_mini_axi_run_wfi_in_all_slots_highmem(fixture):
             await core_mini_axi.wait_for_halted()
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def core_mini_rvv_matmul_test(fixture):
     """Testbench to test matmul with rvv intrinsics using custom memory.
 
@@ -55,7 +56,7 @@ async def core_mini_rvv_matmul_test(fixture):
     for elf_file in elf_files:
 
         await fixture.load_elf_and_lookup_symbols(
-            r.Rlocation('coralnpu_hw/tests/cocotb/rvv/ml_ops/' + elf_file), [
+            r.Rlocation('coreintnpu_hw/tests/cocotb/rvv/ml_ops/' + elf_file), [
                 'lhs_input', 'rhs_input', 'result_output', 'lhs_rows',
                 'rhs_cols', 'inner'
             ]
@@ -86,7 +87,7 @@ async def core_mini_rvv_matmul_test(fixture):
         assert ((result_data == output_matmul_result).all())
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def core_mini_axi_basic_write_read_memory(fixture):
     """Basic test to check if TCM memory can be written and read back."""
     core_mini_axi = fixture.core_mini_axi
@@ -157,7 +158,7 @@ async def core_mini_axi_basic_write_read_memory(fixture):
             assert (rdata == wdata).all()
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def core_mini_axi_wrap_burst_highmem_test(fixture):
     """Test using highmem addresses"""
     core_mini_axi = fixture.core_mini_axi
@@ -190,4 +191,4 @@ async def core_mini_axi_wrap_burst_highmem_test(fixture):
 
 
 if __name__ == "__main__":
-    coralflow_main()
+    coreintflow_main()

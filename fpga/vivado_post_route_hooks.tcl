@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -67,10 +68,10 @@ set build_profile "signoff"
 set workroot [file normalize "../.."]
 if {[file exists "${workroot}/vivado_build_config.tcl"]} {
     catch {source "${workroot}/vivado_build_config.tcl"}
-    if {[info exists ::CORALNPU_BUILD_PROFILE]} { set build_profile $::CORALNPU_BUILD_PROFILE }
+    if {[info exists ::COREINTNPU_BUILD_PROFILE]} { set build_profile $::COREINTNPU_BUILD_PROFILE }
 }
-if {[info exists ::env(CORALNPU_BUILD_PROFILE)] && $::env(CORALNPU_BUILD_PROFILE) ne ""} {
-    set build_profile [string tolower $::env(CORALNPU_BUILD_PROFILE)]
+if {[info exists ::env(COREINTNPU_BUILD_PROFILE)] && $::env(COREINTNPU_BUILD_PROFILE) ne ""} {
+    set build_profile [string tolower $::env(COREINTNPU_BUILD_PROFILE)]
 }
 
 if {$build_profile eq "fast" && [string is double -strict $whs] && $whs < 0.0} {

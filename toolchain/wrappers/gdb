@@ -1,5 +1,6 @@
 #!/bin/bash --norc
 # Copyright 2025 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -17,7 +18,7 @@ PROG=$(basename "$0")
 DRIVER_DIR=$(dirname "$0")
 
 # Locate the riscv toolchain repo. When invoked from a bazel test's runfiles
-# tree, the toolchain lives at runfiles/+hw_deps+toolchain_coralnpu_v2/. When
+# tree, the toolchain lives at runfiles/+hw_deps+toolchain_coreintnpu_v2/. When
 # invoked from execroot during a build action it's at external/<canonical>/.
 # The wrapper file itself is at <root>/toolchain/wrappers/gdb (or a symlink
 # into _main/toolchain/wrappers/gdb under runfiles), so search siblings.
@@ -25,9 +26,9 @@ _find_toolchain_bin() {
     local d="$1"
     while [[ "$d" != "/" && "$d" != "" ]]; do
         local match
-        match=$(ls -d "${d}/external/"*toolchain_coralnpu_v2 2>/dev/null | head -1)
+        match=$(ls -d "${d}/external/"*toolchain_coreintnpu_v2 2>/dev/null | head -1)
         if [[ -z "${match}" ]]; then
-            match=$(ls -d "${d}/"*toolchain_coralnpu_v2 2>/dev/null | head -1)
+            match=$(ls -d "${d}/"*toolchain_coreintnpu_v2 2>/dev/null | head -1)
         fi
         if [[ -n "${match}" ]]; then
             if [[ -x "${match}/bin/riscv64-unknown-elf-gdb" ]]; then
@@ -44,7 +45,7 @@ _find_toolchain_bin() {
 
 GDB=$(_find_toolchain_bin "${DRIVER_DIR}")
 if [[ -z "${GDB}" ]]; then
-    echo "$0: cannot locate riscv64-unknown-elf-gdb or riscv32-unknown-elf-gdb under any external/*toolchain_coralnpu_v2" 1>&2
+    echo "$0: cannot locate riscv64-unknown-elf-gdb or riscv32-unknown-elf-gdb under any external/*toolchain_coreintnpu_v2" 1>&2
     exit 1
 fi
 

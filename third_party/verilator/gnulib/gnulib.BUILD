@@ -4,7 +4,7 @@
 
 """ gnulib """
 
-load("@coralnpu_hw//third_party/verilator:copy.bzl", "copy")
+load("@coreintnpu_hw//third_party/verilator:copy.bzl", "copy")
 load("@rules_cc//cc:defs.bzl", "cc_library")
 
 licenses(["restricted"])  # GPL-2.0-or-later

@@ -28,7 +28,7 @@ from cocotb_tools.check_results import get_results
 
 def _vcs_cm_arg(cov_mode):
     # Keep in sync with vcs_coverage_cm_arg in rules/coverage.bzl and
-    # _vcs_cm_arg in coralnpu_test_utils/sim_backends/uvm_test_fixture.py.
+    # _vcs_cm_arg in coreintnpu_test_utils/sim_backends/uvm_test_fixture.py.
     if cov_mode == "line":
         return "line"
     if cov_mode == "toggle":
@@ -110,7 +110,7 @@ def resolve_model_path(r, model_arg, main_ws):
         candidates = [
             f"{main_ws}/{model_arg}",
             f"_main/{model_arg}",
-            f"coralnpu_hw/{model_arg}",
+            f"coreintnpu_hw/{model_arg}",
             model_arg,
         ]
     for cand in candidates:
@@ -155,10 +155,10 @@ def resolve_cocotb_libs_dir(r, main_ws, sim, include_imported_packages=True):
 
     if r:
         file_relpaths = [
-            f"coralnpu_pip_deps_cocotb/cocotb/libs/{vpi_lib_name}",
-            f"+coralnpu_deps_ext+coralnpu_pip_deps_cocotb/cocotb/libs/{vpi_lib_name}",
-            f"{main_ws}/external/coralnpu_pip_deps_cocotb/cocotb/libs/{vpi_lib_name}",
-            f"external/coralnpu_pip_deps_cocotb/cocotb/libs/{vpi_lib_name}",
+            f"coreintnpu_pip_deps_cocotb/cocotb/libs/{vpi_lib_name}",
+            f"+coreintnpu_deps_ext+coreintnpu_pip_deps_cocotb/cocotb/libs/{vpi_lib_name}",
+            f"{main_ws}/external/coreintnpu_pip_deps_cocotb/cocotb/libs/{vpi_lib_name}",
+            f"external/coreintnpu_pip_deps_cocotb/cocotb/libs/{vpi_lib_name}",
         ]
         for rel in file_relpaths:
             resolved_so = _rlocation_existing(r, rel, os.path.isfile)
@@ -169,10 +169,10 @@ def resolve_cocotb_libs_dir(r, main_ws, sim, include_imported_packages=True):
                 )
 
         dir_relpaths = [
-            "coralnpu_pip_deps_cocotb/cocotb/libs",
-            "+coralnpu_deps_ext+coralnpu_pip_deps_cocotb/cocotb/libs",
-            f"{main_ws}/external/coralnpu_pip_deps_cocotb/cocotb/libs",
-            "external/coralnpu_pip_deps_cocotb/cocotb/libs",
+            "coreintnpu_pip_deps_cocotb/cocotb/libs",
+            "+coreintnpu_deps_ext+coreintnpu_pip_deps_cocotb/cocotb/libs",
+            f"{main_ws}/external/coreintnpu_pip_deps_cocotb/cocotb/libs",
+            "external/coreintnpu_pip_deps_cocotb/cocotb/libs",
         ]
         for rel in dir_relpaths:
             resolved_dir = _rlocation_existing(r, rel, os.path.isdir)
@@ -205,7 +205,7 @@ def resolve_sitecustomize_dir(r, main_ws):
     candidates = [
         f"{main_ws}/third_party/python_runfiles_fix/sitecustomize.py",
         "_main/third_party/python_runfiles_fix/sitecustomize.py",
-        "coralnpu_hw/third_party/python_runfiles_fix/sitecustomize.py",
+        "coreintnpu_hw/third_party/python_runfiles_fix/sitecustomize.py",
         "third_party/python_runfiles_fix/sitecustomize.py",
     ]
     for cand in candidates:
@@ -463,7 +463,7 @@ if __name__ == "__main__":
     cocotb_tools.runner.MAX_PARALLEL_BUILD_JOBS = max(1, jobs)
     runner = get_runner(args.sim)
 
-    cov_mode = os.environ.get("CORALFLOW_RTL_COVERAGE", "off").strip() or "off"
+    cov_mode = os.environ.get("COREINTFLOW_RTL_COVERAGE", "off").strip() or "off"
     undeclared_out_dir = os.environ.get("TEST_UNDECLARED_OUTPUTS_DIR",
                                         "").strip()
     shard_idx = os.environ.get("TEST_SHARD_INDEX", "").strip()
@@ -473,7 +473,7 @@ if __name__ == "__main__":
     created_vcs_build_dir = None
 
     if args.sim == "vcs" and args.model:
-        main_ws = args.main_workspace or "coralnpu_hw"
+        main_ws = args.main_workspace or "coreintnpu_hw"
         r = runfiles.Create()
         runfiles_path = resolve_model_path(r, args.model, main_ws)
 
@@ -551,7 +551,7 @@ if __name__ == "__main__":
                     "Error: Missing compile-time VCS coverage database "
                     f"(checked {', '.join(vdb_candidates)}; expected non-empty "
                     "snps/ directory). Build with --//rules:rtl_coverage=... "
-                    "instead of setting CORALFLOW_RTL_COVERAGE alone.",
+                    "instead of setting COREINTFLOW_RTL_COVERAGE alone.",
                     file=sys.stderr,
                 )
                 if created_vcs_build_dir:
@@ -603,7 +603,7 @@ if __name__ == "__main__":
                 test_flags['test_args'].extend(["-cm_dir", cov_artifact_path])
             if "-cm_name" not in test_flags['test_args']:
                 raw_target = os.environ.get(
-                    "CORALFLOW_TEST_LABEL",
+                    "COREINTFLOW_TEST_LABEL",
                     os.environ.get("TEST_TARGET", "cocotb_vcs"),
                 )
                 clean_name = re.sub(r"[^A-Za-z0-9_]+", "_",
@@ -623,7 +623,7 @@ if __name__ == "__main__":
                 ])
 
     elif args.sim == "verilator" and args.model:
-        main_ws = args.main_workspace or "coralnpu_hw"
+        main_ws = args.main_workspace or "coreintnpu_hw"
         r = runfiles.Create()
         resolved_model = resolve_model_path(r, args.model, main_ws)
 
@@ -677,7 +677,7 @@ if __name__ == "__main__":
     # Therefore, modifying os.environ["PYTHONPATH"] alone is insufficient as it
     # gets overwritten. We must explicitly update sys.path to ensure the directory
     # is propagated to the simulator VM.
-    main_ws = args.main_workspace or "coralnpu_hw"
+    main_ws = args.main_workspace or "coreintnpu_hw"
     r = runfiles.Create()
     runfiles_fix_dir = resolve_sitecustomize_dir(r, main_ws)
     if runfiles_fix_dir:
@@ -713,21 +713,21 @@ if __name__ == "__main__":
         if (cov_mode != "off" and undeclared_out_dir and cov_artifact_path
                 and os.path.exists(cov_artifact_path)):
             hdl_top = os.environ.get(
-                "CORALFLOW_HDL_TOPLEVEL", args.hdl_toplevel or ""
+                "COREINTFLOW_HDL_TOPLEVEL", args.hdl_toplevel or ""
             )
             meta = {
                 "schema_version":
                 1,
                 "test_target":
                 os.environ.get(
-                    "CORALFLOW_TEST_LABEL", os.environ.get("TEST_TARGET", "")
+                    "COREINTFLOW_TEST_LABEL", os.environ.get("TEST_TARGET", "")
                 ),
                 "backend":
                 args.sim,
                 "simulator":
                 args.sim,
                 "model_label":
-                os.environ.get("CORALFLOW_MODEL_LABEL", hdl_top),
+                os.environ.get("COREINTFLOW_MODEL_LABEL", hdl_top),
                 "hdl_toplevel":
                 hdl_top,
                 "dut_scope":

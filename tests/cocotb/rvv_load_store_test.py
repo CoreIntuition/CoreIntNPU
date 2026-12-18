@@ -1,4 +1,5 @@
 # Copyright 2025 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -12,13 +13,13 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from coralnpu_test_utils.coralflow.runner import coralflow_main, coralflow_test
+from coreintnpu_test_utils.coreintflow.runner import coreintflow_main, coreintflow_test
 import itertools
 import numpy as np
 import tqdm
 
 from bazel_tools.tools.python.runfiles import runfiles
-from coralnpu_test_utils.rvv_type_util import construct_vtype, DTYPE_TO_SEW, SEWS, SEW_TO_LMULS_AND_VLMAXS, LMUL_TO_EMUL
+from coreintnpu_test_utils.rvv_type_util import construct_vtype, DTYPE_TO_SEW, SEWS, SEW_TO_LMULS_AND_VLMAXS, LMUL_TO_EMUL
 
 
 async def vector_load_store(
@@ -35,7 +36,7 @@ async def vector_load_store(
     """
     r = runfiles.Create()
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation('coralnpu_hw/tests/cocotb/rvv/load_store/' + elf_name),
+        r.Rlocation('coreintnpu_hw/tests/cocotb/rvv/load_store/' + elf_name),
         ['in_buf', 'out_buf'],
     )
 
@@ -77,7 +78,7 @@ async def vector_load_store_v2(
     """
     r = runfiles.Create()
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation('coralnpu_hw/tests/cocotb/rvv/load_store/' + elf_name),
+        r.Rlocation('coreintnpu_hw/tests/cocotb/rvv/load_store/' + elf_name),
         ['impl', 'vl', 'in_buf', 'out_buf'] + list({c['impl']
                                                     for c in cases}),
     )
@@ -131,7 +132,7 @@ async def vector_load_segmented_indexed(
     """
     r = runfiles.Create()
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation('coralnpu_hw/tests/cocotb/rvv/load_store/' + elf_name),
+        r.Rlocation('coreintnpu_hw/tests/cocotb/rvv/load_store/' + elf_name),
         ['impl', 'vl', 'in_buf', 'out_buf', 'index_buf'] +
         list({c['impl']
               for c in cases}),
@@ -204,7 +205,7 @@ async def vector_store_segmented_indexed(
     """
     r = runfiles.Create()
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation('coralnpu_hw/tests/cocotb/rvv/load_store/' + elf_name),
+        r.Rlocation('coreintnpu_hw/tests/cocotb/rvv/load_store/' + elf_name),
         ['impl', 'vl', 'in_buf', 'out_buf', 'index_buf'] +
         list({c['impl']
               for c in cases}),
@@ -289,7 +290,7 @@ async def vector_store_segmented_indexed(
         assert (actual_outputs == expected_outputs).all(), debug_msg
 
 
-@coralflow_test
+@coreintflow_test
 async def load_store_bits(fixture):
     """Test vlm/vsm usage accessible from intrinsics."""
     # mask is not accessible from here.
@@ -362,7 +363,7 @@ async def load_store_bits(fixture):
     ]
     await fixture.load_elf_and_lookup_symbols(
         r.Rlocation(
-            'coralnpu_hw/tests/cocotb/rvv/load_store/load_store_bits.elf'
+            'coreintnpu_hw/tests/cocotb/rvv/load_store/load_store_bits.elf'
         ),
         ['vl', 'in_buf', 'out_buf', 'impl'] + list({c['impl']
                                                     for c in cases}),
@@ -399,7 +400,7 @@ async def load_store_bits(fixture):
         assert (actual_output == expected_output).all(), debug_msg
 
 
-@coralflow_test
+@coreintflow_test
 async def load_unit_masked(fixture):
     """Test masked unit stores."""
 
@@ -407,7 +408,7 @@ async def load_unit_masked(fixture):
 
     await fixture.load_elf_and_lookup_symbols(
         r.Rlocation(
-            'coralnpu_hw/tests/cocotb/rvv/load_store/load_unit_masked.elf'
+            'coreintnpu_hw/tests/cocotb/rvv/load_store/load_unit_masked.elf'
         ),
         [
             "impl", "vtype", "load_data", "load_addr", "vl", "load_filler",
@@ -506,7 +507,7 @@ async def load_unit_masked(fixture):
                 assert load_filler == actual_output[i]
 
 
-@coralflow_test
+@coreintflow_test
 async def load_unit_ff(fixture):
     """Test fault-only-first unit loads (vle8ff.v, vle16ff.v, vle32ff.v) across all SEWs and LMULs."""
 
@@ -514,7 +515,7 @@ async def load_unit_ff(fixture):
 
     await fixture.load_elf_and_lookup_symbols(
         r.
-        Rlocation('coralnpu_hw/tests/cocotb/rvv/load_store/load_unit_ff.elf'),
+        Rlocation('coreintnpu_hw/tests/cocotb/rvv/load_store/load_unit_ff.elf'),
         [
             "impl",
             "vtype",
@@ -759,14 +760,14 @@ async def load_unit_ff(fixture):
         ), f"unaligned mismatch at vl={vl}, offset={byte_offset}, dtype={dtype}, axi={use_axi}"
 
 
-@coralflow_test
+@coreintflow_test
 async def store_unit_masked(fixture):
     """Test masked unit stores."""
     r = runfiles.Create()
 
     await fixture.load_elf_and_lookup_symbols(
         r.Rlocation(
-            'coralnpu_hw/tests/cocotb/rvv/load_store/store_unit_masked.elf'
+            'coreintnpu_hw/tests/cocotb/rvv/load_store/store_unit_masked.elf'
         ),
         [
             "impl", "vtype", "load_data", "vl", "mask_data", "store_data",
@@ -862,7 +863,7 @@ async def store_unit_masked(fixture):
                 assert load_data[i] == actual_output[i]
 
 
-@coralflow_test
+@coreintflow_test
 async def load8_stride0_m1(fixture):
     await vector_load_store(
         fixture=fixture,
@@ -874,7 +875,7 @@ async def load8_stride0_m1(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load8_stride0strict_m1(fixture):
     await vector_load_store(
         fixture=fixture,
@@ -886,7 +887,7 @@ async def load8_stride0strict_m1(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load8_stride2_m1(fixture):
     await vector_load_store(
         fixture=fixture,
@@ -898,7 +899,7 @@ async def load8_stride2_m1(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load8_stride2_m1_partial(fixture):
     await vector_load_store(
         fixture=fixture,
@@ -910,7 +911,7 @@ async def load8_stride2_m1_partial(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load8_stride2_mf4(fixture):
     await vector_load_store(
         fixture=fixture,
@@ -922,7 +923,7 @@ async def load8_stride2_mf4(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load16_stride4_m1(fixture):
     await vector_load_store(
         fixture=fixture,
@@ -934,7 +935,7 @@ async def load16_stride4_m1(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load16_stride4_m1_partial(fixture):
     await vector_load_store(
         fixture=fixture,
@@ -946,7 +947,7 @@ async def load16_stride4_m1_partial(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load16_stride4_mf2(fixture):
     await vector_load_store(
         fixture=fixture,
@@ -958,7 +959,7 @@ async def load16_stride4_mf2(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load32_stride8_m1(fixture):
     await vector_load_store(
         fixture=fixture,
@@ -970,7 +971,7 @@ async def load32_stride8_m1(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load32_stride8_m1_partial(fixture):
     await vector_load_store(
         fixture=fixture,
@@ -982,7 +983,7 @@ async def load32_stride8_m1_partial(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load_store8_unit_m2(fixture):
     await vector_load_store(
         fixture=fixture,
@@ -994,7 +995,7 @@ async def load_store8_unit_m2(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load_store16_unit_m2(fixture):
     await vector_load_store(
         fixture=fixture,
@@ -1006,7 +1007,7 @@ async def load_store16_unit_m2(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load_store32_unit_m2(fixture):
     await vector_load_store(
         fixture=fixture,
@@ -1018,7 +1019,7 @@ async def load_store32_unit_m2(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load8_index8(fixture):
     """Test vl*xei8_v_u8 usage accessible from intrinsics."""
 
@@ -1067,7 +1068,7 @@ async def load8_index8(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load8_index8_seg(fixture):
     """Test vl*xseg*ei8_v_u8 usage accessible from intrinsics."""
 
@@ -1204,7 +1205,7 @@ async def load8_index8_seg(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load8_index16(fixture):
     """Test vl*xei16_v_u8 usage accessible from intrinsics."""
 
@@ -1249,7 +1250,7 @@ async def load8_index16(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load8_index16_seg(fixture):
     """Test vl*xseg*ei16_v_u8 usage accessible from intrinsics."""
 
@@ -1386,7 +1387,7 @@ async def load8_index16_seg(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load8_seg_unit(fixture):
     """Test vlseg*e8 usage accessible from intrinsics."""
 
@@ -1498,7 +1499,7 @@ async def load8_seg_unit(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load8_index32(fixture):
     """Test vl*xei32_v_u8 usage accessible from intrinsics."""
 
@@ -1539,7 +1540,7 @@ async def load8_index32(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load8_index32_seg(fixture):
     """Test vl*xseg*ei32_v_u8 usage accessible from intrinsics."""
 
@@ -1672,7 +1673,7 @@ async def load8_index32_seg(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load16_index8(fixture):
     """Test vl*xei8_v_u16 usage accessible from intrinsics."""
 
@@ -1717,7 +1718,7 @@ async def load16_index8(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load16_index8_seg(fixture):
     """Test vl*xseg*ei8_v_u16 usage accessible from intrinsics."""
 
@@ -1826,7 +1827,7 @@ async def load16_index8_seg(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load16_index16_seg(fixture):
     """Test vl*xseg*ei16_v_u16 usage accessible from intrinsics."""
 
@@ -1935,7 +1936,7 @@ async def load16_index16_seg(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load16_index32_seg(fixture):
     """Test vl*xseg*ei32_v_u16 usage accessible from intrinsics."""
 
@@ -2044,7 +2045,7 @@ async def load16_index32_seg(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load16_seg_unit(fixture):
     """Test vlseg*e16 usage accessible from intrinsics."""
 
@@ -2135,7 +2136,7 @@ async def load16_seg_unit(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load32_index8(fixture):
     """Test vl*xei8_v_u32 usage accessible from intrinsics."""
 
@@ -2176,7 +2177,7 @@ async def load32_index8(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load32_index8_seg(fixture):
     """Test vl*xseg*ei32_v_u32 usage accessible from intrinsics."""
 
@@ -2257,7 +2258,7 @@ async def load32_index8_seg(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load32_index16_seg(fixture):
     """Test vl*xseg*ei32_v_u32 usage accessible from intrinsics."""
 
@@ -2334,7 +2335,7 @@ async def load32_index16_seg(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load32_index32_seg(fixture):
     """Test vl*xseg*ei32_v_u32 usage accessible from intrinsics."""
 
@@ -2415,7 +2416,7 @@ async def load32_index32_seg(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load32_seg_unit(fixture):
     """Test vlseg*e32 usage accessible from intrinsics."""
 
@@ -2485,7 +2486,7 @@ async def load32_seg_unit(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load8_segment2_stride6_m1(fixture):
     await vector_load_store(
         fixture=fixture,
@@ -2497,7 +2498,7 @@ async def load8_segment2_stride6_m1(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def load16_segment2_stride6_m1(fixture):
     await vector_load_store(
         fixture=fixture,
@@ -2509,7 +2510,7 @@ async def load16_segment2_stride6_m1(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def store8_index8(fixture):
     """Test vs*xei8_v_u8 usage accessible from intrinsics."""
 
@@ -2557,7 +2558,7 @@ async def store8_index8(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def store8_index8_seg(fixture):
     """Test vs*xseg*ei8_v_u8 usage accessible from intrinsics."""
 
@@ -2693,7 +2694,7 @@ async def store8_index8_seg(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def store8_index16(fixture):
     """Test vs*xei16_v_u8 usage accessible from intrinsics."""
 
@@ -2737,7 +2738,7 @@ async def store8_index16(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def store8_index32(fixture):
     """Test vs*xei32_v_u8 usage accessible from intrinsics."""
 
@@ -2777,7 +2778,7 @@ async def store8_index32(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def store16_index8(fixture):
     """Test vs*xei8_v_u16 usage accessible from intrinsics."""
 
@@ -2821,7 +2822,7 @@ async def store16_index8(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def store16_index16(fixture):
     """Test vs*xei16_v_u16 usage accessible from intrinsics."""
 
@@ -2865,7 +2866,7 @@ async def store16_index16(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def store16_index32(fixture):
     """Test vs*xei32_v_u16 usage accessible from intrinsics."""
 
@@ -2905,7 +2906,7 @@ async def store16_index32(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def store32_index8(fixture):
     """Test vs*xei8_v_u32 usage accessible from intrinsics."""
 
@@ -2945,7 +2946,7 @@ async def store32_index8(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def store32_index16(fixture):
     """Test vs*xei16_v_u32 usage accessible from intrinsics."""
 
@@ -2985,7 +2986,7 @@ async def store32_index16(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def store32_index32(fixture):
     """Test vs*xei32_v_u32 usage accessible from intrinsics."""
 
@@ -3025,7 +3026,7 @@ async def store32_index32(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def store8_seg_unit(fixture):
     """Test vsseg*e8 usage accessible from intrinsics."""
 
@@ -3134,7 +3135,7 @@ async def store8_seg_unit(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def store16_seg_unit(fixture):
     """Test vsseg*e16 usage accessible from intrinsics."""
 
@@ -3222,7 +3223,7 @@ async def store16_seg_unit(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def store32_seg_unit(fixture):
     """Test vsseg*e32 usage accessible from intrinsics."""
 
@@ -3293,7 +3294,7 @@ async def _setup_lsu_fault_fixture(fixture):
     r = runfiles.Create()
     await fixture.load_elf_and_lookup_symbols(
         r.Rlocation(
-            'coralnpu_hw/tests/cocotb/rvv/load_store/lsu_fault_cases.elf'
+            'coreintnpu_hw/tests/cocotb/rvv/load_store/lsu_fault_cases.elf'
         ),
         [
             '__data_start__',
@@ -3391,7 +3392,7 @@ async def _run_and_verify_lsu_fault(
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def lsu_fault_scalar_preserves_vstart(fixture):
     """Testbench to verify scalar memory fault preserves non-zero vstart."""
     await _setup_lsu_fault_fixture(fixture)
@@ -3405,7 +3406,7 @@ async def lsu_fault_scalar_preserves_vstart(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def lsu_fault_unit_stride_rs_flush(fixture):
     """Testbench to verify unit-stride vector store fault purges subsequent stores in RS (Vector -> Vector)."""
     await _setup_lsu_fault_fixture(fixture)
@@ -3419,7 +3420,7 @@ async def lsu_fault_unit_stride_rs_flush(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def lsu_fault_negative_stride_mid_vstart(fixture):
     """Testbench to verify negative-stride vector store crossing boundary calculates mid-vector vstart."""
     await _setup_lsu_fault_fixture(fixture)
@@ -3434,7 +3435,7 @@ async def lsu_fault_negative_stride_mid_vstart(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def lsu_fault_indexed_mid_vstart(fixture):
     """Testbench to verify indexed vector store calculates mid-vector vstart."""
     await _setup_lsu_fault_fixture(fixture)
@@ -3450,7 +3451,7 @@ async def lsu_fault_indexed_mid_vstart(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def lsu_fault_seg3_negative_stride_mid_vstart(fixture):
     """Testbench to verify segment store with NF=3 calculates mid-vector vstart via NF=3 division."""
     await _setup_lsu_fault_fixture(fixture)
@@ -3465,7 +3466,7 @@ async def lsu_fault_seg3_negative_stride_mid_vstart(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def lsu_fault_seg5_negative_stride_mid_vstart(fixture):
     """Testbench to verify segment store with NF=5 calculates mid-vector vstart via NF=5 division."""
     await _setup_lsu_fault_fixture(fixture)
@@ -3480,7 +3481,7 @@ async def lsu_fault_seg5_negative_stride_mid_vstart(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def lsu_fault_vector_load_rs_flush(fixture):
     """Testbench to verify vector load fault purges follow-on scalar store in RS (Vector -> Scalar)."""
     await _setup_lsu_fault_fixture(fixture)
@@ -3494,7 +3495,7 @@ async def lsu_fault_vector_load_rs_flush(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def lsu_fault_vleff_rs_flush(fixture):
     """Testbench to verify fault-only-first load fault on element 0 purges follow-on scalar store and raises exception."""
     await _setup_lsu_fault_fixture(fixture)
@@ -3509,7 +3510,7 @@ async def lsu_fault_vleff_rs_flush(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def lsu_fault_scalar_mixed_rs_flush(fixture):
     """Testbench to verify scalar store fault purges follow-on vector store in RS (Scalar -> Vector)."""
     await _setup_lsu_fault_fixture(fixture)
@@ -3523,7 +3524,7 @@ async def lsu_fault_scalar_mixed_rs_flush(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def lsu_fault_scalar_to_scalar_rs_flush(fixture):
     """Testbench to verify scalar store fault purges follow-on scalar stores in RS (Scalar -> Scalar)."""
     await _setup_lsu_fault_fixture(fixture)
@@ -3537,7 +3538,7 @@ async def lsu_fault_scalar_to_scalar_rs_flush(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def lsu_decode_test(fixture):
     """Testbench to verify illegal RVV load/store encodings and vtype configurations raise mcause=2."""
     subtests = [
@@ -3580,7 +3581,7 @@ async def lsu_decode_test(fixture):
     r = runfiles.Create()
     await fixture.load_elf_and_lookup_symbols(
         r.Rlocation(
-            'coralnpu_hw/tests/cocotb/rvv/load_store/lsu_decode_test.elf'
+            'coreintnpu_hw/tests/cocotb/rvv/load_store/lsu_decode_test.elf'
         ),
         ['test_fn', 'fault_count', 'fault_mcause'] + subtests,
     )
@@ -3601,13 +3602,13 @@ async def lsu_decode_test(fixture):
         )
 
 
-@coralflow_test
+@coreintflow_test
 async def load_store8_test(fixture):
     """Testbench to test RVV load."""
     r = runfiles.Create()
     await fixture.load_elf_and_lookup_symbols(
         r.Rlocation(
-            'coralnpu_hw/tests/cocotb/rvv/load_store/load_store8_test.elf'
+            'coreintnpu_hw/tests/cocotb/rvv/load_store/load_store8_test.elf'
         ),
         ['buffer', 'in_ptr', 'out_ptr', 'vl'],
     )
@@ -3630,7 +3631,7 @@ async def load_store8_test(fixture):
     assert (input_data == routputs).all()
 
 
-@coralflow_test
+@coreintflow_test
 async def load_unit_all_vtypes_test(fixture):
     """Testbench to test RVV Unit/segmented loads, with all vtypes."""
     r = runfiles.Create()
@@ -3663,7 +3664,7 @@ async def load_unit_all_vtypes_test(fixture):
 
     await fixture.load_elf_and_lookup_symbols(
         r.Rlocation(
-            'coralnpu_hw/tests/cocotb/rvv/load_store/load_unit_vtype.elf'
+            'coreintnpu_hw/tests/cocotb/rvv/load_store/load_unit_vtype.elf'
         ),
         ['vl', 'vtype', 'load_data', 'store_data', 'impl'] +
         list(f[0] for f in functions),
@@ -3715,7 +3716,7 @@ async def load_unit_all_vtypes_test(fixture):
                         assert (store_result == expected_result).all()
 
 
-@coralflow_test
+@coreintflow_test
 async def store_unit_all_vtypes_test(fixture):
     """Testbench to test RVV Unit/segmented stores, with all vtypes."""
     r = runfiles.Create()
@@ -3748,7 +3749,7 @@ async def store_unit_all_vtypes_test(fixture):
 
     await fixture.load_elf_and_lookup_symbols(
         r.Rlocation(
-            'coralnpu_hw/tests/cocotb/rvv/load_store/store_unit_vtype.elf'
+            'coreintnpu_hw/tests/cocotb/rvv/load_store/store_unit_vtype.elf'
         ),
         ['vl', 'vtype', 'load_data', 'store_data', 'impl'] +
         list(f[0] for f in functions),
@@ -3807,7 +3808,7 @@ async def store_unit_all_vtypes_test(fixture):
                     assert (expected_result == store_data).all()
 
 
-@coralflow_test
+@coreintflow_test
 async def load_strided_all_vtypes_test(fixture):
     """Testbench to test RVV strided/segmented loads, with all vtypes."""
     r = runfiles.Create()
@@ -3840,7 +3841,7 @@ async def load_strided_all_vtypes_test(fixture):
 
     await fixture.load_elf_and_lookup_symbols(
         r.Rlocation(
-            'coralnpu_hw/tests/cocotb/rvv/load_store/load_stride_vtype.elf'
+            'coreintnpu_hw/tests/cocotb/rvv/load_store/load_stride_vtype.elf'
         ),
         ['vl', 'vtype', 'stride', 'load_data', 'store_data', 'impl'] +
         list(f[0] for f in functions),
@@ -3901,7 +3902,7 @@ async def load_strided_all_vtypes_test(fixture):
                         assert (store_result == expected_result).all()
 
 
-@coralflow_test
+@coreintflow_test
 async def store_strided_all_vtypes_test(fixture):
     """Testbench to test RVV strided/segmented store, with all vtypes."""
     r = runfiles.Create()
@@ -3934,7 +3935,7 @@ async def store_strided_all_vtypes_test(fixture):
 
     await fixture.load_elf_and_lookup_symbols(
         r.Rlocation(
-            'coralnpu_hw/tests/cocotb/rvv/load_store/store_strided_vtype.elf'
+            'coreintnpu_hw/tests/cocotb/rvv/load_store/store_strided_vtype.elf'
         ),
         ['vl', 'vtype', 'stride', 'load_data', 'store_data', 'impl'] +
         list(f[0] for f in functions),
@@ -3991,7 +3992,7 @@ async def store_strided_all_vtypes_test(fixture):
                     assert (expected_store_data == store_data).all()
 
 
-@coralflow_test
+@coreintflow_test
 async def load_store_whole_register_test(fixture):
     """Testbench to test RVV strided/segmented store, with all vtypes."""
     r = runfiles.Create()
@@ -4009,7 +4010,7 @@ async def load_store_whole_register_test(fixture):
 
     await fixture.load_elf_and_lookup_symbols(
         r.Rlocation(
-            'coralnpu_hw/tests/cocotb/rvv/load_store/load_store_whole_register.elf'
+            'coreintnpu_hw/tests/cocotb/rvv/load_store/load_store_whole_register.elf'
         ),
         ['vl', 'vtype', 'load_data', 'store_data', 'impl'] +
         list(f[0] for f in functions),
@@ -4051,13 +4052,13 @@ async def load_store_whole_register_test(fixture):
                         assert (store_data[data_written:] == 0x00).all()
 
 
-@coralflow_test
+@coreintflow_test
 async def whole_reg_repro(fixture):
     """Testbench to run whole_reg_repro."""
     r = runfiles.Create()
     await fixture.load_elf_and_lookup_symbols(
         r.Rlocation(
-            'coralnpu_hw/tests/cocotb/rvv/load_store/whole_reg_repro.elf'
+            'coreintnpu_hw/tests/cocotb/rvv/load_store/whole_reg_repro.elf'
         ),
         [],
     )
@@ -4069,7 +4070,7 @@ async def load_store_stride_masked_param(fixture, cases):
     r = runfiles.Create()
     await fixture.load_elf_and_lookup_symbols(
         r.Rlocation(
-            'coralnpu_hw/tests/cocotb/rvv/load_store/load_store_stride_masked_param.elf'
+            'coreintnpu_hw/tests/cocotb/rvv/load_store/load_store_stride_masked_param.elf'
         ),
         [
             'rvv_stride_mask',
@@ -4158,7 +4159,7 @@ async def load_store_stride_masked_param(fixture, cases):
         assert (stride_output == expected_stride_output).all(), debug_msg
 
 
-@coralflow_test
+@coreintflow_test
 async def load_store_stride_masked_param_test(fixture):
     """Testbench cases for parameterized load store stride mask."""
     cases = [{
@@ -4256,13 +4257,13 @@ async def load_store_stride_masked_param_test(fixture):
     await load_store_stride_masked_param(fixture, cases)
 
 
-@coralflow_test
+@coreintflow_test
 async def load_store_stride_masked_test(fixture):
     """Testbench for constant load store stride mask usage accessible from intrinsics."""
     r = runfiles.Create()
     await fixture.load_elf_and_lookup_symbols(
         r.Rlocation(
-            'coralnpu_hw/tests/cocotb/rvv/load_store/load_store_stride_masked.elf'
+            'coreintnpu_hw/tests/cocotb/rvv/load_store/load_store_stride_masked.elf'
         ), [
             'input_data',
             'output_data',
@@ -4319,13 +4320,13 @@ async def load_store_stride_masked_test(fixture):
     assert (stride_output == expected_stride_output).all(), debug_msg
 
 
-@coralflow_test
+@coreintflow_test
 async def load_unit_ff_fault(fixture):
     """Verify RVV §7.7 & §7.8 fault-only-first load behavior."""
     r = runfiles.Create()
     await fixture.load_elf_and_lookup_symbols(
         r.Rlocation(
-            'coralnpu_hw/tests/cocotb/rvv/load_store/load_unit_ff_fault.elf'
+            'coreintnpu_hw/tests/cocotb/rvv/load_store/load_unit_ff_fault.elf'
         ),
         [
             'impl',
@@ -4560,4 +4561,4 @@ async def load_unit_ff_fault(fixture):
 
 
 if __name__ == "__main__":
-    coralflow_main()
+    coreintflow_main()

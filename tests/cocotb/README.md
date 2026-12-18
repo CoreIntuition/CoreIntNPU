@@ -1,6 +1,6 @@
-# CoralNPU Cocotb Verification Environment
+# CoreIntNPU Cocotb Verification Environment
 
-This directory contains the Cocotb verification environment and tests for the CoralNPU processor subsystems.
+This directory contains the Cocotb verification environment and tests for the CoreIntNPU processor subsystems.
 
 ## Running Tests
 

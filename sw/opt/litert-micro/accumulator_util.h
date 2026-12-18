@@ -1,4 +1,5 @@
 // Copyright 2025 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -27,7 +28,7 @@
 #error "TFLITE_SINGLE_ROUNDING is not supported"
 #endif  // TFLITE_SINGLE_ROUNDING
 
-namespace coralnpu_v2::opt::litert_micro {
+namespace coreintnpu_v2::opt::litert_micro {
 inline void PrepareShiftParams(uint8_t *left, uint8_t *right, const int32_t *shift_in, int out_d) {
   int out_ch        = 0;
   size_t out_ch_rem = out_d;
@@ -111,6 +112,6 @@ inline void PostprocessAcc16(const int32_t *accs, const int32_t *bias_data, cons
     }
   }
 }
-}  // namespace coralnpu_v2::opt::litert_micro
+}  // namespace coreintnpu_v2::opt::litert_micro
 
 #endif  // SW_OPT_LITERT_MICRO_ACCUMULATOR_UTIL_H_

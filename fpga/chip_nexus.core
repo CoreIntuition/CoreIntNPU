@@ -1,5 +1,6 @@
 CAPI=2:
 # Copyright 2025 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -12,15 +13,15 @@ CAPI=2:
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-name: "com.google.coralnpu:fpga:chip_nexus:0.1"
-description: "Nexus-specific top-level for CoralNPU."
+name: "com.coreintuition.coreintnpu:fpga:chip_nexus:0.1"
+description: "Nexus-specific top-level for CoreIntNPU."
 
 filesets:
   files_rtl:
     depend:
-      - com.google.coralnpu:fpga:coralnpu_soc
+      - com.coreintuition.coreintnpu:fpga:coreintnpu_soc
       - pulp-platform:riscv-dbg:0.1
-      - com.google.coralnpu:fpga:vivado_build_config:0.1
+      - com.coreintuition.coreintnpu:fpga:vivado_build_config:0.1
     files:
       - rtl/chip_nexus.sv
       - rtl/clkgen_wrapper.sv
@@ -38,8 +39,8 @@ filesets:
 
   files_tcl:
     depend:
-      - com.google.coralnpu:fpga:vivado_build_config:0.1
-      - com.google.coralnpu:fpga:vivado_ooc_modules:0.1
+      - com.coreintuition.coreintnpu:fpga:vivado_build_config:0.1
+      - com.coreintuition.coreintnpu:fpga:vivado_ooc_modules:0.1
     files:
       - vivado_setup_hooks.tcl: { file_type: tclSource }
       - vivado_hook_write_bitstream_post.tcl: { file_type: user, copyto: vivado_hook_write_bitstream_post.tcl }

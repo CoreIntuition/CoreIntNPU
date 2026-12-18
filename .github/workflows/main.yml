@@ -1,4 +1,4 @@
-name: CoralNPU RTL Build
+name: CoreIntNPU RTL Build
 on:
   workflow_dispatch:
   pull_request:
@@ -28,16 +28,16 @@ jobs:
           # Share repository cache between workflows.
           repository-cache: true
       - name: build
-        run: bazel build //hdl/chisel/src/coralnpu:rvv_core_mini_axi_cc_library_emit_verilog
+        run: bazel build //hdl/chisel/src/coreintnpu:rvv_core_mini_axi_cc_library_emit_verilog
       - uses: actions/upload-artifact@v4
         with:
           name: RvvCoreMiniAxi
           path: |
-            ${{ github.workspace }}/bazel-bin/hdl/chisel/src/coralnpu/RvvCoreMiniAxi.sv
-            ${{ github.workspace }}/bazel-bin/hdl/chisel/src/coralnpu/RvvCoreMiniAxi.zip
+            ${{ github.workspace }}/bazel-bin/hdl/chisel/src/coreintnpu/RvvCoreMiniAxi.sv
+            ${{ github.workspace }}/bazel-bin/hdl/chisel/src/coreintnpu/RvvCoreMiniAxi.zip
       - uses: softprops/action-gh-release@v2
         if: github.ref_type == 'tag'
         with:
           files: |
-            ${{ github.workspace }}/bazel-bin/hdl/chisel/src/coralnpu/RvvCoreMiniAxi.sv
-            ${{ github.workspace }}/bazel-bin/hdl/chisel/src/coralnpu/RvvCoreMiniAxi.zip
+            ${{ github.workspace }}/bazel-bin/hdl/chisel/src/coreintnpu/RvvCoreMiniAxi.sv
+            ${{ github.workspace }}/bazel-bin/hdl/chisel/src/coreintnpu/RvvCoreMiniAxi.zip

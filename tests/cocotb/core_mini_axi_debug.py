@@ -1,4 +1,5 @@
 # Copyright 2025 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -12,16 +13,16 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from coralnpu_test_utils.coralflow.runner import coralflow_main, coralflow_test
+from coreintnpu_test_utils.coreintflow.runner import coreintflow_main, coreintflow_test
 import random
 
 from cocotb.triggers import ClockCycles
-from coralnpu_test_utils.core_mini_axi_interface import CoreMiniAxiInterface, DmCmdType, DmRspOp
-from coralnpu_test_utils.core_mini_axi_pyocd_gdbserver import CoreMiniAxiGDBServer
+from coreintnpu_test_utils.core_mini_axi_interface import CoreMiniAxiInterface, DmCmdType, DmRspOp
+from coreintnpu_test_utils.core_mini_axi_pyocd_gdbserver import CoreMiniAxiGDBServer
 from bazel_tools.tools.python.runfiles import runfiles
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_debug_gdbserver(fixture):
     core_mini_axi = fixture.core_mini_axi
 
@@ -29,7 +30,7 @@ async def core_mini_axi_debug_gdbserver(fixture):
     r = runfiles.Create()
 
     # Just poke some FPU register.
-    with open(r.Rlocation("coralnpu_hw/tests/cocotb/registers.elf"),
+    with open(r.Rlocation("coreintnpu_hw/tests/cocotb/registers.elf"),
               "rb") as f:
         cmds = [
             "info reg f0",
@@ -38,7 +39,7 @@ async def core_mini_axi_debug_gdbserver(fixture):
 
     # Test which calls memcpy through a function pointer.
     # Ensure we correctly break in memcpy.
-    with open(r.Rlocation("coralnpu_hw/tests/cocotb/fptr.elf"), "rb") as f:
+    with open(r.Rlocation("coreintnpu_hw/tests/cocotb/fptr.elf"), "rb") as f:
         memcpy = core_mini_axi.lookup_symbol(f, "memcpy")
         cmds = [
             f"break *{hex(memcpy)}",
@@ -51,7 +52,7 @@ async def core_mini_axi_debug_gdbserver(fixture):
 
     # Test which calls a computation function repeatedly.
     # Check the result of the second iteration, which should be 5.
-    with open(r.Rlocation("coralnpu_hw/tests/cocotb/math.elf"), "rb") as f:
+    with open(r.Rlocation("coreintnpu_hw/tests/cocotb/math.elf"), "rb") as f:
         cmds = [
             f"break math",
             "continue",
@@ -66,7 +67,7 @@ async def core_mini_axi_debug_gdbserver(fixture):
 
     # Set and continue to a breakpoint, and then single step.
     # This step should cause the PC to change.
-    with open(r.Rlocation("coralnpu_hw/tests/cocotb/math.elf"), "rb") as f:
+    with open(r.Rlocation("coreintnpu_hw/tests/cocotb/math.elf"), "rb") as f:
         cmds = [
             f"break math",
             "continue",
@@ -80,7 +81,7 @@ async def core_mini_axi_debug_gdbserver(fixture):
 
     # Set and continue to a breakpoint, and single step.
     # The breakpointed function is an infinite loop, so PC should not change.
-    with open(r.Rlocation("coralnpu_hw/tests/cocotb/loop.elf"), "rb") as f:
+    with open(r.Rlocation("coreintnpu_hw/tests/cocotb/loop.elf"), "rb") as f:
         cmds = [
             f"break loop",
             "continue",
@@ -95,7 +96,7 @@ async def core_mini_axi_debug_gdbserver(fixture):
     # Test memory writes/reads at different sizes via GDB.
     # Target DTCM at address 0x10000.
     dtcm_addr = 0x10000
-    with open(r.Rlocation("coralnpu_hw/tests/cocotb/noop.elf"), "rb") as f:
+    with open(r.Rlocation("coreintnpu_hw/tests/cocotb/noop.elf"), "rb") as f:
         # Test byte write/read
         cmds = [
             f"set {{unsigned char}}{hex(dtcm_addr)} = 0xAA",
@@ -171,7 +172,7 @@ async def core_mini_axi_debug_gdbserver(fixture):
         assert await gdbserver.run(f, cmds)
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_debug_dmactive(fixture):
     core_mini_axi = fixture.core_mini_axi
 
@@ -223,7 +224,7 @@ async def core_mini_axi_debug_dmactive(fixture):
     assert (data0_reg == 0)
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_debug_probe_impl(fixture):
     # See Debug Spec 3.13 Version Detection
     core_mini_axi = fixture.core_mini_axi
@@ -261,7 +262,7 @@ async def core_mini_axi_debug_probe_impl(fixture):
     assert (dataaddr == 0x7B4)
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_debug_ndmreset(fixture):
     core_mini_axi = fixture.core_mini_axi
 
@@ -271,7 +272,7 @@ async def core_mini_axi_debug_ndmreset(fixture):
     assert rsp["op"] == DmRspOp.SUCCESS
 
     r = runfiles.Create()
-    with open(r.Rlocation("coralnpu_hw/tests/cocotb/noop.elf"), "rb") as f:
+    with open(r.Rlocation("coreintnpu_hw/tests/cocotb/noop.elf"), "rb") as f:
         entry_point = await core_mini_axi.load_elf(f)
         await core_mini_axi.execute_from(entry_point)
         wait_for_halted_asserted = False
@@ -286,12 +287,12 @@ async def core_mini_axi_debug_ndmreset(fixture):
         await core_mini_axi.wait_for_halted()
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_debug_halt_resume(fixture):
     core_mini_axi = fixture.core_mini_axi
 
     r = runfiles.Create()
-    with open(r.Rlocation("coralnpu_hw/tests/cocotb/noop.elf"), "rb") as f:
+    with open(r.Rlocation("coreintnpu_hw/tests/cocotb/noop.elf"), "rb") as f:
         entry_point = await core_mini_axi.load_elf(f)
 
         await core_mini_axi.dm_request_halt()
@@ -316,7 +317,7 @@ async def core_mini_axi_debug_halt_resume(fixture):
         await core_mini_axi.wait_for_halted()
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_debug_hartsel(fixture):
     # This should be 1
     core_mini_axi = fixture.core_mini_axi
@@ -331,12 +332,12 @@ async def core_mini_axi_debug_hartsel(fixture):
     assert (hartsel == 1)
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_debug_abstract_access_registers(fixture):
     core_mini_axi = fixture.core_mini_axi
 
     r = runfiles.Create()
-    with open(r.Rlocation("coralnpu_hw/tests/cocotb/noop.elf"), "rb") as f:
+    with open(r.Rlocation("coreintnpu_hw/tests/cocotb/noop.elf"), "rb") as f:
         entry_point = await core_mini_axi.load_elf(f)
         await core_mini_axi.dm_request_halt()
 
@@ -373,12 +374,12 @@ async def core_mini_axi_debug_abstract_access_registers(fixture):
             assert (readback == new_val)
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_debug_abstract_access_nonexistent_register(fixture):
     core_mini_axi = fixture.core_mini_axi
 
     r = runfiles.Create()
-    with open(r.Rlocation("coralnpu_hw/tests/cocotb/noop.elf"), "rb") as f:
+    with open(r.Rlocation("coreintnpu_hw/tests/cocotb/noop.elf"), "rb") as f:
         entry_point = await core_mini_axi.load_elf(f)
         await core_mini_axi.dm_request_halt()
         await core_mini_axi.execute_from(entry_point)
@@ -388,12 +389,12 @@ async def core_mini_axi_debug_abstract_access_nonexistent_register(fixture):
         await core_mini_axi.dm_read_reg(0xDEAD, DmRspOp.FAILED)
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_debug_single_step(fixture):
     core_mini_axi = fixture.core_mini_axi
 
     r = runfiles.Create()
-    with open(r.Rlocation("coralnpu_hw/tests/cocotb/noop.elf"), "rb") as f:
+    with open(r.Rlocation("coreintnpu_hw/tests/cocotb/noop.elf"), "rb") as f:
         entry_point = await core_mini_axi.load_elf(f)
         await core_mini_axi.dm_request_halt()
 
@@ -438,12 +439,12 @@ async def core_mini_axi_debug_single_step(fixture):
         await core_mini_axi.wait_for_halted()
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_debug_breakpoint(fixture):
     core_mini_axi = fixture.core_mini_axi
 
     r = runfiles.Create()
-    with open(r.Rlocation("coralnpu_hw/tests/cocotb/noop.elf"), "rb") as f:
+    with open(r.Rlocation("coreintnpu_hw/tests/cocotb/noop.elf"), "rb") as f:
         entry_point = await core_mini_axi.load_elf(f)
         await core_mini_axi.dm_request_halt()
 
@@ -511,11 +512,11 @@ async def core_mini_axi_debug_breakpoint(fixture):
         await core_mini_axi.wait_for_halted()
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_debug_scalar_registers(fixture):
     core_mini_axi = fixture.core_mini_axi
     r = runfiles.Create()
-    with open(r.Rlocation("coralnpu_hw/tests/cocotb/registers.elf"),
+    with open(r.Rlocation("coreintnpu_hw/tests/cocotb/registers.elf"),
               "rb") as f:
         entry_point = await core_mini_axi.load_elf(f)
         await core_mini_axi.execute_from(entry_point)
@@ -548,12 +549,12 @@ async def core_mini_axi_debug_scalar_registers(fixture):
         assert core_mini_axi.dut.io_fault.value == 0
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_debug_wfi_halt_with_mie(fixture):
     """Verifies DM haltreq during WFI with MIE=1 does not trigger an IRQ trap."""
     core_mini_axi = fixture.core_mini_axi
     r = runfiles.Create()
-    with open(r.Rlocation("coralnpu_hw/tests/cocotb/wfi_irq_test.elf"),
+    with open(r.Rlocation("coreintnpu_hw/tests/cocotb/wfi_irq_test.elf"),
               "rb") as f:
         entry_point = await core_mini_axi.load_elf(f)
         after_wfi = core_mini_axi.lookup_symbol(f, "after_wfi")
@@ -592,12 +593,12 @@ async def core_mini_axi_debug_wfi_halt_with_mie(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_debug_trigger_match(fixture):
     core_mini_axi = fixture.core_mini_axi
 
     r = runfiles.Create()
-    with open(r.Rlocation("coralnpu_hw/tests/cocotb/debug_trigger_test.elf"),
+    with open(r.Rlocation("coreintnpu_hw/tests/cocotb/debug_trigger_test.elf"),
               "rb") as f:
         entry_point = await core_mini_axi.load_elf(f)
 
@@ -661,12 +662,12 @@ async def core_mini_axi_debug_trigger_match(fixture):
         assert x1_val_final == 3, f"Expected final x1 to be 3, got {x1_val_final} (Duplicate execution detected!)"
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_debug_abstract_access_memory(fixture):
     core_mini_axi = fixture.core_mini_axi
 
     r = runfiles.Create()
-    with open(r.Rlocation("coralnpu_hw/tests/cocotb/noop.elf"), "rb") as f:
+    with open(r.Rlocation("coreintnpu_hw/tests/cocotb/noop.elf"), "rb") as f:
         entry_point = await core_mini_axi.load_elf(f)
         await core_mini_axi.dm_request_halt()
         await core_mini_axi.execute_from(entry_point)
@@ -724,12 +725,12 @@ async def core_mini_axi_debug_abstract_access_memory(fixture):
         assert new_pc_csr == orig_pc_csr
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_debug_stopcount(fixture):
     core_mini_axi = fixture.core_mini_axi
 
     r = runfiles.Create()
-    with open(r.Rlocation("coralnpu_hw/tests/cocotb/noop.elf"), "rb") as f:
+    with open(r.Rlocation("coreintnpu_hw/tests/cocotb/noop.elf"), "rb") as f:
         entry_point = await core_mini_axi.load_elf(f)
         await core_mini_axi.dm_request_halt()
         await core_mini_axi.execute_from(entry_point)
@@ -791,4 +792,4 @@ async def core_mini_axi_debug_stopcount(fixture):
 
 
 if __name__ == "__main__":
-    coralflow_main()
+    coreintflow_main()

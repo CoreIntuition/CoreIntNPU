@@ -268,7 +268,7 @@ module rvv_backend_pmtrdt_unit_permutation
 
     //gen_compress_info_t0
     assign compress_vs1 = pmt_uop.first_uop_valid&(compress_cnt_q=='0) ? pmt_uop.vs1_data : compress_vs1_q;
-`ifdef CORALNPU_STRUCTURAL_DATAPATH
+`ifdef COREINTNPU_STRUCTURAL_DATAPATH
     // Structural 7-level Binary Tree Priority Encoder & Isolate-LSB
     // Replaces 128-bit ripple subtractor and 128-iteration linear loop.
     // Combinational depth <= 8 gates (vs 102 gates originally).

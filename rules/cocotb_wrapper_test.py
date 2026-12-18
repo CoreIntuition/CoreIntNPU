@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -53,12 +54,12 @@ class CocotbWrapperTest(unittest.TestCase):
 
             # Simulate a ManifestBased runfiles file from an external
             # local_repository where directories are absent from MANIFEST and
-            # _repo_mapping has no root-module entry for coralnpu_pip_deps_cocotb.
+            # _repo_mapping has no root-module entry for coreintnpu_pip_deps_cocotb.
             manifest = root / "MANIFEST"
             manifest.write_text(
                 "\n".join([
                     (
-                        "+coralnpu_deps_ext+coralnpu_pip_deps_cocotb/"
+                        "+coreintnpu_deps_ext+coreintnpu_pip_deps_cocotb/"
                         f"cocotb/libs/libcocotbvpi_vcs.so {vcs_so}"
                     ),
                     (
@@ -98,7 +99,7 @@ class CocotbWrapperTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             rf_root = Path(tmp) / "test.runfiles"
             libs_dir = (
-                rf_root / "+coralnpu_deps_ext+coralnpu_pip_deps_cocotb" /
+                rf_root / "+coreintnpu_deps_ext+coreintnpu_pip_deps_cocotb" /
                 "cocotb" / "libs"
             )
             libs_dir.mkdir(parents=True)
@@ -148,7 +149,7 @@ class CocotbWrapperTest(unittest.TestCase):
 
             cases = [
                 (
-                    "coralnpu_hw",
+                    "coreintnpu_hw",
                     "bazel-out/k8-fastbuild/bin/tests/cocotb/vme_test/"
                     "model_vcs_build/simv",
                 ),
@@ -219,7 +220,7 @@ class CocotbWrapperTest(unittest.TestCase):
                 with (
                         mock.patch.dict(
                             os.environ,
-                            {"CORALFLOW_RTL_COVERAGE": "off"},
+                            {"COREINTFLOW_RTL_COVERAGE": "off"},
                             clear=False,
                         ),
                         mock.patch.object(sys, "argv", argv),
@@ -251,7 +252,7 @@ class CocotbWrapperTest(unittest.TestCase):
         tpl_path = None
         for cand in (
                 "_main/rules/vcs_model_wrapper.sh.template",
-                "coralnpu_hw/rules/vcs_model_wrapper.sh.template",
+                "coreintnpu_hw/rules/vcs_model_wrapper.sh.template",
                 "rules/vcs_model_wrapper.sh.template",
         ):
             resolved = r.Rlocation(cand, source_repo="") if r else None
@@ -369,7 +370,7 @@ class CocotbWrapperTest(unittest.TestCase):
                 work_cwd.mkdir()
 
                 env_updates = {
-                    "CORALFLOW_RTL_COVERAGE": "off",
+                    "COREINTFLOW_RTL_COVERAGE": "off",
                     "TEST_UNDECLARED_OUTPUTS_DIR": str(out_dir),
                 }
                 argv = [
@@ -498,7 +499,7 @@ class CocotbWrapperTest(unittest.TestCase):
                         mock.patch.dict(
                             os.environ,
                             {
-                                "CORALFLOW_RTL_COVERAGE": "line",
+                                "COREINTFLOW_RTL_COVERAGE": "line",
                                 "TEST_UNDECLARED_OUTPUTS_DIR":
                                 str(out_missing),
                             },
@@ -550,7 +551,7 @@ class CocotbWrapperTest(unittest.TestCase):
                         mock.patch.dict(
                             os.environ,
                             {
-                                "CORALFLOW_RTL_COVERAGE": "line",
+                                "COREINTFLOW_RTL_COVERAGE": "line",
                                 "TEST_UNDECLARED_OUTPUTS_DIR": str(out_ok),
                             },
                             clear=False,

@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -25,7 +26,7 @@
 
 namespace {
 using MobilenetOpResolver = tflite::MicroMutableOpResolver<2>;
-using coralnpu_v2::opt::litert_micro::Register_DEPTHWISE_CONV_2D;
+using coreintnpu_v2::opt::litert_micro::Register_DEPTHWISE_CONV_2D;
 TfLiteStatus RegisterOps(MobilenetOpResolver &op_resolver) {
   TF_LITE_ENSURE_STATUS(op_resolver.AddConv2D());
   TF_LITE_ENSURE_STATUS(op_resolver.AddDepthwiseConv2D(Register_DEPTHWISE_CONV_2D()));

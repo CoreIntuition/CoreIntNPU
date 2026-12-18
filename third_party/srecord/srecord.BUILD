@@ -1,6 +1,7 @@
 # Copyright 2025 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 
-load("@coralnpu_host_cpus//:defs.bzl", "ACTION_JOBS")
+load("@coreintnpu_host_cpus//:defs.bzl", "ACTION_JOBS")
 load("@rules_foreign_cc//foreign_cc:defs.bzl", "cmake")
 
 filegroup(

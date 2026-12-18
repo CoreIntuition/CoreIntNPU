@@ -1,10 +1,10 @@
-# Constrained-Random Instruction Stream Generation for CoralNPU
+# Constrained-Random Instruction Stream Generation for CoreIntNPU
 
 ## Overview & Motivation
 
-Verification of the CoralNPU core presents challenges that differ from standard in-order or out-of-order processors:
+Verification of the CoreIntNPU core presents challenges that differ from standard in-order or out-of-order processors:
 
-* **Microarchitecture:** CoralNPU uses an in-order, 4-wide dispatch front end. It connects to asymmetric back-end execution units and retires out of order into a retirement buffer (`RetirementBuffer.scala`).
+* **Microarchitecture:** CoreIntNPU uses an in-order, 4-wide dispatch front end. It connects to asymmetric back-end execution units and retires out of order into a retirement buffer (`RetirementBuffer.scala`).
 * **Hazard & Contention Hotspots:**
   * Scoreboard tracking for RAW and WAW dependencies across variable-latency units.
   * Structural contention on constrained execution units. Only one Multiply Unit (Mlu) operates per cycle. A non-pipelined Divide Unit (Dvu) applies backpressure. A single Load/Store Unit (Lsu) slot handles memory operations.
@@ -52,7 +52,7 @@ The **Constrained-Random Instruction Stream Generator (ISG)** resolves these gap
                         |
                         v
 +------------------------------------------------+
-| coralnpu_v2_binary -> ELF                      |
+| coreintnpu_v2_binary -> ELF                      |
 +------------------------------------------------+
            |                                  |
            v                                  v
@@ -73,10 +73,10 @@ To make sure that random instruction sequences execute deterministically without
 
 ### 1. Memory Architecture & Spatial Safety Sandboxing
 
-CoralNPU uses a Harvard-style memory subsystem that separates instruction and data spaces. The ISG does not use physical base addresses. It uses linker symbols instead of hardcoded memory offsets.
+CoreIntNPU uses a Harvard-style memory subsystem that separates instruction and data spaces. The ISG does not use physical base addresses. It uses linker symbols instead of hardcoded memory offsets.
 
-* **Memory Map & Interconnect Topology (`core_mini_axi` / `coralnpu_v2`):**
-  * *ITCM (`0x00000000` - `0x00002000`, 8 KB):* Read-only memory for the core. It contains `.text`. Instructions execute only from ITCM (or external SRAM at `0x20000000`). CoralNPU does not support instruction fetch from DTCM. Fetch from DTCM falls back to AXI EXTMEM. Store instructions that target ITCM cause bus or memory faults.
+* **Memory Map & Interconnect Topology (`core_mini_axi` / `coreintnpu_v2`):**
+  * *ITCM (`0x00000000` - `0x00002000`, 8 KB):* Read-only memory for the core. It contains `.text`. Instructions execute only from ITCM (or external SRAM at `0x20000000`). CoreIntNPU does not support instruction fetch from DTCM. Fetch from DTCM falls back to AXI EXTMEM. Store instructions that target ITCM cause bus or memory faults.
   * *DTCM (`0x00010000` - `0x00018000`, 32 KB):* Read/write data memory that contains `.data`, `.bss`, stack, and scratchpad structures.
   * *CSR / Peripheral Aperture (`0x00030000` - `0x00040000`):* MMIO registers.
 * **Relocatable ISG Design:**
@@ -88,13 +88,13 @@ CoralNPU uses a Harvard-style memory subsystem that separates instruction and da
     la  x2,  tohost             # HTIF termination mailbox (.htif section in DTCM)
     ```
 
-  * *Linker & Build Macro Parameterization:* Linker scripts (`coralnpu_tcm.ld.tpl`) template `ITCM_ORIGIN` and `DTCM_ORIGIN`. `tests/isg/isg_rules.bzl` provides a `binary_macro` parameter that defaults to `coralnpu_v2_binary`.
+  * *Linker & Build Macro Parameterization:* Linker scripts (`coreintnpu_tcm.ld.tpl`) template `ITCM_ORIGIN` and `DTCM_ORIGIN`. `tests/isg/isg_rules.bzl` provides a `binary_macro` parameter that defaults to `coreintnpu_v2_binary`.
 * **Base Pointer Selection:** Each program selects a random register $x_b \in \{x1 \dots x31\}$ (`base_reg`, default `x31`). All load and store instructions use $x_b$ as the base address register `rs1`.
 * **Scratchpad Allocation:** The prologue writes the 2048-byte `isg_scratch` address into $x_b$. It also exports the register index in the `isg_base_reg` ELF symbol.
 * **Destination Register Exclusion:** Payload instructions must not use $x_b$ as the destination register `rd`. All other registers $\{x1 \dots x31\} \setminus \{x_b\}$ remain available as payload operands and destinations. The post-link checker reads `isg_base_reg` from the ELF symbol table. It determines whether an instruction writes a GPR from its encoding (`tests/isg/isa/encoding.py`). It inspects the major opcode and specific subfields rather than a mnemonic list. This check supports new opcodes in known spaces (such as RVV) without code changes. Any instruction in an unclassified opcode space fails verification.
 * **Bounded Immediate Offsets:** For an access of size $S \in \{1, 2, 4\}$ bytes, the generator constrains the immediate offset. The entire operand stays within the buffer:
   $$\text{offset} \in [0, 2048 - S]$$
-* **Alignment Modes:** CoralNPU `LsuV3` queues commands in a circular reservation station and executes them in order through one super-slot. Generation supports four alignment policies:
+* **Alignment Modes:** CoreIntNPU `LsuV3` queues commands in a circular reservation station and executes them in order through one super-slot. Generation supports four alignment policies:
   1. *Natural Alignment (`natural`):* $\text{offset} = k \times S$, matching standard RISC-V conventions.
   2. *Unaligned Random (`unaligned`):* Uniform random valid offsets within $[0, 2048 - S]$.
   3. *Bus-Boundary Straddling (`straddle`):* Offsets cross a 16-byte boundary ($\lfloor \text{addr} / 16 \rfloor \neq \lfloor (\text{addr} + S - 1) / 16 \rfloor$). Hardware splits each access into two `dbus` beats (`tx1` and `tx2`).
@@ -127,7 +127,7 @@ Branches are necessary to test branch resolution, dispatch serialization, and pi
   * `0x001` (`fflags`), `0x002` (`frm`), `0x003` (`fcsr`), `0x009` (`vxsat`), and `0x00a` (`vxrm`).
   * `0x340` (`mscratch`), **only with traps disabled**. With traps enabled, `mscratch` holds the save-area pointer for the trap handler. The payload never writes to it.
 * **Read Access (`SAFE_READABLE_CSRS`):** Any instruction with `rd != x0` reads the previous CSR value. Therefore, the CSR must return identical values in RTL, MPACT, and Spike: `misa`, `mie`, `mtvec`, `mscratch`, `mepc`, `mcause`, `mip`, `frm`, `vstart`, `vxrm`, `vl`, `vtype`, `vlenb`, and `mtype`.
-  * `mip` shows pending interrupts. Interrupts can depend on cycle timing in RTL, but not in an ISS. `mip` is readable only because ISG programs run without active interrupt sources. CoralNPU operates as an accelerator rather than a microcontroller, and ISG does not target interrupts.
+  * `mip` shows pending interrupts. Interrupts can depend on cycle timing in RTL, but not in an ISS. `mip` is readable only because ISG programs run without active interrupt sources. CoreIntNPU operates as an accelerator rather than a microcontroller, and ISG does not target interrupts.
   * Programs can read `mepc` and `mcause` before the first trap, and `mscratch` with traps disabled. These reads return reset values. RTL, MPACT, and Spike must agree on these reset values.
   * `fflags`, `fcsr`, and `vxsat` are writable but not readable (see Anomaly 3). Writes to these registers must use `rd = x0`.
   * `fflags`, `fcsr`, and `vxsat` support only full overwrites (`csrrw` and `csrrwi`). Set or clear instructions (`csrrs`, `csrrc`, and immediate forms) fold diverging accrued flags into the written value, which triggers co-simulation mismatches during writeback.
@@ -137,7 +137,7 @@ Branches are necessary to test branch resolution, dispatch serialization, and pi
 
 ### 4. Controlled Trap Generation & `mscratch` Handling
 
-The CoralNPU ISG exercises the core trap handling pipeline and maintains deterministic execution.
+The CoreIntNPU ISG exercises the core trap handling pipeline and maintains deterministic execution.
 
 * **Trap Sources:** The generator injects undefined opcodes (from `undef` patterns in the Chisel decoder) and `ecall` instructions.
 * **Trap Vectoring:** The prologue sets `mtvec` to Direct mode pointing to the test trap handler `isg_trap_handler`.
@@ -193,11 +193,11 @@ To avoid false mismatches from uninitialized state during lock-step co-simulatio
 
 ## Architectural Coupling: Chisel Decoder as Source of Truth
 
-To prevent coverage drift as the processor changes, tooling extracts the instruction alphabet automatically from `hdl/chisel/src/coralnpu/scalar/Decode.scala` and `hdl/chisel/src/coralnpu/rvv/RvvInstruction.scala`.
+To prevent coverage drift as the processor changes, tooling extracts the instruction alphabet automatically from `hdl/chisel/src/coreintnpu/scalar/Decode.scala` and `hdl/chisel/src/coreintnpu/rvv/RvvInstruction.scala`.
 
 ```text
-hdl/chisel/src/coralnpu/scalar/Decode.scala
-hdl/chisel/src/coralnpu/rvv/RvvInstruction.scala
+hdl/chisel/src/coreintnpu/scalar/Decode.scala
+hdl/chisel/src/coreintnpu/rvv/RvvInstruction.scala
   └── DecodeInstruction.table(p: Parameters): Seq[(String, BitPat)]
             │
             ├──> Chisel Hardware Elaboration (d.elements.foreach / BitPat matching)
@@ -237,9 +237,9 @@ With uniform random generation, covering an alphabet of size $M$ within short pr
 * The generator fills the remaining program slots according to the active dispatch-shaping profile.
 * The active alphabet contains the dumped decoder alphabet without privileged or terminating opcodes (`mret`, `wfi`, `ebreak`, `mpause`, `ecall`). The generator expands each `csrr*` entry into both register and immediate forms.
 
-### CoralNPU Dispatch-Pressure Shaping
+### CoreIntNPU Dispatch-Pressure Shaping
 
-The generator structures instruction streams to target CoralNPU structural bottlenecks:
+The generator structures instruction streams to target CoreIntNPU structural bottlenecks:
 
 | Shaping Profile | Instruction Biasing | Targeted Microarchitectural Structure |
 |---|---|---|
@@ -345,13 +345,13 @@ The generator provides mathematical coverage guarantees for the instruction alph
 The generator integrates into Bazel to provide test streams while maintaining build hermeticity and test caching:
 
 1. **`isg_program` Macro:** Runs the Python generator in a Bazel action (`isg_asm_gen` rule) to produce the `.S` assembly file. It then runs the source validator (`validator.py`) on the assembly text. The build fails on any validation error. The macro accepts parameters for payload length, shaping profile, trap rate, and RNG seed.
-2. **`coralnpu_v2_binary` Macro:** Compiles `.S` files into bare-metal ELF binaries with the hermetic RISC-V toolchain. It links against the default memory layout (`toolchain/coralnpu_tcm.ld.tpl`).
+2. **`coreintnpu_v2_binary` Macro:** Compiles `.S` files into bare-metal ELF binaries with the hermetic RISC-V toolchain. It links against the default memory layout (`toolchain/coreintnpu_tcm.ld.tpl`).
 3. **Post-Link Check (`<batch>_postlink_test`):** Reads linked instruction words between `isg_payload_start` and `isg_payload_end`. It decodes each word against the hardware alphabet and rechecks memory, branch, jump, CSR, and rounding-mode invariants. This verifies that assembler or linker passes (such as pseudo-op expansion, relaxation, or compression) did not violate invariants. With traps enabled, the checker accepts only approved stimulus words (`ILLEGAL_STIMULUS_WORDS`: `0x0000007b`, `0x00000000`, `0x0000002b`, as defined in `traps.ILLEGAL_WORDS`).
 4. **Payload/ELF Consistency (`<batch>_payload_elf_test`):** For each batch program, this test verifies that the linked payload contains one word per source line. It also verifies that each word decodes to the source mnemonic.
 5. **Execution Tiers:**
   * **Tier A (Fixed Regression Tranche):** Uses a pinned seed (`seed = "20260921"`) to generate 32 programs. This tranche is deterministic, fully cached, and executes during every regression pass.
   * **Tier B (Fresh CI Tranche):** Seed driven by Bazel build setting `--//tests/isg:isg_seed`. In CI, passing `--//tests/isg:isg_seed=run-${GITHUB_RUN_ID}` invalidates previous outputs and generates 50 new test binaries. Locally, the default seed preserves incremental caching.
-6. **Batched Execution (`isg_batch` Macro):** Instantiates `isg_program` per binary and registers `<batch>_verilator`, `<batch>_vcs`, and `<batch>_uvm` (`uvm_batch = False`, because `isg_coralflow_test.py` invokes `fixture.run_batch` directly). Each backend runs all batch ELFs in one simulator process, amortizing startup overhead and license checkouts.
+6. **Batched Execution (`isg_batch` Macro):** Instantiates `isg_program` per binary and registers `<batch>_verilator`, `<batch>_vcs`, and `<batch>_uvm` (`uvm_batch = False`, because `isg_coreintflow_test.py` invokes `fixture.run_batch` directly). Each backend runs all batch ELFs in one simulator process, amortizing startup overhead and license checkouts.
 7. **Subset Filtering & Per-Program Triage:** Pass `--test_filter=<prog_1>,<prog_2>` to `<batch>_uvm` to replay selected ELFs inside one simulation. `isg_batch` also registers `manual`-tagged `<batch>_<k>_<backend>` targets that compile and run a single binary:
 
    ```bash
@@ -366,7 +366,7 @@ Tests execute in the UVM co-simulation environment (`tests/uvm/`):
 * **Reference Models:**
   * **MPACT-Sim:** Architectural instruction set simulator stepped on every retired instruction.
   * **Spike (`riscv-isa-sim`):** Reference simulator connected via DPI-C.
-* **Lock-Step Checking:** `coralnpu_cosim_checker_pkg.sv` compares destination registers (GPR, FPR, VPR) and CSR state at every instruction retirement boundary.
+* **Lock-Step Checking:** `coreintnpu_cosim_checker_pkg.sv` compares destination registers (GPR, FPR, VPR) and CSR state at every instruction retirement boundary.
 * **Dirty Register Masking:** Dynamic taint tracking identifies registers that read variable-latency cycle counters (`mcycle`, `minstret`). It masks these registers to prevent false mismatch reports.
 
 ---
@@ -381,7 +381,7 @@ The CI tranche runner (`//tests/isg:ci_runner`) executes dynamic test tranches i
 
 * Generates 50 pseudo-random binaries across all active shaping modes, mixed memory alignment, and architectural traps.
 * Verifies 100% opcode and shape coverage closure before starting simulation.
-* Runs 3-way lock-step co-simulation across CoralNPU RTL, MPACT-Sim, and Spike.
+* Runs 3-way lock-step co-simulation across CoreIntNPU RTL, MPACT-Sim, and Spike.
 * Extracts failing program names from UVM logs and prints pinned-seed reproduction commands.
 
 ### Continuous Hammer Stress Runner (`run_hammer.py`)
@@ -398,7 +398,7 @@ The hammer stress runner (`//tests/isg:hammer_runner`) executes soak tests acros
 
 Follow these steps to isolate and debug a failing ISG tranche:
 
-1. **Identify the Failing Binary:** `coralnpu_regression_test` wraps each program in `--- STARTING TEST: isg_ci_50_XXX.elf ---` markers. On failure, `UvmTestFixture` writes `uvm_sim_error_*.log` to `TEST_UNDECLARED_OUTPUTS_DIR` (`test.outputs/outputs.zip`), and the runners print the failing target.
+1. **Identify the Failing Binary:** `coreintnpu_regression_test` wraps each program in `--- STARTING TEST: isg_ci_50_XXX.elf ---` markers. On failure, `UvmTestFixture` writes `uvm_sim_error_*.log` to `TEST_UNDECLARED_OUTPUTS_DIR` (`test.outputs/outputs.zip`), and the runners print the failing target.
 2. **Reproduce the Failure:** Re-run the single program target (compiles one ELF) or filter the batch target:
 
    ```bash
@@ -410,13 +410,13 @@ Follow these steps to isolate and debug a failing ISG tranche:
               //tests/isg:isg_ci_50_uvm
    ```
 
-3. **Inspect Artifacts:** Normal test runs suppress per-program generation, validation, and simulation output. Pass `--//tests/isg:isg_verbose=true`, `--test_env=ISG_VERBOSE=1`, or `--test_env=CORALFLOW_VERBOSE=1` for verbose traces, and inspect `test.outputs/outputs.zip`.
-4. **Run VCS or Capture Waveforms:** Select VCS UVM (`--define uvm_simulator=vcs`), capture waveforms (`CORALFLOW_TRACE`), or run batched VCS Cocotb (`--config=vcs`):
+3. **Inspect Artifacts:** Normal test runs suppress per-program generation, validation, and simulation output. Pass `--//tests/isg:isg_verbose=true`, `--test_env=ISG_VERBOSE=1`, or `--test_env=COREINTFLOW_VERBOSE=1` for verbose traces, and inspect `test.outputs/outputs.zip`.
+4. **Run VCS or Capture Waveforms:** Select VCS UVM (`--define uvm_simulator=vcs`), capture waveforms (`COREINTFLOW_TRACE`), or run batched VCS Cocotb (`--config=vcs`):
 
    ```bash
    bazel test --define uvm_simulator=vcs \
               --action_env=PATH --host_action_env=PATH \
-              --test_env=CORALFLOW_TRACE=/tmp/isg_017.fsdb \
+              --test_env=COREINTFLOW_TRACE=/tmp/isg_017.fsdb \
               --//tests/isg:isg_seed=<failing_seed> \
               //tests/isg:isg_ci_50_017_uvm
 
@@ -436,7 +436,7 @@ This log records hardware and simulator behaviors that diverge or require genera
 ### Anomaly 1: mtval Exception Value Divergence on Illegal Instructions
 
 * **Observation:** When an illegal instruction exception occurs (`mcause = 2`, such as undefined word `0x0000007b`):
-  * CoralNPU RTL writes the 32-bit faulting instruction word (`0x0000007b`) into `mtval` (`0x343`) in `FaultManager.scala:148`.
+  * CoreIntNPU RTL writes the 32-bit faulting instruction word (`0x0000007b`) into `mtval` (`0x343`) in `FaultManager.scala:148`.
   * MPACT leaves `mtval` as `0x00000000`.
   * Both behaviors comply with the RISC-V Privileged Architecture Specification v1.12, Section 3.1.16. The specification permits setting `mtval` to zero or to the faulting instruction bits.
 * **Formal Ground Truth (Sail RISC-V):**
@@ -447,19 +447,19 @@ This log records hardware and simulator behaviors that diverge or require genera
     ```
 
   * In Sail's default platform configuration (`config/config.json.in`), `base.xtval_nonzero.illegal_instruction` is **`true`**.
-  * Therefore, **CoralNPU RTL matches the default Sail formal model**. MPACT implements the alternative specification option (`illegal_instruction = false`).
+  * Therefore, **CoreIntNPU RTL matches the default Sail formal model**. MPACT implements the alternative specification option (`illegal_instruction = false`).
 * **Co-Simulation Discrepancy:** If an instruction reads `mtval` via `csrrw`, `csrrs`, or `csrrc`, RTL returns `0x0000007b` and MPACT returns `0x00000000`. This divergence causes a `3WAY_COSIM_MISMATCH`.
 * **Current ISG Mitigation:** The ISG defines `SAFE_READABLE_CSRS` in `tests/isg/gen/constraints.py` and excludes `mtval` (`0x343`) from random read accesses.
 * **Potential Long-Term Solutions:**
   1. *Simulator Alignment:* Configure MPACT to capture faulting instruction bits in `mtval` on illegal instructions, matching Sail and RTL.
-  2. *Co-Simulation Checker Masking:* Update the SystemVerilog lockstep checker (`coralnpu_cosim_checker_pkg.sv`) to mask `mtval` comparison when `mcause == 2`.
+  2. *Co-Simulation Checker Masking:* Update the SystemVerilog lockstep checker (`coreintnpu_cosim_checker_pkg.sv`) to mask `mtval` comparison when `mcause == 2`.
   3. *ISG Generator Exclusion (Retained):* Keep `mtval` excluded from `SAFE_READABLE_CSRS` so co-simulation passes without changes to external tools.
 
 ### Anomaly 2: Dynamic Rounding Mode (`dyn`) Illegal Instruction Divergence with Invalid `fcsr.frm`
 
 * **Observation:** The RISC-V Unprivileged Specification (v20191213, Section 11.2) defines dynamic rounding (`dyn`, `rm = 7`). Such instructions must use the mode in `fcsr.frm` (bits 7:5). If `fcsr.frm` contains an invalid value (5, 6, or 7):
   * **Architectural Requirement:** Any instruction executed with `rm = 7` when `fcsr.frm` is invalid must raise an illegal instruction exception (`mcause = 2`).
-  * **CoralNPU Hardware Behavior:** Hardware RTL implements this check in `FloatCoreInterface.scala:72-76`:
+  * **CoreIntNPU Hardware Behavior:** Hardware RTL implements this check in `FloatCoreInterface.scala:72-76`:
 
     ```scala
     val illegalRm = rm === 7.U && (frm === 5.U || frm === 6.U || frm === 7.U)
@@ -473,14 +473,14 @@ This log records hardware and simulator behaviors that diverge or require genera
 ### Anomaly 3: Floating-Point Accrued Exception Flag (`fflags` / `fcsr` Inexact `NX`) Divergence
 
 * **Observation:** IEEE 754 floating-point operations set sticky exception flags in `fcsr` and `fflags`. These flags include NX (Inexact), UF (Underflow), OF (Overflow), DZ (Divide by Zero), and NV (Invalid Operation).
-  * Some operations (such as square root `fsqrt.s`) set the inexact flag (`NX`, bit 0) in CoralNPU hardware according to IEEE 754-2008.
+  * Some operations (such as square root `fsqrt.s`) set the inexact flag (`NX`, bit 0) in CoreIntNPU hardware according to IEEE 754-2008.
   * Host C++ standard library functions in the reference ISS (MPACT) do not emulate inexact flag accumulation consistently across all operand ranges.
 * **Co-Simulation Discrepancy:** An ISG program read `fcsr` (`0x003`) or `fflags` (`0x001`) via `csrrs rd, fcsr, rs1`. RTL retired with `fcsr = 0x1` (`NX` set), whereas MPACT retired with `fcsr = 0x0`. This difference caused a false CSR retirement mismatch.
 * **ISG Resolution:** `tests/isg/gen/constraints.py` excludes `0x001` (`fflags`) and `0x003` (`fcsr`) from `SAFE_READABLE_CSRS`. They remain in the writable set. Random overwrites (`csrrw` and `csrrwi`) interleave with floating-point arithmetic, but they always use `rd = x0`. This avoids reading diverging previous values. The generator does not use set or clear forms (`csrrs` and `csrrc`) on these CSRs. Those forms fold diverging previous flags into the written value (for example, `csrrc x0, fcsr, x7` produced RTL `0x10` versus MPACT `0x0`). The source validator and post-link checker reject any non-`x0` destination for these CSRs. Directed tests check flag updates and interlocks (`core_mini_axi_float_csr_test` and `core_mini_axi_frm_test`).
 
 ### Anomaly 4: Scalar `Zfbfmin` Static Rounding Mode & NaN-Boxing Semantics
 
-* **Observation:** CoralNPU RTL, MPACT (`coralnpu_v2` and `coralnpu_m3`), and Spike implement `RV32F` (26 instructions) and scalar `Zfbfmin`. The `Zfbfmin` set includes `flh`, `fsh`, `fcvt.s.bf16`, `fcvt.bf16.s`, `fmv.x.h`, and `fmv.h.x`.
+* **Observation:** CoreIntNPU RTL, MPACT (`coreintnpu_v2` and `coreintnpu_m3`), and Spike implement `RV32F` (26 instructions) and scalar `Zfbfmin`. The `Zfbfmin` set includes `flh`, `fsh`, `fcvt.s.bf16`, `fcvt.bf16.s`, `fmv.x.h`, and `fmv.h.x`.
   * `FloatInstruction.table(p)` in `FloatCoreInterface.scala` exports the six `Zfbfmin` instructions when `p.enableZfbfmin` is true.
   * `fcvt.bf16.s` carries a 3-bit rounding mode (`rm`) field and requires a static rounding mode (see Anomaly 2). `fcvt.s.bf16` is always exact and uses two operands (`fcvt.s.bf16 fd, fs1`).
 * **ISG Resolution:** `DecodeTableDump.scala` exports all 32 scalar floating-point instructions (`RV32F` plus `Zfbfmin`). `tests/isg/gen/constraints.py` synthesizes `flh` and `fsh` as 2-byte memory accesses. It synthesizes `fcvt.bf16.s` with a static rounding mode from `ROUNDING_MODES` and `fcvt.s.bf16` as a two-operand conversion. It synthesizes `fmv.x.h` and `fmv.h.x` as cross-domain moves. The source validator and post-link checker verify `flh` and `fsh` bounds and `fcvt.bf16.s` static rounding modes.
@@ -488,7 +488,7 @@ This log records hardware and simulator behaviors that diverge or require genera
 ### Anomaly 5: Debug Scratch CSR Divergence (`dscratch0`) and `mscratch` Save Area Preservation
 
 * **Observation:**
-  1. *Debug CSRs:* Debug registers `dscratch0` (`0x7b2`) and `dscratch1` (`0x7b3`) exist in CoralNPU RTL and reset to `0x00000000`. In MPACT, `0x7b2` lacks a mapping or initializes to `0x0000ffdf` for semihosting. Random reads or writes to `0x7b2` cause errors or value mismatches.
+  1. *Debug CSRs:* Debug registers `dscratch0` (`0x7b2`) and `dscratch1` (`0x7b3`) exist in CoreIntNPU RTL and reset to `0x00000000`. In MPACT, `0x7b2` lacks a mapping or initializes to `0x0000ffdf` for semihosting. Random reads or writes to `0x7b2` cause errors or value mismatches.
   2. *`mscratch` Save Area:* The trap handler requires `mscratch` (`0x340`) to point to `isg_trap_save`. If a payload instruction writes to `mscratch` during a test with active traps, subsequent traps corrupt memory.
 * **ISG Resolution:**
   1. Constraints exclude `0x7b2` and `0x7b3` from all CSR pools.
@@ -496,13 +496,13 @@ This log records hardware and simulator behaviors that diverge or require genera
 
 ### Anomaly 6: Spike ISS Support for Zvt Matrix Extension (Draft 0.3 vs Draft 0.4 Reconciliation)
 
-* **Observation:** The RISC-V reference simulator (Spike / `riscv-isa-sim`) implements `RV32IMAFCB` and RVV 1.0. Upstream Spike supports the Vector-Matrix Extension (`ext_zvtbase`, `ext_zvt16t`, `ext_zvt8e`, `ext_zvt16e`, `ext_zvti8i32mm`, `ext_zvtfmm`, `ext_zvtbf16fmm`). However, Spike uses Draft 0.4 encodings under custom opcode `0x0B` (`ROCC` / `custom-0`). CoralNPU RTL and MPACT implement Draft 0.3, which uses opcode `0x77` (`OP-VE`) and `LOAD-FP` / `STORE-FP` (`0x07` and `0x27`).
-* **Co-Simulation Discrepancy:** Without instruction adaptation, Spike decoded CoralNPU Draft 0.3 opcodes as illegal instructions. This difference prevented unified three-way lockstep co-simulation across RTL, MPACT, and Spike for VME workloads. In addition, executing tile or matmul operations without active tile dimensions (`tn`, `tm`, `tk`) triggered RTL decode check failures.
+* **Observation:** The RISC-V reference simulator (Spike / `riscv-isa-sim`) implements `RV32IMAFCB` and RVV 1.0. Upstream Spike supports the Vector-Matrix Extension (`ext_zvtbase`, `ext_zvt16t`, `ext_zvt8e`, `ext_zvt16e`, `ext_zvti8i32mm`, `ext_zvtfmm`, `ext_zvtbf16fmm`). However, Spike uses Draft 0.4 encodings under custom opcode `0x0B` (`ROCC` / `custom-0`). CoreIntNPU RTL and MPACT implement Draft 0.3, which uses opcode `0x77` (`OP-VE`) and `LOAD-FP` / `STORE-FP` (`0x07` and `0x27`).
+* **Co-Simulation Discrepancy:** Without instruction adaptation, Spike decoded CoreIntNPU Draft 0.3 opcodes as illegal instructions. This difference prevented unified three-way lockstep co-simulation across RTL, MPACT, and Spike for VME workloads. In addition, executing tile or matmul operations without active tile dimensions (`tn`, `tm`, `tk`) triggered RTL decode check failures.
 * **Resolution:**
-  1. *Spike Custom Instruction Adapter:* `sw/coralnpu_sim/spike_simulator.cc` and `spike_simulator.h` configure Spike with all Zvt extension flags (`_zvtbase_zvt16t_zvt8e_zvt16e_zvti8i32mm_zvtfmm_zvtbf16fmm`). A runtime translator maps CoralNPU Draft 0.3 opcodes (`0x77` `OP-VE` matmuls, `OP-V` config/tile ops, and tile loads/stores) to Draft 0.4 `0x0B` encodings. It also maintains architectural tile state and TSS addressing in lockstep with RTL and MPACT.
+  1. *Spike Custom Instruction Adapter:* `sw/coreintnpu_sim/spike_simulator.cc` and `spike_simulator.h` configure Spike with all Zvt extension flags (`_zvtbase_zvt16t_zvt8e_zvt16e_zvti8i32mm_zvtfmm_zvtbf16fmm`). A runtime translator maps CoreIntNPU Draft 0.3 opcodes (`0x77` `OP-VE` matmuls, `OP-V` config/tile ops, and tile loads/stores) to Draft 0.4 `0x0B` encodings. It also maintains architectural tile state and TSS addressing in lockstep with RTL and MPACT.
   2. *Hardware & UVM Co-Simulation Fixes:*
     * Added `+define+ZVTBF16FMM_ON` to both verilator and VCS VME targets in `tests/uvm/BUILD` and `Core.scala`, ensuring BF16 matmuls (`vtfmm.alt.tvv`) generate complete uop sequences and assert `peCmdVld`.
-    * In `hdl/chisel/src/coralnpu/RetirementBuffer.scala`, architectural `mtype` tracking is registered per ROB tag, ensuring accurate retirement tracking across RVVI during rapid configuration transitions.
+    * In `hdl/chisel/src/coreintnpu/RetirementBuffer.scala`, architectural `mtype` tracking is registered per ROB tag, ensuring accurate retirement tracking across RVVI during rapid configuration transitions.
   3. *ISG Dimension Legality Constraints:* In `tests/isg/gen/zvt_constraints.py`, instruction synthesis sets non-zero tile dimensions (`tn > 0`, `tm > 0`, `tk > 0`) via `msettn`, `msettm`, and `msettk`. It sets these dimensions before any tile (`vtzero`, `vtmv.t.v`) or matmul instruction to prevent `check_tn` and `check_tm` decode failures.
   4. *Unified 3-Way Co-Simulation:* All VME targets have been removed from `rules/uvm_denylist.bzl:SPIKE_DENYLIST`. Unified 3-way lockstep co-simulation (RTL vs MPACT vs Spike) is now active and verified across all Zvt directed probe tests and ISG VME regression suites.
 
@@ -517,7 +517,7 @@ This log records hardware and simulator behaviors that diverge or require genera
 
 ### Anomaly 8: Hardware-Derived LMUL and VTYPE Invariants
 
-* **Observation:** In the CoralNPU VME coprocessor, matrix configuration instructions (`msetmtype` and `msetmtypei`) configure both matrix state (`mtype`) and vector state (`vtype`). Per the Zvt specification, the architectural vector grouping (`LMUL`) is hardware-derived directly from the selected element width (`SEW`):
+* **Observation:** In the CoreIntNPU VME coprocessor, matrix configuration instructions (`msetmtype` and `msetmtypei`) configure both matrix state (`mtype`) and vector state (`vtype`). Per the Zvt specification, the architectural vector grouping (`LMUL`) is hardware-derived directly from the selected element width (`SEW`):
   * `SEW = 8` $\implies$ `LMUL = 1`
   * `SEW = 16` $\implies$ `LMUL = 2`
   * `SEW = 32` $\implies$ `LMUL = 4`
@@ -526,6 +526,6 @@ This log records hardware and simulator behaviors that diverge or require genera
 
 ### Anomaly 9: Base Register Invariant for Tile Memory Operations (`vtle` / `vtse`)
 
-* **Observation:** CoralNPU tile load and store operations (`vtle8`, `vtle16`, `vtle32`, `vtse8`, `vtse16`, `vtse32`) transfer up to 256 bytes per tile row or column. They transfer data between TCM/SRAM and the matrix register file.
+* **Observation:** CoreIntNPU tile load and store operations (`vtle8`, `vtle16`, `vtle32`, `vtse8`, `vtse16`, `vtse32`) transfer up to 256 bytes per tile row or column. They transfer data between TCM/SRAM and the matrix register file.
 * **Co-Simulation Discrepancy:** Unconstrained pointer synthesis can point tile transfers outside the `isg_scratch` buffer. Out-of-bounds transfers corrupt the test harness or stack frame, or trigger bus error exceptions.
 * **ISG Resolution:** Tile load and store instructions use the program base register $x_b$ (`rs1 == base_reg`). The generator bounds offsets within `[0, SCRATCH_SIZE - 256]`. The validator and post-link checker enforce `rs1 == base_reg` for all tile memory instructions.

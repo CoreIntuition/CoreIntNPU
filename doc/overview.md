@@ -1,18 +1,18 @@
-# CoralNPU Overview
+# CoreIntNPU Overview
 
-**CoralNPU** is a high-performance, modular, 4-lane superscalar RISC-V processor designed for edge machine learning (ML), digital signal processing (DSP), and embedded control workloads.
+**CoreIntNPU** is a high-performance, modular, 4-lane superscalar RISC-V processor designed for edge machine learning (ML), digital signal processing (DSP), and embedded control workloads.
 
-Built using a hybrid Chisel and SystemVerilog architecture, CoralNPU pairs an in-order, 4-wide dispatch scalar core with standard RISC-V extensions, an IEEE-754 floating-point unit, a decoupled RISC-V Vector (RVV 1.0) execution backend, and an experimental, optional implementation of the Vector Matrix Extension (VME / Zvt).
+Built using a hybrid Chisel and SystemVerilog architecture, CoreIntNPU pairs an in-order, 4-wide dispatch scalar core with standard RISC-V extensions, an IEEE-754 floating-point unit, a decoupled RISC-V Vector (RVV 1.0) execution backend, and an experimental, optional implementation of the Vector Matrix Extension (VME / Zvt).
 
 ---
 
 ## Architecture Block Diagram
 
-The CoralNPU processor separates instruction fetch/dispatch, scalar execution, decoupled vector/matrix acceleration, and banked memory into modular subsystems:
+The CoreIntNPU processor separates instruction fetch/dispatch, scalar execution, decoupled vector/matrix acceleration, and banked memory into modular subsystems:
 
 ```mermaid
 flowchart TD
-    subgraph Core ["CoralNPU Core"]
+    subgraph Core ["CoreIntNPU Core"]
         FE["4-Lane Superscalar Frontend<br/>(Fetch, Decode, Dispatch, ROB)"]
         SC["Scalar Execution Core<br/>(4x ALU, 4x BRU, MLU, DVU, FPU)"]
         VB["Decoupled Vector & Matrix Engine<br/>(RVV 1.0 Vector Core + Experimental VME)"]
@@ -35,7 +35,7 @@ flowchart TD
 
 ## Core Variants
 
-CoralNPU is structured into three primary production configurations, ranging from a lightweight scalar+floating-point core to a full vector-matrix machine learning accelerator:
+CoreIntNPU is structured into three primary production configurations, ranging from a lightweight scalar+floating-point core to a full vector-matrix machine learning accelerator:
 
 | Feature / Metric | `CoreMini` | `RvvCoreMini` | `VmeCoreMini` |
 | :--- | :--- | :--- | :--- |
@@ -93,7 +93,7 @@ CoralNPU is structured into three primary production configurations, ranging fro
 
 ### 1. 4-Lane Superscalar Frontend
 
-The CoralNPU scalar frontend fetches, decodes, and dispatches up to 4 instructions per cycle:
+The CoreIntNPU scalar frontend fetches, decodes, and dispatches up to 4 instructions per cycle:
 
 ```mermaid
 flowchart LR
@@ -149,7 +149,7 @@ flowchart TD
 
 ## Memory Architecture & Subsystem
 
-CoralNPU provides a flexible memory architecture optimized for low-latency scratchpad accesses and high-bandwidth streaming:
+CoreIntNPU provides a flexible memory architecture optimized for low-latency scratchpad accesses and high-bandwidth streaming:
 
 ```mermaid
 flowchart TD
@@ -192,7 +192,7 @@ flowchart TD
 
 - **AXI4 Master Port (`axi_master`)**: 128-bit AXI4 master interface used by the LSU for external memory transactions (DDR, SRAM, memory-mapped peripherals) and by the instruction fetcher as a fallback when PC is outside ITCM.
 - **AXI4 Slave Port (`axi_slave`)**: 128-bit AXI4 slave interface enabling host processors or system DMA controllers to read/write ITCM, DTCM, and core CSRs directly.
-- **TileLink (TL-UL)**: Native TileLink Uncached-Lite variants (`CoreTlul`, `CoralNPUChiselSubsystem`) for OpenTitan and TileLink-based SoC fabrics.
+- **TileLink (TL-UL)**: Native TileLink Uncached-Lite variants (`CoreTlul`, `CoreIntNPUChiselSubsystem`) for OpenTitan and TileLink-based SoC fabrics.
 
 ### 3. Integrated Peripherals & Control
 
@@ -227,39 +227,39 @@ flowchart TD
 
 ## Build Targets & Output Artifacts
 
-CoralNPU provides direct `.zip` (multi-file package with topological `filelist.f`) and `.sv` (monolithic SystemVerilog) build targets:
+CoreIntNPU provides direct `.zip` (multi-file package with topological `filelist.f`) and `.sv` (monolithic SystemVerilog) build targets:
 
 ```bash
 # --- CoreMini (Scalar + FPU AXI) ---
 # Multi-file SystemVerilog package with filelist.f
-bazel build //hdl/chisel/src/coralnpu:CoreMiniAxi.zip
+bazel build //hdl/chisel/src/coreintnpu:CoreMiniAxi.zip
 # Monolithic single-file SystemVerilog
-bazel build //hdl/chisel/src/coralnpu:CoreMiniAxi.sv
+bazel build //hdl/chisel/src/coreintnpu:CoreMiniAxi.sv
 
 # --- RvvCoreMini (Scalar + FPU + RVV 1.0 AXI) ---
 # Multi-file SystemVerilog package with filelist.f
-bazel build //hdl/chisel/src/coralnpu:RvvCoreMiniAxi.zip
+bazel build //hdl/chisel/src/coreintnpu:RvvCoreMiniAxi.zip
 # Monolithic single-file SystemVerilog
-bazel build //hdl/chisel/src/coralnpu:RvvCoreMiniAxi.sv
+bazel build //hdl/chisel/src/coreintnpu:RvvCoreMiniAxi.sv
 
 # --- VmeCoreMini (Scalar + FPU + RVV + Matrix AXI) ---
 # Multi-file SystemVerilog package with filelist.f
-bazel build //hdl/chisel/src/coralnpu:VmeCoreMiniAxi.zip
+bazel build //hdl/chisel/src/coreintnpu:VmeCoreMiniAxi.zip
 # Monolithic single-file SystemVerilog
-bazel build //hdl/chisel/src/coralnpu:VmeCoreMiniAxi.sv
+bazel build //hdl/chisel/src/coreintnpu:VmeCoreMiniAxi.sv
 
 # --- VmeCoreMiniICache (No ITCM + 2 KB I-Cache AXI) ---
 # Multi-file SystemVerilog package with filelist.f
-bazel build //hdl/chisel/src/coralnpu:VmeCoreMiniICacheAxi.zip
+bazel build //hdl/chisel/src/coreintnpu:VmeCoreMiniICacheAxi.zip
 # Monolithic single-file SystemVerilog
-bazel build //hdl/chisel/src/coralnpu:VmeCoreMiniICacheAxi.sv
+bazel build //hdl/chisel/src/coreintnpu:VmeCoreMiniICacheAxi.sv
 ```
 
 ---
 
 ## Verilator Simulation
 
-CoralNPU provides cycle-accurate SystemC/Verilator simulators for running, validating, and debugging compiled RISC-V ELF executables.
+CoreIntNPU provides cycle-accurate SystemC/Verilator simulators for running, validating, and debugging compiled RISC-V ELF executables.
 
 ### 1. Simulator Variants and Verification Flavors
 
@@ -296,7 +296,7 @@ For accurate instruction disassembly and trace logs with `--instr_trace`, you **
 When building both the simulator (a host executable) and the target RISC-V software in Bazel, keep in mind that target ELFs undergo a platform transition:
 
 - Host simulator binaries (e.g. `core_mini_axi_sim`) are built for the host architecture and placed under the standard `bazel-bin/` symlink (e.g. `bazel-bin/tests/verilator_sim/core_mini_axi_sim`).
-- Target RISC-V executables built with `coralnpu_v2_binary` (e.g. `//tests/cocotb:math.elf`) undergo a toolchain transition (`_coralnpu_v2_transition` to `//platforms:coralnpu_v2`). Bazel writes transitioned artifacts into a hashed output directory such as `bazel-out/k8-fastbuild-ST-<hash>/bin/...`, which is **not** symlinked into `bazel-bin/`.
+- Target RISC-V executables built with `coreintnpu_v2_binary` (e.g. `//tests/cocotb:math.elf`) undergo a toolchain transition (`_coreintnpu_v2_transition` to `//platforms:coreintnpu_v2`). Bazel writes transitioned artifacts into a hashed output directory such as `bazel-out/k8-fastbuild-ST-<hash>/bin/...`, which is **not** symlinked into `bazel-bin/`.
 
 Attempting to run `./bazel-bin/.../sim --binary=bazel-bin/tests/cocotb/math.elf` will fail with "No such file or directory".
 

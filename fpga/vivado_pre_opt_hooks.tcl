@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the License);
 # you may not use this file except in compliance with the License.
@@ -19,12 +20,12 @@ set script_dir [file dirname [file normalize [info script]]]
 set build_profile "signoff"
 if {[file exists "${script_dir}/vivado_build_config.tcl"]} {
     catch {source "${script_dir}/vivado_build_config.tcl"}
-    if {[info exists ::CORALNPU_BUILD_PROFILE]} {
-        set build_profile [string tolower $::CORALNPU_BUILD_PROFILE]
+    if {[info exists ::COREINTNPU_BUILD_PROFILE]} {
+        set build_profile [string tolower $::COREINTNPU_BUILD_PROFILE]
     }
 }
-if {[info exists ::env(CORALNPU_BUILD_PROFILE)] && $::env(CORALNPU_BUILD_PROFILE) ne ""} {
-    set build_profile [string tolower $::env(CORALNPU_BUILD_PROFILE)]
+if {[info exists ::env(COREINTNPU_BUILD_PROFILE)] && $::env(COREINTNPU_BUILD_PROFILE) ne ""} {
+    set build_profile [string tolower $::env(COREINTNPU_BUILD_PROFILE)]
 }
 if {[info exists ::env(VIVADO_THREADS)] && [string is integer -strict $::env(VIVADO_THREADS)]} {
     catch {set_param general.maxThreads $::env(VIVADO_THREADS)}

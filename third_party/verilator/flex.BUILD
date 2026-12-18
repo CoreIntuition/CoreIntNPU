@@ -1,4 +1,5 @@
 # Copyright 2020 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -19,7 +20,7 @@ This package exists only to support the genlex rule, and all users should use
 that if possible rather than using the binary directly through a genrule.
 """
 
-load("@coralnpu_hw//third_party/verilator:pseudo_configure.bzl", "pseudo_configure")
+load("@coreintnpu_hw//third_party/verilator:pseudo_configure.bzl", "pseudo_configure")
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
 
 package(default_visibility = ["//visibility:private"])

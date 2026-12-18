@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -32,7 +33,7 @@ struct MisaTestResults {
 volatile MisaTestResults results __attribute__((section(".data"))) = {};
 
 extern "C" {
-void coralnpu_exception_handler() {
+void coreintnpu_exception_handler() {
   results.faulted = 1;
   uint32_t local_mcause;
   asm volatile("csrr %0, mcause" : "=r"(local_mcause));

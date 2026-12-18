@@ -1,5 +1,6 @@
 /*
  * Copyright 2025 Google LLC
+ * Modifications Copyright 2026 CoreIntuition
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -34,7 +35,7 @@ int main(int argc, char** argv) {
 
   uart_init();
 
-  uart_puts("Hello from CoralNPU!\n");
+  uart_puts("Hello from CoreIntNPU!\n");
 
   return 0;
 }

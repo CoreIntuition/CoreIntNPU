@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -25,11 +26,11 @@ if {[file exists "${workroot}/vivado_build_config.tcl"]} {
 }
 
 set unplace_list [list]
-if {[info exists ::CORALNPU_UNPLACE_PBLOCKS]} {
-    set unplace_list $::CORALNPU_UNPLACE_PBLOCKS
+if {[info exists ::COREINTNPU_UNPLACE_PBLOCKS]} {
+    set unplace_list $::COREINTNPU_UNPLACE_PBLOCKS
 }
-if {[info exists ::env(CORALNPU_UNPLACE_PBLOCKS)] && $::env(CORALNPU_UNPLACE_PBLOCKS) ne ""} {
-    set unplace_list [split [string map {"," " "} $::env(CORALNPU_UNPLACE_PBLOCKS)]]
+if {[info exists ::env(COREINTNPU_UNPLACE_PBLOCKS)] && $::env(COREINTNPU_UNPLACE_PBLOCKS) ne ""} {
+    set unplace_list [split [string map {"," " "} $::env(COREINTNPU_UNPLACE_PBLOCKS)]]
 }
 
 foreach pb_name $unplace_list {

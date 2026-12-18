@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,10 +14,10 @@
 # limitations under the License.
 
 # ==============================================================================
-# CoralNPU Nexus VU13P Fast DFX RP-Only Iteration Against Abstract Shell
+# CoreIntNPU Nexus VU13P Fast DFX RP-Only Iteration Against Abstract Shell
 # ==============================================================================
 # Re-synthesizes and re-implements ONLY the Reconfigurable Partition (default:
-# i_coralnpu_soc/i_chisel_subsystem/rvv_core) against abstract_shell.dcp,
+# i_coreintnpu_soc/i_chisel_subsystem/rvv_core) against abstract_shell.dcp,
 # completely eliding DDR4 MIG, SmartConnect, ECC scrubber, ISP, Crossbar, and
 # System SRAM synthesis & P&R while allowing arbitrary internal port/hierarchy
 # changes inside the RP and guaranteeing full hold closure (WHS >= 0.0 ns).

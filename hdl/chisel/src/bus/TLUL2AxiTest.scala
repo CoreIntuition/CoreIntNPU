@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -260,7 +261,7 @@ class TLUL2AxiTest extends AnyFreeSpec with ChiselSim {
   }
 
   "TLUL2Axi 256-bit with 1-bit AXI ID remapper preserves narrow d_size" in {
-    // Matches CoralNPUChiselSubsystem ddr_mem_axi_conv (10b TL ID -> 1b AXI ID, maxTx=8).
+    // Matches CoreIntNPUChiselSubsystem ddr_mem_axi_conv (10b TL ID -> 1b AXI ID, maxTx=8).
     val tlulP = new TLULParameters(dataBits = 256, addrBits = 32, idBits = 10)
     simulate(
       new TLUL2Axi(

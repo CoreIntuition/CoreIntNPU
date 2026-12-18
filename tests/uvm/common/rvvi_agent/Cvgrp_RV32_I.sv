@@ -1,4 +1,5 @@
 // Copyright 2025 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -708,7 +709,7 @@ covergroup cvgrp_RV32_I;
   //4'b1000:fence rw.rw
   fm: coverpoint rv32i_trans.fm iff (rv32i_trans.trap == 0) {
     bins b0 = {4'b0000};
-    //bins b1 = {4'b1000}; not support in coralnpu 2.0
+    //bins b1 = {4'b1000}; not support in coreintnpu 2.0
     option.weight = 1;
   }
 

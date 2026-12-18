@@ -214,14 +214,14 @@ The DMA host port connects to all memory and peripheral devices it may need to
 access:
 
 ```scala
-"dma" -> Seq("sram", "coralnpu_device", "rom", "ddr_ctrl", "ddr_mem",
+"dma" -> Seq("sram", "coreintnpu_device", "rom", "ddr_ctrl", "ddr_mem",
              "spi_master", "gpio", "i2c_master", "uart0", "uart1")
 ```
 
 The CPU must also be able to program the DMA:
 
 ```scala
-"coralnpu_core" -> Seq(...existing..., "dma")
+"coreintnpu_core" -> Seq(...existing..., "dma")
 ```
 
 ## Implementation
@@ -233,7 +233,7 @@ Configuration changes in:
 - `hdl/chisel/src/soc/CrossbarConfig.scala` — host, device, address range,
   connections
 - `hdl/chisel/src/soc/SoCChiselConfig.scala` — `DmaParameters`, module config
-- `hdl/chisel/src/soc/CoralNPUChiselSubsystem.scala` — instantiation case
+- `hdl/chisel/src/soc/CoreIntNPUChiselSubsystem.scala` — instantiation case
 
 ### Module IO
 

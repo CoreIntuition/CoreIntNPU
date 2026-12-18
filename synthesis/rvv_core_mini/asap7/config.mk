@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -25,7 +26,7 @@ export ADDITIONAL_LEFS        = $(PLATFORM_DIR)/lef/fakeram_512x128.lef $(PLATFO
 export ADDITIONAL_LIBS        = $(PLATFORM_DIR)/lib/NLDM/fakeram_512x128.lib $(PLATFORM_DIR)/lib/NLDM/fakeram_2048x128.lib
 
 export SYNTH_HDL_FRONTEND     = slang
-export VERILOG_DEFINES        = -DVLEN_128=1 -DZVE32F_ON=1 -DZVFBFWMA_ON=1 -DTB_SUPPORT=1 -DUSE_ASAP7 -DCORALNPU_STRUCTURAL_DATAPATH=1
+export VERILOG_DEFINES        = -DVLEN_128=1 -DZVE32F_ON=1 -DZVFBFWMA_ON=1 -DTB_SUPPORT=1 -DUSE_ASAP7 -DCOREINTNPU_STRUCTURAL_DATAPATH=1
 
 export SYNTH_HIERARCHICAL      = 0
 export SYNTH_ARGS              = -noshare

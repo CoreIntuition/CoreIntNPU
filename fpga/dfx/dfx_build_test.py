@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -50,7 +51,7 @@ class DfxBuildTest(unittest.TestCase):
             self.assertEqual(rc, 0)
             cfg = (out_dir / "dfx_shell_config.tcl").read_text()
             self.assertIn(
-                "set ::DFX_RP_CELL {i_coralnpu_soc/i_chisel_subsystem/rvv_core}",
+                "set ::DFX_RP_CELL {i_coreintnpu_soc/i_chisel_subsystem/rvv_core}",
                 cfg,
             )
             self.assertIn("set ::DFX_PROFILE {fast}", cfg)
