@@ -87,8 +87,9 @@ jobs:
           fi
           echo "${HOME}/.venv-coreintnpu/bin" >> "${GITHUB_PATH}"
 
-      - name: Cache prebuilt CMake dependencies and Mill/Coursier
-        uses: actions/cache@v4
+      - name: Restore prebuilt CMake dependencies and Mill/Coursier cache
+        id: cache-deps
+        uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cache/coreint-cmake-deps
@@ -112,6 +113,7 @@ jobs:
           ctest --preset ci -L ci -j "$(nproc)" --output-on-failure
 
       - name: Prune bulky intermediate build dirs before cache save
+        id: prune-cache
         if: always()
         run: |
           set -euo pipefail
@@ -137,3 +139,20 @@ jobs:
               "${CACHE_DIR}"/downloads/toolchain_coreintnpu_v2-*.tar.xz || true
             du -sh "${CACHE_DIR}" || true
           fi
+          if ls "${CACHE_DIR}"/verilator-*/install/bin/verilator_bin >/dev/null 2>&1 \
+             && ls "${CACHE_DIR}"/spike-*/install/lib/libriscv.a >/dev/null 2>&1 \
+             && ls "${CACHE_DIR}"/mpact-*/install/lib/coreintnpu_v2_sim_pybind.so >/dev/null 2>&1; then
+            echo "has-deps=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "has-deps=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Save prebuilt CMake dependencies and Mill/Coursier cache
+        if: always() && steps.cache-deps.outputs.cache-hit != 'true' && steps.prune-cache.outputs.has-deps == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cache/coreint-cmake-deps
+            ~/.cache/coursier
+            ~/.cache/mill
+          key: ${{ steps.cache-deps.outputs.cache-primary-key }}
