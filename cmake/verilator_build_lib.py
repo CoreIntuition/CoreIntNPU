@@ -93,6 +93,11 @@ def main() -> None:
 
   env = os.environ.copy()
   env["VERILATOR_ROOT"] = args.verilator_root
+  if args.systemc and args.systemc_inc:
+    env["SYSTEMC_INCLUDE"] = args.systemc_inc
+    env["SYSTEMC_LIBDIR"] = os.path.join(
+        os.path.dirname(os.path.abspath(args.systemc_inc)), "lib"
+    )
 
   res = subprocess.run(vlt_cmd, cwd=args.repo_root, env=env)
   if res.returncode != 0:

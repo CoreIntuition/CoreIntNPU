@@ -70,23 +70,6 @@ function(coreintnpu_fetch_spike)
   string(SHA256 _fp_hash "${_fp}")
   string(SUBSTRING "${_fp_hash}" 0 12 _fp_short)
 
-  set(_DL_DIR "${_ARG_CACHE_DIR}/downloads")
-  file(MAKE_DIRECTORY "${_DL_DIR}")
-  set(_ARCHIVE "${_DL_DIR}/riscv-isa-sim-${_SPIKE_COMMIT}.tar.gz")
-  if(NOT EXISTS "${_ARCHIVE}")
-    message(STATUS "[CoreIntNPU Spike] Downloading riscv-isa-sim-${_SPIKE_COMMIT}.tar.gz...")
-    file(DOWNLOAD "${_SPIKE_URL}" "${_ARCHIVE}"
-      EXPECTED_HASH "SHA256=${_SPIKE_SHA256}"
-      SHOW_PROGRESS
-      STATUS _st
-    )
-    list(GET _st 0 _code)
-    if(NOT _code EQUAL 0)
-      file(REMOVE "${_ARCHIVE}")
-      message(FATAL_ERROR "[CoreIntNPU Spike] Failed to download Spike: ${_st}")
-    endif()
-  endif()
-
   set(_PREFIX "${_ARG_CACHE_DIR}/spike-${_fp_short}")
   set(_INSTALL_DIR "${_PREFIX}/install")
   set(_INCLUDE_DIR "${_INSTALL_DIR}/include")
@@ -112,6 +95,23 @@ function(coreintnpu_fetch_spike)
       message(STATUS "[CoreIntNPU Spike] Using cached install at ${_INSTALL_DIR}")
       add_custom_target(coreintnpu_spike_external)
     else()
+      set(_DL_DIR "${_ARG_CACHE_DIR}/downloads")
+      file(MAKE_DIRECTORY "${_DL_DIR}")
+      set(_ARCHIVE "${_DL_DIR}/riscv-isa-sim-${_SPIKE_COMMIT}.tar.gz")
+      if(NOT EXISTS "${_ARCHIVE}")
+        message(STATUS "[CoreIntNPU Spike] Downloading riscv-isa-sim-${_SPIKE_COMMIT}.tar.gz...")
+        file(DOWNLOAD "${_SPIKE_URL}" "${_ARCHIVE}"
+          EXPECTED_HASH "SHA256=${_SPIKE_SHA256}"
+          SHOW_PROGRESS
+          STATUS _st
+        )
+        list(GET _st 0 _code)
+        if(NOT _code EQUAL 0)
+          file(REMOVE "${_ARCHIVE}")
+          message(FATAL_ERROR "[CoreIntNPU Spike] Failed to download Spike: ${_st}")
+        endif()
+      endif()
+
       ExternalProject_Add(coreintnpu_spike_external
         PREFIX "${_PREFIX}"
         URL "${_ARCHIVE}"
