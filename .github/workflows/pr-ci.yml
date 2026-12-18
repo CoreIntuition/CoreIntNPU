@@ -63,7 +63,9 @@ jobs:
             ninja-build clang lld autoconf automake flex bison gperf help2man \
             pkg-config python3-dev python3-venv \
             libfl2 libfl-dev zlib1g-dev liblz4-dev libelf-dev \
-            libftdi1-dev libusb-1.0-0-dev libboost-regex-dev \
+            libftdi1-dev libusb-1.0-0-dev \
+            libboost-dev libboost-regex-dev libboost-system-dev \
+            libgmp-dev libmpfr-dev \
             device-tree-compiler srecord xxd
 
       - name: Cache Python venv
