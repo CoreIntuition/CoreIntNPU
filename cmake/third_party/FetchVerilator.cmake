@@ -43,23 +43,6 @@ function(coreintnpu_fetch_verilator)
   set(_VLT_URL "https://github.com/verilator/verilator/archive/refs/tags/v${_VLT_VER}.tar.gz")
   set(_VLT_PATCH "${_ARG_COREINTNPU_HW_DIR}/third_party/verilator/0001-Remove-autodetect-of-VERILATOR_ROOT.patch")
 
-  set(_DL_DIR "${_ARG_CACHE_DIR}/downloads")
-  file(MAKE_DIRECTORY "${_DL_DIR}")
-  set(_ARCHIVE "${_DL_DIR}/verilator-${_VLT_VER}.tar.gz")
-  if(NOT EXISTS "${_ARCHIVE}")
-    message(STATUS "[CoreIntNPU Verilator] Downloading verilator-${_VLT_VER}.tar.gz...")
-    file(DOWNLOAD "${_VLT_URL}" "${_ARCHIVE}"
-      EXPECTED_HASH "SHA256=${_VLT_SHA256}"
-      SHOW_PROGRESS
-      STATUS _st
-    )
-    list(GET _st 0 _code)
-    if(NOT _code EQUAL 0)
-      file(REMOVE "${_ARCHIVE}")
-      message(FATAL_ERROR "[CoreIntNPU Verilator] Failed to download Verilator: ${_st}")
-    endif()
-  endif()
-
   file(SHA256 "${_VLT_PATCH}" _patch_hash)
   string(SHA256 _fp_hash "${_VLT_VER}|${CMAKE_CXX_COMPILER}|${_patch_hash}")
   string(SUBSTRING "${_fp_hash}" 0 8 _fp_short)
@@ -145,33 +128,55 @@ ar rcs \"\${OUT_LIB}/libcoreintnpu_verilator_runtime.a\" \"\${RT_OBJS[@]}\"
   file(CHMOD "${_BUILD_RT_SCRIPT}" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
 
   if(NOT TARGET coreintnpu_verilator_external)
-    ExternalProject_Add(coreintnpu_verilator_external
-      DEPENDS coreintnpu_systemc_external
-      PREFIX "${_PREFIX}"
-      URL "${_ARCHIVE}"
-      URL_HASH "SHA256=${_VLT_SHA256}"
-      DOWNLOAD_EXTRACT_TIMESTAMP TRUE
-      SOURCE_DIR "${_PREFIX}/source"
-      STAMP_DIR "${_PREFIX}/stamp"
-      BUILD_IN_SOURCE TRUE
-      INSTALL_DIR "${_INSTALL_DIR}"
-      PATCH_COMMAND
-        "${Python3_EXECUTABLE}" "${_PATCH_SCRIPT}"
-          --src-dir "<SOURCE_DIR>"
-          --patches "${_VLT_PATCH}"
-      CONFIGURE_COMMAND
-        sh -c "autoconf && CC='${CMAKE_C_COMPILER}' CXX='${CMAKE_CXX_COMPILER}' ./configure --prefix='${_INSTALL_DIR}'"
-      BUILD_COMMAND
-        make -j${_NPROC} verilator_exe
-      INSTALL_COMMAND
-        sh -c "make installbin installdata && '${_BUILD_RT_SCRIPT}'"
-      BUILD_BYPRODUCTS
-        "${_VLT_BIN}"
-        "${_VLT_WRAPPER}"
-        "${_VLT_LIB_SC}"
-        "${_VLT_LIB_RT}"
-      USES_TERMINAL_BUILD TRUE
-    )
+    if(EXISTS "${_VLT_BIN}" AND EXISTS "${_VLT_WRAPPER}" AND EXISTS "${_VLT_LIB_SC}" AND EXISTS "${_VLT_LIB_RT}" AND EXISTS "${_VLT_INC}/verilated.h")
+      message(STATUS "[CoreIntNPU Verilator] Using cached install at ${_INSTALL_DIR}")
+      add_custom_target(coreintnpu_verilator_external DEPENDS coreintnpu_systemc_external)
+    else()
+      set(_DL_DIR "${_ARG_CACHE_DIR}/downloads")
+      file(MAKE_DIRECTORY "${_DL_DIR}")
+      set(_ARCHIVE "${_DL_DIR}/verilator-${_VLT_VER}.tar.gz")
+      if(NOT EXISTS "${_ARCHIVE}")
+        message(STATUS "[CoreIntNPU Verilator] Downloading verilator-${_VLT_VER}.tar.gz...")
+        file(DOWNLOAD "${_VLT_URL}" "${_ARCHIVE}"
+          EXPECTED_HASH "SHA256=${_VLT_SHA256}"
+          SHOW_PROGRESS
+          STATUS _st
+        )
+        list(GET _st 0 _code)
+        if(NOT _code EQUAL 0)
+          file(REMOVE "${_ARCHIVE}")
+          message(FATAL_ERROR "[CoreIntNPU Verilator] Failed to download Verilator: ${_st}")
+        endif()
+      endif()
+
+      ExternalProject_Add(coreintnpu_verilator_external
+        DEPENDS coreintnpu_systemc_external
+        PREFIX "${_PREFIX}"
+        URL "${_ARCHIVE}"
+        URL_HASH "SHA256=${_VLT_SHA256}"
+        DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+        SOURCE_DIR "${_PREFIX}/source"
+        STAMP_DIR "${_PREFIX}/stamp"
+        BUILD_IN_SOURCE TRUE
+        INSTALL_DIR "${_INSTALL_DIR}"
+        PATCH_COMMAND
+          "${Python3_EXECUTABLE}" "${_PATCH_SCRIPT}"
+            --src-dir "<SOURCE_DIR>"
+            --patches "${_VLT_PATCH}"
+        CONFIGURE_COMMAND
+          sh -c "autoconf && CC='${CMAKE_C_COMPILER}' CXX='${CMAKE_CXX_COMPILER}' ./configure --prefix='${_INSTALL_DIR}'"
+        BUILD_COMMAND
+          make -j${_NPROC} verilator_exe
+        INSTALL_COMMAND
+          sh -c "make installbin installdata && '${_BUILD_RT_SCRIPT}'"
+        BUILD_BYPRODUCTS
+          "${_VLT_BIN}"
+          "${_VLT_WRAPPER}"
+          "${_VLT_LIB_SC}"
+          "${_VLT_LIB_RT}"
+        USES_TERMINAL_BUILD TRUE
+      )
+    endif()
   endif()
 
   if(NOT TARGET coreintnpu::verilator_lib)
