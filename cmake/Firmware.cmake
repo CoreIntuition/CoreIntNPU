@@ -153,6 +153,7 @@ endfunction()
 #   [OUT_DIR <dir>]
 #   [ITCM_KB 8] [DTCM_KB 32] [STACK_BYTES 128] [HEAP_SIZE ""] [HEAP_LOCATION "DTCM"]
 #   [SEMIHOSTING]
+#   [EXCLUDE_FROM_ALL]
 #   [COPTS <flag1> ...]
 #   [INCLUDES <dir1> ...]
 #   [DEPENDS <dep1> ...]
@@ -161,7 +162,7 @@ endfunction()
 function(coreintnpu_add_firmware_binary)
   cmake_parse_arguments(
     _RULE
-    "SEMIHOSTING"
+    "SEMIHOSTING;EXCLUDE_FROM_ALL"
     "NAME;OUT_DIR;ITCM_KB;DTCM_KB;STACK_BYTES;HEAP_SIZE;HEAP_LOCATION;OUT_ELF_VAR"
     "SRCS;COPTS;INCLUDES;DEPENDS"
     ${ARGN}
@@ -262,7 +263,11 @@ function(coreintnpu_add_firmware_binary)
     VERBATIM
   )
 
-  add_custom_target("${_RULE_NAME}_fw" ALL DEPENDS "${_ELF}" "${_BIN}")
+  if(_RULE_EXCLUDE_FROM_ALL)
+    add_custom_target("${_RULE_NAME}_fw" DEPENDS "${_ELF}" "${_BIN}")
+  else()
+    add_custom_target("${_RULE_NAME}_fw" ALL DEPENDS "${_ELF}" "${_BIN}")
+  endif()
 
   if(_RULE_OUT_ELF_VAR)
     set(${_RULE_OUT_ELF_VAR} "${_ELF}" PARENT_SCOPE)

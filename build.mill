@@ -94,6 +94,46 @@ object hermeticityPlugin extends ScalaModule {
 }
 
 // =============================================================================
+// 1b. ChiselLintPlugin (scalac compiler plugin + unit test)
+// =============================================================================
+object lintPlugin extends ScalaModule {
+  def scalaVersion = Versions.scala
+
+  override def sources = Task.Sources(
+    moduleDir / os.up / "rules" / "chisel_lint" / "ChiselLintPlugin.scala"
+  )
+
+  override def resources = Task.Sources(
+    moduleDir / os.up / "rules" / "chisel_lint" / "scalac-plugin.xml"
+  )
+
+  override def ivyDeps = Agg(
+    ivy"org.scala-lang:scala-compiler:${Versions.scala}",
+    ivy"org.scala-lang:scala-reflect:${Versions.scala}"
+  )
+
+  override def scalacOptions = Seq(
+    "-Xfatal-warnings",
+    "-Xlint:unused",
+    "-deprecation",
+    "-unchecked"
+  )
+
+  object test extends ScalaTests with TestModule.ScalaTest {
+    override def moduleDeps = super.moduleDeps ++ Seq(coreintnpu)
+
+    override def sources = Task.Sources(
+      moduleDir / os.up / os.up / "rules" / "chisel_lint" / "ChiselLintPluginTest.scala"
+    )
+    override def ivyDeps = Agg(
+      ivy"org.scalatest::scalatest:${Versions.scalatest}",
+      ivy"org.scala-lang:scala-compiler:${Versions.scala}",
+      ivy"org.scala-lang:scala-reflect:${Versions.scala}"
+    )
+  }
+}
+
+// =============================================================================
 // 2. Rocket-chip AsyncQueue (8 external Scala files, no hermeticity check)
 // =============================================================================
 object asyncqueue extends ScalaModule {
@@ -186,10 +226,16 @@ object coreintnpu extends ScalaModule {
   )
 
   override def scalacPluginClasspath = Task {
-    super.scalacPluginClasspath() ++ Agg(hermeticityPlugin.jar())
+    super.scalacPluginClasspath() ++ Agg(hermeticityPlugin.jar(), lintPlugin.jar())
   }
 
-  override def scalacOptions = commonScalacOptions ++ Seq("-Xfatal-warnings")
+  override def scalacOptions = Task {
+    commonScalacOptions ++ Seq(
+      "-Xfatal-warnings",
+      s"-Xplugin:${hermeticityPlugin.jar().path}",
+      s"-Xplugin:${lintPlugin.jar().path}"
+    )
+  }
 
   override def forkArgs = chiselRunJvmFlags
 

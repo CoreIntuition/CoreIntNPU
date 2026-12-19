@@ -96,7 +96,7 @@ add_subdirectory(tests/isg)
 add_subdirectory(coreintnpu_test_utils)
 add_subdirectory(fpga)
 add_subdirectory(synthesis/rvv_core_mini/asap7)
-add_subdirectory(tests/cocotb/coreintnpu_dv)
+add_subdirectory(tests/cocotb)
 
 include(EdaWrappers)
 coreintnpu_register_eda_wrappers()

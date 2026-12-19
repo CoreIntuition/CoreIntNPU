@@ -45,13 +45,14 @@ endfunction()
 #   [VOPTS <flag1> ...]
 #   [DEPENDS <target_or_file> ...]
 #   [TRACE]
+#   [EXCLUDE_FROM_ALL]
 #   [JOBS <n>]
 #   [OUT_DIR_VAR <var>]
 # )
 function(coreintnpu_add_cocotb_verilator_model)
   cmake_parse_arguments(
     _RULE
-    "TRACE"
+    "TRACE;EXCLUDE_FROM_ALL"
     "NAME;HDL_TOPLEVEL;VLT_TPL;JOBS;OUT_DIR_VAR"
     "VERILOG_SRCS;DPI_SRCS;VOPTS;DEPENDS"
     ${ARGN}
@@ -123,7 +124,11 @@ function(coreintnpu_add_cocotb_verilator_model)
     VERBATIM
   )
 
-  add_custom_target("${_RULE_NAME}" ALL DEPENDS "${_OUT_BIN}")
+  if(_RULE_EXCLUDE_FROM_ALL)
+    add_custom_target("${_RULE_NAME}" DEPENDS "${_OUT_BIN}")
+  else()
+    add_custom_target("${_RULE_NAME}" ALL DEPENDS "${_OUT_BIN}")
+  endif()
   set_target_properties("${_RULE_NAME}" PROPERTIES
     COREINTNPU_COCOTB_MODEL_DIR "${_OUT_DIR}"
     COREINTNPU_COCOTB_HDL_TOPLEVEL "${_RULE_HDL_TOPLEVEL}"
@@ -141,6 +146,7 @@ endfunction()
 #   [SEED <seed>]
 #   [PYTHONPATH <dir1> ...]
 #   [LABELS <label1> ...]
+#   [NIGHTLY]
 #   [TIMEOUT <seconds>]
 #   [WAVES]
 # )
@@ -150,7 +156,7 @@ function(coreintnpu_add_cocotb_test)
   endif()
   cmake_parse_arguments(
     _RULE
-    "WAVES"
+    "WAVES;NIGHTLY"
     "NAME;MODEL;TEST_MODULE;TESTCASE;SEED;TIMEOUT"
     "PYTHONPATH;LABELS"
     ${ARGN}
@@ -206,7 +212,11 @@ function(coreintnpu_add_cocotb_test)
     COMMAND ${_CMD}
   )
 
-  set(_LABELS "ci;cocotb")
+  if(_RULE_NIGHTLY)
+    set(_LABELS "nightly;cocotb")
+  else()
+    set(_LABELS "ci;cocotb")
+  endif()
   if(_RULE_LABELS)
     list(APPEND _LABELS ${_RULE_LABELS})
   endif()
