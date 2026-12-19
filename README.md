@@ -1,9 +1,11 @@
 # CoreInt NPU
 
-CoreInt NPU is a hardware accelerator for ML inferencing. CoreInt NPU is an Open
-Source IP designed by Google Research and is freely available for integration
-into ultra-low-power System-on-Chips (SoCs) targeting wearable devices such as
-hearables, augmented reality (AR) glasses and smart watches.
+CoreInt NPU is an open-source hardware accelerator IP for ML inferencing
+maintained by CoreIntuition, derived from Google Research's
+[Coral NPU](https://github.com/google-coral/coralnpu) (licensed under the <!-- coreintnpu-rebrand: keep-upstream -->
+Apache License, Version 2.0). It is freely available for integration into
+ultra-low-power System-on-Chips (SoCs) targeting edge and wearable devices such as
+hearables, augmented reality (AR) glasses, and smart watches.
 
 CoreInt NPU is a neural processing unit (NPU), also known as an AI accelerator or
 deep-learning processor. CoreInt NPU is based on the 32-bit RISC-V Instruction Set
@@ -32,11 +34,12 @@ CoreInt NPU offers the following top-level feature set:
 
 ## System Requirements
 
-* Bazel 9.1.0
-* Python 3.9-3.13
+* CMake >= 3.26, Ninja, Clang/GCC
+* Mill (Java 17+) for Chisel RTL generation and `ChiselSim` tests
+* Python 3.10-3.13 (with Cocotb for RTL verification)
 
-See [coreintnpu.dockerfile](utils/coreintnpu.dockerfile) for a detailed list of
-requirements.  Our CI systems run most builds and tests using this image.
+See [coreintnpu.dockerfile](utils/coreintnpu.dockerfile) and
+[CMakePresets.json](CMakePresets.json) for build dependencies and presets.
 
 ## Verification & Testing
 
@@ -49,17 +52,24 @@ corresponding test READMEs:
 ## Quick Start
 
 ```bash
-# Ensure that test suite passes
-bazel run //tests/cocotb:core_mini_axi_sim_cocotb
+# Configure and build with CMake + Ninja + Mill:
+cmake --preset dev
+cmake --build --preset dev -j "$(nproc)"
 
-# Build a binary
-bazel build //examples:coreintnpu_v2_hello_world_add_floats
-
-# Build the Simulator (non-RVV for shorter build time):
-bazel build //tests/verilator_sim:core_mini_axi_sim
+# Generate production SystemVerilog cores:
+cmake --build --preset dev --target coreintnpu_prod_sv -j "$(nproc)"
 
 # Run the binary on the simulator:
-bazel-bin/tests/verilator_sim/core_mini_axi_sim --binary bazel-out/k8-fastbuild-ST-dd8dc713f32d/bin/examples/coreintnpu_v2_hello_world_add_floats.elf
+build/dev/tests/verilator_sim/core_mini_axi_sim --binary build/dev/examples/coreintnpu_v2_hello_world_add_floats.elf
+
+# Run full CI test suite:
+ctest --preset dev -L ci -j 8 --output-on-failure
 ```
 
-![](doc/images/CoreInt_Logo_200px-2x.png)
+## License & Attribution
+
+CoreInt NPU is licensed under the [Apache License, Version 2.0](LICENSE).
+Upstream copyright attributions and derivation details are documented in
+[NOTICE](NOTICE). Prebuilt toolchain releases include third-party components
+under their respective open-source licenses (including GPLv3 for GCC/Binutils/GDB;
+see each GitHub Release for component license texts and corresponding source links).

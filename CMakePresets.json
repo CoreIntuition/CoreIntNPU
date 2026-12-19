@@ -1,0 +1,79 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 26,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "COREINTNPU_DEPS_CACHE_DIR": "$env{HOME}/.cache/coreint-cmake-deps"
+      }
+    },
+    {
+      "name": "dev",
+      "displayName": "CoreIntNPU Dev",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "COREINTNPU_BUILD_TESTS": "ON",
+        "COREINTNPU_ENABLE_VERILATOR": "ON",
+        "COREINTNPU_ENABLE_CHISEL": "ON",
+        "COREINTNPU_ENABLE_SIMULATORS": "ON",
+        "COREINTNPU_ENABLE_COCOTB": "ON"
+      }
+    },
+    {
+      "name": "ci",
+      "displayName": "CoreIntNPU CI",
+      "inherits": "dev",
+      "cacheVariables": {
+        "COREINTNPU_DEPS_CACHE_DIR": "$env{HOME}/.cache/coreint-cmake-deps"
+      }
+    },
+    {
+      "name": "release",
+      "displayName": "CoreIntNPU Release",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "COREINTNPU_BUILD_TESTS": "OFF"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "dev",
+      "configurePreset": "dev"
+    },
+    {
+      "name": "ci",
+      "configurePreset": "ci"
+    },
+    {
+      "name": "release",
+      "configurePreset": "release"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "dev",
+      "configurePreset": "dev",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "ci",
+      "configurePreset": "ci",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}

@@ -24,18 +24,17 @@
 #include "absl/status/status.h"
 #include "sim/coreintnpu_simulator.h"
 
-using coreintnpu::sim::Architecture;
-using coreintnpu::sim::CoreIntNPUSimulator;
-using coreintnpu::sim::CoreIntNPUSimulatorOptions;
-using coreintnpu::sim::CoreIntNPUV2MemoryRegion;
-using coreintnpu::sim::MemoryPermission;
+using Architecture = coreintnpu::sim::Architecture;
+using CoreIntNPUSimulator = coreintnpu::sim::CoreIntNPUSimulator;
+using CoreIntNPUSimulatorOptions = coreintnpu::sim::CoreIntNPUSimulatorOptions;
+using CoreIntNPUV2MemoryRegion = coreintnpu::sim::CoreIntNPUV2MemoryRegion;
+using MemoryPermission = coreintnpu::sim::MemoryPermission;
 
 namespace py = pybind11;
 
 class CoreIntNPUV2SimulatorPy {
  public:
-  explicit CoreIntNPUV2SimulatorPy(
-      const coreintnpu::sim::CoreIntNPUSimulatorOptions& options);
+  explicit CoreIntNPUV2SimulatorPy(const CoreIntNPUSimulatorOptions& options);
   ~CoreIntNPUV2SimulatorPy() = default;
 
   void LoadProgram(const std::string& elf_file_path,
@@ -56,7 +55,7 @@ class CoreIntNPUV2SimulatorPy {
   void WritePtr(uint64_t address, uint64_t ptr_address);
 
  private:
-  coreintnpu::sim::CoreIntNPUSimulator sim_;
+  CoreIntNPUSimulator sim_;
 };
 
 void CoreIntNPUV2SimulatorPy::LoadProgram(const std::string& elf_file_path,
@@ -200,7 +199,7 @@ py::array_t<uint8_t> CoreIntNPUV2SimulatorPy::ReadMemory(uint64_t address,
 }
 
 CoreIntNPUV2SimulatorPy::CoreIntNPUV2SimulatorPy(
-    const coreintnpu::sim::CoreIntNPUSimulatorOptions& options)
+    const CoreIntNPUSimulatorOptions& options)
     : sim_(options) {}
 
 PYBIND11_MODULE(coreintnpu_v2_sim_pybind, module) {

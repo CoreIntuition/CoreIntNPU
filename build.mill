@@ -1,0 +1,283 @@
+// Copyright 2026 CoreIntuition
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package build
+
+import mill._
+import mill.scalalib._
+
+object Versions {
+  val scala = "2.13.18"
+  val chisel = "7.0.0-RC1"
+  val chiselPluginScala = "2.13.6"
+  val firtoolResolver = "2.0.1"
+  val scalatest = "3.2.16"
+}
+
+val commonScalacOptions = Seq(
+  "-Ymacro-annotations",
+  "-explaintypes",
+  "-feature",
+  "-language:reflectiveCalls",
+  "-unchecked",
+  "-deprecation",
+  "-Xcheckinit",
+  "-Xlint:infer-any",
+  "-Xlint:unused"
+)
+
+val chiselRunJvmFlags = Seq(
+  "-XX:ActiveProcessorCount=2",
+  "-XX:CICompilerCount=2",
+  "-Xmx3g",
+  "-Dfile.encoding=UTF-8",
+  "-Duser.timezone=UTC",
+  "-Duser.language=en",
+  "-Duser.country=US"
+)
+
+def isTestScalaFile(p: os.Path): Boolean = {
+  val name = p.last
+  name.endsWith("Test.scala") ||
+    name.endsWith("Spec.scala") ||
+    name.endsWith("TestUtils.scala") ||
+    name == "TestingUtils.scala"
+}
+
+// =============================================================================
+// 1. ChiselHermeticityPlugin (scalac compiler plugin + unit test)
+// =============================================================================
+object hermeticityPlugin extends ScalaModule {
+  def scalaVersion = Versions.scala
+
+  override def sources = Task.Sources(
+    moduleDir / os.up / "rules" / "chisel_hermeticity" / "ChiselHermeticityPlugin.scala"
+  )
+
+  override def resources = Task.Sources(
+    moduleDir / os.up / "rules" / "chisel_hermeticity" / "scalac-plugin.xml"
+  )
+
+  override def ivyDeps = Agg(
+    ivy"org.scala-lang:scala-compiler:${Versions.scala}",
+    ivy"org.scala-lang:scala-reflect:${Versions.scala}"
+  )
+
+  override def scalacOptions = Seq(
+    "-Xfatal-warnings",
+    "-Xlint:unused",
+    "-deprecation",
+    "-unchecked"
+  )
+
+  object test extends ScalaTests with TestModule.ScalaTest {
+    override def sources = Task.Sources(
+      moduleDir / os.up / os.up / "rules" / "chisel_hermeticity" / "ChiselHermeticityPluginTest.scala"
+    )
+    override def ivyDeps = Agg(
+      ivy"org.scalatest::scalatest:${Versions.scalatest}",
+      ivy"org.scala-lang:scala-compiler:${Versions.scala}",
+      ivy"org.scala-lang:scala-reflect:${Versions.scala}"
+    )
+  }
+}
+
+// =============================================================================
+// 1b. ChiselLintPlugin (scalac compiler plugin + unit test)
+// =============================================================================
+object lintPlugin extends ScalaModule {
+  def scalaVersion = Versions.scala
+
+  override def sources = Task.Sources(
+    moduleDir / os.up / "rules" / "chisel_lint" / "ChiselLintPlugin.scala"
+  )
+
+  override def resources = Task.Sources(
+    moduleDir / os.up / "rules" / "chisel_lint" / "scalac-plugin.xml"
+  )
+
+  override def ivyDeps = Agg(
+    ivy"org.scala-lang:scala-compiler:${Versions.scala}",
+    ivy"org.scala-lang:scala-reflect:${Versions.scala}"
+  )
+
+  override def scalacOptions = Seq(
+    "-Xfatal-warnings",
+    "-Xlint:unused",
+    "-deprecation",
+    "-unchecked"
+  )
+
+  object test extends ScalaTests with TestModule.ScalaTest {
+    override def moduleDeps = super.moduleDeps ++ Seq(coreintnpu)
+
+    override def sources = Task.Sources(
+      moduleDir / os.up / os.up / "rules" / "chisel_lint" / "ChiselLintPluginTest.scala"
+    )
+    override def ivyDeps = Agg(
+      ivy"org.scalatest::scalatest:${Versions.scalatest}",
+      ivy"org.scala-lang:scala-compiler:${Versions.scala}",
+      ivy"org.scala-lang:scala-reflect:${Versions.scala}"
+    )
+  }
+}
+
+// =============================================================================
+// 2. Rocket-chip AsyncQueue (8 external Scala files, no hermeticity check)
+// =============================================================================
+object asyncqueue extends ScalaModule {
+  def scalaVersion = Versions.scala
+
+  override def sources = Task.Sources {
+    val dir = sys.env.getOrElse(
+      "COREINTNPU_ASYNCQUEUE_SRC_DIR",
+      throw new RuntimeException("COREINTNPU_ASYNCQUEUE_SRC_DIR env var is not set")
+    )
+    Seq(PathRef(os.Path(dir)))
+  }
+
+  override def ivyDeps = Agg(
+    ivy"org.chipsalliance::chisel:${Versions.chisel}"
+  )
+
+  override def scalacPluginIvyDeps = Agg(
+    ivy"org.chipsalliance:chisel-plugin_${Versions.chiselPluginScala}:${Versions.chisel}"
+  )
+
+  override def scalacOptions = commonScalacOptions ++ Seq("-nowarn")
+}
+
+// =============================================================================
+// 3. CoreIntNPU / CoreIntNPU main Chisel RTL module + ScalaTest/ChiselSim suite
+// =============================================================================
+object coreintnpu extends ScalaModule {
+  def scalaVersion = Versions.scala
+
+  override def moduleDeps = Seq(asyncqueue)
+
+  override def sources = Task.Sources {
+    val root = moduleDir / os.up / "hdl" / "chisel" / "src"
+    val dirs = Seq("common", "bus", "dma", "peripherals", "coreintnpu", "soc")
+    val files = dirs.flatMap { d =>
+      os.walk(root / d)
+        .filter(p => os.isFile(p) && p.ext == "scala" && !isTestScalaFile(p))
+        .sorted
+    }
+    files.map(PathRef(_))
+  }
+
+  def scmRevision = Task.Input {
+    sys.env.getOrElse("COREINTNPU_SCM_REVISION", "f" * 40)
+  }
+
+  override def generatedSources = Task {
+    val rev = scmRevision()
+    val outFile = Task.dest / "CoreIntNPUScmInfo.scala"
+    os.write.over(
+      outFile,
+      s"""package coreintnpu
+         |
+         |class ScmInfo {
+         |    val revision = BigInt("$rev", 16)
+         |}
+         |""".stripMargin
+    )
+    Seq(PathRef(outFile))
+  }
+
+  override def resources = Task.Sources {
+    val resDir = sys.env.getOrElse(
+      "COREINTNPU_CHISEL_RESOURCES_DIR",
+      throw new RuntimeException("COREINTNPU_CHISEL_RESOURCES_DIR env var is not set")
+    )
+    Seq(PathRef(os.Path(resDir)))
+  }
+
+  override def ivyDeps = Agg(
+    ivy"org.chipsalliance::chisel:${Versions.chisel}",
+    ivy"org.chipsalliance::firtool-resolver:${Versions.firtoolResolver}",
+    ivy"com.github.scopt::scopt:3.7.1",
+    ivy"net.jcazevedo::moultingyaml:0.4.2",
+    ivy"io.github.alexarchambault::data-class:0.2.5",
+    ivy"com.lihaoyi::os-lib:0.8.1",
+    ivy"com.lihaoyi::geny:0.7.1",
+    ivy"com.lihaoyi::upickle:2.0.0",
+    ivy"com.outr::moduload:1.1.7",
+    ivy"com.outr::scribe:3.15.2",
+    ivy"org.json4s::json4s-native:4.0.6",
+    ivy"org.apache.commons:commons-lang3:3.11",
+    ivy"org.apache.commons:commons-text:1.10.0",
+    ivy"org.scala-lang:scala-reflect:${Versions.scala}"
+  )
+
+  override def scalacPluginIvyDeps = Agg(
+    ivy"org.chipsalliance:chisel-plugin_${Versions.chiselPluginScala}:${Versions.chisel}"
+  )
+
+  override def scalacPluginClasspath = Task {
+    super.scalacPluginClasspath() ++ Agg(hermeticityPlugin.jar(), lintPlugin.jar())
+  }
+
+  override def scalacOptions = Task {
+    commonScalacOptions ++ Seq(
+      "-Xfatal-warnings",
+      s"-Xplugin:${hermeticityPlugin.jar().path}",
+      s"-Xplugin:${lintPlugin.jar().path}"
+    )
+  }
+
+  override def forkArgs = chiselRunJvmFlags
+
+  // Writes a Java @argfile containing `-cp <colon-separated classpath>` so CMake/Ninja
+  // can invoke Chisel emitters in parallel without Mill daemon lock contention.
+  def writeRunClasspath(outPath: String) = Task.Command {
+    val cp = runClasspath().map(_.path.toString).mkString(":")
+    os.write.over(os.Path(outPath), cp + "\n", createFolders = true)
+    PathRef(os.Path(outPath))
+  }
+
+  object test extends ScalaTests with TestModule.ScalaTest {
+    override def sources = Task.Sources {
+      val root = moduleDir / os.up / os.up / "hdl" / "chisel" / "src"
+      val dirs = Seq("common", "bus", "dma", "peripherals", "coreintnpu", "soc")
+      val files = dirs.flatMap { d =>
+        os.walk(root / d)
+          .filter(p => os.isFile(p) && p.ext == "scala" && isTestScalaFile(p))
+          .sorted
+      }
+      files.map(PathRef(_))
+    }
+
+    override def ivyDeps = Agg(
+      ivy"org.scalatest::scalatest:${Versions.scalatest}",
+      ivy"edu.berkeley.cs::firrtl:5.0.0",
+      ivy"org.antlr:antlr4-runtime:4.13.1",
+      ivy"net.java.dev.jna:jna:5.14.0"
+    )
+
+    override def scalacPluginIvyDeps = Agg(
+      ivy"org.chipsalliance:chisel-plugin_${Versions.chiselPluginScala}:${Versions.chisel}"
+    )
+
+    override def scalacOptions = commonScalacOptions
+
+    override def forkArgs = chiselRunJvmFlags
+
+    def writeTestClasspath(outPath: String) = Task.Command {
+      val cp = runClasspath().map(_.path.toString).mkString(":")
+      os.write.over(os.Path(outPath), cp + "\n", createFolders = true)
+      PathRef(os.Path(outPath))
+    }
+  }
+}
