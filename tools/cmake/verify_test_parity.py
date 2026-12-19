@@ -51,74 +51,81 @@ REQUIRED_SUITES = {
 REQUIRED_NIGHTLY_SUITES = {
     "tests/cocotb": 9,
     "tests/cocotb/csr_test": 3,
-    "tests/cocotb/vme_test": 9,
+    "tests/cocotb/dma": 9,
+    "tests/cocotb/vme_test": 10,
 }
 
 
 def _discover_tests(preset: str, label: str) -> list[str]:
-  res = subprocess.run(
-      ["ctest", "--preset", preset, "-L", label, "-N"],
-      capture_output=True,
-      text=True,
-      check=True,
-  )
-  tests = []
-  for line in res.stdout.splitlines():
-    m = re.match(r"^\s*Test\s+#\d+:\s+(\S+)\s*$", line)
-    if m:
-      tests.append(m.group(1))
-  return tests
+    res = subprocess.run(
+        ["ctest", "--preset", preset, "-L", label, "-N"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    tests = []
+    for line in res.stdout.splitlines():
+        m = re.match(r"^\s*Test\s+#\d+:\s+(\S+)\s*$", line)
+        if m:
+            tests.append(m.group(1))
+    return tests
 
 
-def _check_suites(tests: list[str], required: dict[str, int], label: str) -> bool:
-  # Match longest prefix first so nested suites (e.g. rules/chisel_lint,
-  # tests/cocotb/vme_test) are counted separately from parent prefixes.
-  ordered_prefixes = sorted(required.keys(), key=len, reverse=True)
-  counts: Counter[str] = Counter()
-  for t in tests:
-    for prefix in ordered_prefixes:
-      if t.startswith(prefix + "/"):
-        counts[prefix] += 1
-        break
+def _check_suites(
+    tests: list[str], required: dict[str, int], label: str
+) -> bool:
+    # Match longest prefix first so nested suites (e.g. rules/chisel_lint,
+    # tests/cocotb/vme_test) are counted separately from parent prefixes.
+    ordered_prefixes = sorted(required.keys(), key=len, reverse=True)
+    counts: Counter[str] = Counter()
+    for t in tests:
+        for prefix in ordered_prefixes:
+            if t.startswith(prefix + "/"):
+                counts[prefix] += 1
+                break
 
-  failed = False
-  print(f"Total CTest -L {label} tests discovered: {len(tests)}")
-  for suite, min_cnt in sorted(required.items()):
-    actual = counts[suite]
-    status = "PASS" if actual >= min_cnt else "FAIL"
-    print(f"  [{status}] {suite:32s}: {actual:3d} (expected >= {min_cnt})")
-    if actual < min_cnt:
-      failed = True
-  return not failed
+    failed = False
+    print(f"Total CTest -L {label} tests discovered: {len(tests)}")
+    for suite, min_cnt in sorted(required.items()):
+        actual = counts[suite]
+        status = "PASS" if actual >= min_cnt else "FAIL"
+        print(f"  [{status}] {suite:32s}: {actual:3d} (expected >= {min_cnt})")
+        if actual < min_cnt:
+            failed = True
+    return not failed
 
 
 def main() -> int:
-  parser = argparse.ArgumentParser()
-  parser.add_argument("--preset", default="dev")
-  parser.add_argument(
-      "--require-nightly",
-      action="store_true",
-      help="Also verify nightly Cocotb RTL suite registration (-L nightly).",
-  )
-  args = parser.parse_args()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--preset", default="dev")
+    parser.add_argument(
+        "--require-nightly",
+        action="store_true",
+        help="Also verify nightly Cocotb RTL suite registration (-L nightly).",
+    )
+    args = parser.parse_args()
 
-  ci_tests = _discover_tests(args.preset, "ci")
-  ok = _check_suites(ci_tests, REQUIRED_SUITES, "ci")
+    ci_tests = _discover_tests(args.preset, "ci")
+    ok = _check_suites(ci_tests, REQUIRED_SUITES, "ci")
 
-  if args.require_nightly:
-    nightly_tests = _discover_tests(args.preset, "nightly")
-    # Ensure nightly tests are strictly excluded from -L ci.
-    overlap = sorted(set(ci_tests) & set(nightly_tests))
-    if overlap:
-      print(f"FAIL: nightly tests unexpectedly carry 'ci' label: {overlap}")
-      ok = False
-    ok = _check_suites(nightly_tests, REQUIRED_NIGHTLY_SUITES, "nightly") and ok
+    if args.require_nightly:
+        nightly_tests = _discover_tests(args.preset, "nightly")
+        # Ensure nightly tests are strictly excluded from -L ci.
+        overlap = sorted(set(ci_tests) & set(nightly_tests))
+        if overlap:
+            print(
+                f"FAIL: nightly tests unexpectedly carry 'ci' label: {overlap}"
+            )
+            ok = False
+        ok = _check_suites(
+            nightly_tests, REQUIRED_NIGHTLY_SUITES, "nightly"
+        ) and ok
 
-  if not ok:
-    return 1
-  print("CoreIntNPU CTest parity check PASSED.")
-  return 0
+    if not ok:
+        return 1
+    print("CoreIntNPU CTest parity check PASSED.")
+    return 0
 
 
 if __name__ == "__main__":
-  sys.exit(main())
+    sys.exit(main())

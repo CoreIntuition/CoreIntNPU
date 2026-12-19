@@ -69,6 +69,22 @@ coreintnpu_add_cocotb_verilator_model(
   EXCLUDE_FROM_ALL
 )
 
+coreintnpu_add_chisel_verilog(
+  NAME dma_core_sim_sv
+  EMIT_CLASS dma.DmaCoreEmitter
+  OUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/dma"
+  OUTPUTS DmaCore.sv
+)
+
+coreintnpu_add_cocotb_verilator_model(
+  NAME dma_core_cocotb_model
+  HDL_TOPLEVEL DmaCore
+  VERILOG_SRCS "${CMAKE_CURRENT_BINARY_DIR}/dma/DmaCore.sv"
+  VOPTS ${_COCOTB_COMMON_VERILATOR_OPTS}
+  DEPENDS dma_core_sim_sv
+  EXCLUDE_FROM_ALL
+)
+
 # ==============================================================================
 # Nightly Firmware Programs (EXCLUDE_FROM_ALL; aggregated in coreintnpu_nightly_cocotb_deps)
 # ==============================================================================
@@ -124,6 +140,7 @@ foreach(_vme_fw
     vme_load_store_test
     vme_transpose_test
     vme_mtwiden_test
+    vme_tile_punning_test
 )
   coreintnpu_add_firmware_binary(
     NAME "${_vme_fw}"
@@ -139,6 +156,7 @@ endforeach()
 add_custom_target(coreintnpu_nightly_cocotb_deps
   DEPENDS
     core_mini_axi_cocotb_model
+    dma_core_cocotb_model
     vme_core_mini_axi_cocotb_model
     ${_NIGHTLY_FW_TARGETS}
 )
@@ -146,6 +164,30 @@ add_custom_target(coreintnpu_nightly_cocotb_deps
 # ==============================================================================
 # Nightly Cocotb RTL Test Suites (labeled nightly;cocotb — excluded from PR -L ci)
 # ==============================================================================
+
+# --- DMA descriptor queue and CSR window ---
+foreach(_dma_tc
+    test_dma_submit_backpressure
+    test_dma_queue_back_to_back
+    test_dma_queue_error_flush
+    test_dma_queue_bad_submit_while_running
+    test_dma_window_any_order
+    test_dma_error_while_running
+    test_dma_submit_disabled
+    test_dma_submit_rejects
+    test_dma_csr_readback
+)
+  coreintnpu_add_cocotb_test(
+    NAME "tests/cocotb/dma/${_dma_tc}"
+    MODEL dma_core_cocotb_model
+    TEST_MODULE test_dma_core
+    TESTCASE "${_dma_tc}"
+    SEED 42
+    PYTHONPATH "${CMAKE_CURRENT_SOURCE_DIR}/dma"
+    NIGHTLY
+    LABELS "dma"
+  )
+endforeach()
 
 # --- CoreMiniAxi: scalar BF16, NOP, WFI/IRQ, CSR/MISA/minstret ---
 coreintnpu_add_cocotb_test(
@@ -232,6 +274,7 @@ foreach(_vme_tc
     vme_load_store_test
     vme_transpose_test
     vme_mtwiden_test
+    vme_tile_punning_test
 )
   coreintnpu_add_cocotb_test(
     NAME "tests/cocotb/vme_test/${_vme_tc}"

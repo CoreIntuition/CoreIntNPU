@@ -38,9 +38,13 @@ function(coreintnpu_fetch_spike)
     endif()
   endif()
 
-  set(_SPIKE_COMMIT "93a10ae685ac85bd3d8a62054f8f180a4f76fc82")
-  set(_SPIKE_SHA256 "064f4c1f22005899fa5106b822bfdc7034ffc9babc2f5821771589047f028a66")
+  set(_SPIKE_COMMIT "129eaa195093de986dda812ba283f923f6883062")
+  set(_SPIKE_SHA256 "1151c4b7835002077515db4d5c3fe62416bed81e8c75afd65f70eced82c7c857")
   set(_SPIKE_URL "https://github.com/riscv-software-src/riscv-isa-sim/archive/${_SPIKE_COMMIT}.tar.gz")
+
+  # Spike's source archive omits its Berkeley SoftFloat submodule.
+  set(_SOFTFLOAT_COMMIT "afdc157e71f0d97508301ac0965defead49c679b")
+  set(_SOFTFLOAT_SHA256 "fe5b8f89b44a706c16d1b780dbc8ea119f6e341c3b8d3b3e0952e0e98ba5a829")
 
   set(_PATCH_DIR "${_ARG_COREINTNPU_HW_DIR}/third_party/spike")
   set(_SPIKE_PATCHES
@@ -50,7 +54,6 @@ function(coreintnpu_fetch_spike)
     "${_PATCH_DIR}/0004-Add-custom-CoralNPU-CSRs-and-update-MVENDORID-MARCHI.patch"  # coreintnpu-rebrand: keep-upstream
     "${_PATCH_DIR}/0005-Force-logging-in-vcompress.patch"
     "${_PATCH_DIR}/0006-Hardwire-misa-as-read-only-WARL.patch"
-    "${_PATCH_DIR}/0007-Rename-yield-macro-avoid-boost-std-conflict.patch"
     "${_PATCH_DIR}/0008-Link-libstdc-explicitly-in-LIBS.patch"
     "${_PATCH_DIR}/0009-Fix-Zvt-and-CoralNPU-mstatus-alignment.patch"  # coreintnpu-rebrand: keep-upstream
     "${_PATCH_DIR}/0010-Add-Zvti16i32mm-support.patch"
@@ -58,7 +61,7 @@ function(coreintnpu_fetch_spike)
   )
 
   # Cache key based on commit, compiler, and patch contents.
-  set(_fp "${_SPIKE_COMMIT}|${CMAKE_CXX_COMPILER}")
+  set(_fp "${_SPIKE_COMMIT}|${_SOFTFLOAT_COMMIT}|${CMAKE_CXX_COMPILER}")
   foreach(_p IN LISTS _SPIKE_PATCHES)
     if(EXISTS "${_p}")
       file(SHA256 "${_p}" _ph)
@@ -112,7 +115,20 @@ function(coreintnpu_fetch_spike)
         endif()
       endif()
 
+      ExternalProject_Add(coreintnpu_spike_softfloat
+        PREFIX "${_PREFIX}/softfloat"
+        URL "https://github.com/ucb-bar/berkeley-softfloat-3/archive/${_SOFTFLOAT_COMMIT}.tar.gz"
+        URL_HASH "SHA256=${_SOFTFLOAT_SHA256}"
+        DOWNLOAD_DIR "${_DL_DIR}"
+        DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+        SOURCE_DIR "${_PREFIX}/softfloat/source"
+        CONFIGURE_COMMAND ""
+        BUILD_COMMAND ""
+        INSTALL_COMMAND ""
+      )
+
       ExternalProject_Add(coreintnpu_spike_external
+        DEPENDS coreintnpu_spike_softfloat
         PREFIX "${_PREFIX}"
         URL "${_ARCHIVE}"
         URL_HASH "SHA256=${_SPIKE_SHA256}"
@@ -122,6 +138,9 @@ function(coreintnpu_fetch_spike)
         BINARY_DIR "${_PREFIX}/build"
         INSTALL_DIR "${_INSTALL_DIR}"
         PATCH_COMMAND
+          ${CMAKE_COMMAND} -E copy_directory
+            "${_PREFIX}/softfloat/source" "<SOURCE_DIR>/berkeley-softfloat-3"
+        COMMAND
           "${Python3_EXECUTABLE}" "${_PATCH_SCRIPT}"
             --src-dir "<SOURCE_DIR>"
             --patches ${_SPIKE_PATCHES}
