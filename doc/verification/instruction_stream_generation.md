@@ -20,46 +20,49 @@ Standard test streams have verification gaps:
 The **Constrained-Random Instruction Stream Generator (ISG)** resolves these gaps. It generates short (64 slots by default), self-terminating programs that enforce **straight-line execution invariants** and **sandboxed memory accesses**. Every batch covers 100% of the active instruction alphabet while it exercises back-to-back hazards (see [Dealt-Based Coverage Guarantee](#dealt-based-coverage-guarantee)). The active alphabet excludes privileged and terminating opcodes. Each program runs in lock-step co-simulation against reference instruction set simulators.
 
 ```text
-+----------------------------------------+
-| Chisel Decoder                         |
-| (DecodeInstruction.table)              |
-+----------------------------------------+
-                    |
-                    v
-+----------------------------------------+
-| Alphabet Dumper (DecodeTableDump)      |
-|   -> alphabet_<config>.json            |
-+----------------------------------------+
-                    |
-                    v
-+----------------------------------------+     +----------------------+
-| Instruction Stream Generator (Python)  | <-- | isg_rules.bzl        |
-|  - Dealt partitioning (guaranteed      |     | seed, batch size,    |
-|    active-alphabet coverage)           |     | length, trap rate,   |
-|  - Dispatch-pressure shaping (15 modes)|     | align mode, shaping  |
-|  - Operand constraint engine           |     +----------------------+
-|  - Controlled trap injection           |
-+----------------------------------------+
-                    |
-                    v
-+----------------------------------------+     +----------------------+
-| .S assembly                            | --> | Source validator     |
-|                                        |     | (validator.py)       |
-+----------------------------------------+     +----------------------+
-                    |
-                    v
-+----------------------------------------+
-| coreintnpu_v2_binary -> ELF              |
-+----------------------------------------+
-          |                          |
-          v                          v
-+------------------------+   +------------------------+
-| Post-link checks       |   | UVM 3-way lock-step    |
-| (postlink.py,          |   | co-simulation          |
-|  payload_elf_test.py)  |   | (RVVI vs MPACT vs      |
-| - decode vs. alphabet  |   |  Spike)                |
-| - encoded invariants   |   |                        |
-+------------------------+   +------------------------+
++------------------------------------------------+
+| Hardware BitPat Decoders                       |
+| - DecodeInstruction.table (Scalar Decode.scala)|
+| - RvvInstruction.table (Vector RVV table)      |
+| - VmeInstruction.table (Matrix Zvt table)      |
++------------------------------------------------+
+                        |
+                        v
++------------------------------------------------+
+| Alphabet Dumper (DecodeTableDump)              |
+| -> alphabet_<config>.json                      |
++------------------------------------------------+
+                        |
+                        v
++------------------------------------------------+     +----------------------+
+| Instruction Stream Generator (Python)          | <-- | isg_rules.bzl        |
+|  - Dealt partitioning (guaranteed              |     | seed, batch size,    |
+|    active-alphabet coverage)                   |     | length, trap rate,   |
+|  - Dispatch shaping (15 + 4 RVV + 4 Zvt modes) |     | align mode, shaping  |
+|  - Operand, vector & matrix constraint engine  |     +----------------------+
+|  - 4096-byte tile shadow & definedness tracker |
+|  - Controlled trap injection                   |
++------------------------------------------------+
+                        |
+                        v
++------------------------------------------------+     +----------------------+
+| .S assembly                                    | --> | Source validator     |
+|                                                |     | (validator.py)       |
++------------------------------------------------+     +----------------------+
+                        |
+                        v
++------------------------------------------------+
+| coreintnpu_v2_binary -> ELF                      |
++------------------------------------------------+
+           |                                  |
+           v                                  v
++----------------------------+   +------------------------+
+| Post-link checks           |   | UVM 3-way lock-step    |
+| (postlink.py,              |   | co-simulation          |
+|  payload_elf_test.py)      |   | (RVVI vs MPACT M4 vs   |
+| - decode vs. alphabet      |   |  Spike)                |
+| - encoded invariants       |   |                        |
++----------------------------+   +------------------------+
 ```
 
 ---
@@ -80,15 +83,15 @@ CoreIntNPU uses a Harvard-style memory subsystem that separates instruction and 
   * *Symbol Relocation:* The generator emits no hardcoded numerical addresses. All references use relocatable symbols:
 
     ```assembly
-    la  xb, isg_scratch        # Base pointer for memory fuzzing (.bss in DTCM)
-    la  x5, isg_trap_save      # Base pointer for trap handler log (.bss in DTCM)
-    la  x2, tohost             # HTIF termination mailbox (.htif section in DTCM)
+    la  xB,  isg_scratch       # Base pointer for memory fuzzing (.bss in DTCM)
+    la  x5,  isg_trap_save      # Base pointer for trap handler log (.bss in DTCM)
+    la  x2,  tohost             # HTIF termination mailbox (.htif section in DTCM)
     ```
 
   * *Linker & Build Macro Parameterization:* Linker scripts (`coreintnpu_tcm.ld.tpl`) template `ITCM_ORIGIN` and `DTCM_ORIGIN`. `tests/isg/isg_rules.bzl` provides a `binary_macro` parameter that defaults to `coreintnpu_v2_binary`.
-* **Base Pointer Selection:** For each program, the generator selects a random base address register $x_b \in \{x1 \dots x31\}$ (`base_reg`, which defaults to `x31` / `DATA_BASE_REG` in lower-level helper defaults). It sets `rs1` for all load and store instructions to $x_b$.
-* **Scratchpad Allocation:** The test prologue writes the address of a 64-byte-aligned scratchpad buffer (`isg_scratch`, 2048 bytes) into $x_b$. It also exports the chosen register index as the ELF symbol `isg_base_reg`.
-* **Destination Register Exclusion:** Payload instructions must not use $x_b$ as the destination register `rd`. All other general-purpose registers $\{x1 \dots x31\} \setminus \{x_b\}$ remain in the active GPR pool. Thus, payloads exercise `x31` whenever $x_b \ne x31$. The post-link checker reads `isg_base_reg` from the ELF symbol table. It determines whether an instruction writes a GPR from its encoding (`tests/isg/isa/encoding.py`). It inspects the major opcode and specific subfields rather than a mnemonic list. This check supports new opcodes in known spaces (such as RVV) without code changes. Any instruction in an unclassified opcode space fails verification.
+* **Base Pointer Selection:** Each program selects a random register $x_b \in \{x1 \dots x31\}$ (`base_reg`, default `x31`). All load and store instructions use $x_b$ as the base address register `rs1`.
+* **Scratchpad Allocation:** The prologue writes the 2048-byte `isg_scratch` address into $x_b$. It also exports the register index in the `isg_base_reg` ELF symbol.
+* **Destination Register Exclusion:** Payload instructions must not use $x_b$ as the destination register `rd`. All other registers $\{x1 \dots x31\} \setminus \{x_b\}$ remain available as payload operands and destinations. The post-link checker reads `isg_base_reg` from the ELF symbol table. It determines whether an instruction writes a GPR from its encoding (`tests/isg/isa/encoding.py`). It inspects the major opcode and specific subfields rather than a mnemonic list. This check supports new opcodes in known spaces (such as RVV) without code changes. Any instruction in an unclassified opcode space fails verification.
 * **Bounded Immediate Offsets:** For an access of size $S \in \{1, 2, 4\}$ bytes, the generator constrains the immediate offset. The entire operand stays within the buffer:
   $$\text{offset} \in [0, 2048 - S]$$
 * **Alignment Modes:** CoreIntNPU `LsuV3` queues commands in a circular reservation station and executes them in order through one super-slot. Generation supports four alignment policies:
@@ -121,13 +124,13 @@ Branches are necessary to test branch resolution, dispatch serialization, and pi
 
 * **Instruction Forms:** The generator creates all six Zicsr instructions: `csrrw`, `csrrs`, `csrrc`, and their immediate forms `csrrwi`, `csrrsi`, `csrrci`. Decoder BitPats use wildcards for `funct3[2]`, so the hardware alphabet lists only register forms. The generator splits each entry into register and immediate forms so dealt partitioning covers both.
 * **Write Access (`SAFE_WRITABLE_CSRS_*`):** The generator permits writes only to registers that do not change execution privilege:
-  * `0x001` (`fflags`), `0x002` (`frm`), and `0x003` (`fcsr`).
+  * `0x001` (`fflags`), `0x002` (`frm`), `0x003` (`fcsr`), `0x009` (`vxsat`), and `0x00a` (`vxrm`).
   * `0x340` (`mscratch`), **only with traps disabled**. With traps enabled, `mscratch` holds the save-area pointer for the trap handler. The payload never writes to it.
-* **Read Access (`SAFE_READABLE_CSRS`):** Any instruction with `rd != x0` reads the previous CSR value. Therefore, the CSR must return identical values in RTL, MPACT, and Spike: `misa`, `mie`, `mtvec`, `mscratch`, `mepc`, `mcause`, `mip`, and `frm`.
+* **Read Access (`SAFE_READABLE_CSRS`):** Any instruction with `rd != x0` reads the previous CSR value. Therefore, the CSR must return identical values in RTL, MPACT, and Spike: `misa`, `mie`, `mtvec`, `mscratch`, `mepc`, `mcause`, `mip`, `frm`, `vstart`, `vxrm`, `vl`, `vtype`, `vlenb`, and `mtype`.
   * `mip` shows pending interrupts. Interrupts can depend on cycle timing in RTL, but not in an ISS. `mip` is readable only because ISG programs run without active interrupt sources. CoreIntNPU operates as an accelerator rather than a microcontroller, and ISG does not target interrupts.
   * Programs can read `mepc` and `mcause` before the first trap, and `mscratch` with traps disabled. These reads return reset values. RTL, MPACT, and Spike must agree on these reset values.
-  * `fflags` and `fcsr` are writable but not readable (see Anomaly 3). Writes to these registers must use `rd = x0`.
-  * `fflags` and `fcsr` support only full overwrites (`csrrw` and `csrrwi`). Set or clear instructions (`csrrs`, `csrrc`, and immediate forms) fold diverging accrued flags into the written value, which triggers co-simulation mismatches during writeback.
+  * `fflags`, `fcsr`, and `vxsat` are writable but not readable (see Anomaly 3). Writes to these registers must use `rd = x0`.
+  * `fflags`, `fcsr`, and `vxsat` support only full overwrites (`csrrw` and `csrrwi`). Set or clear instructions (`csrrs`, `csrrc`, and immediate forms) fold diverging accrued flags into the written value, which triggers co-simulation mismatches during writeback.
   * `mtval` is not readable (see Anomaly 1).
 * The generator excludes writes to execution-control or privilege-changing CSRs (`mstatus`, `satp`, `mie`, `mtvec`).
 * **Floating-Point CSR Coverage:** Random writes to `frm` and full overwrites of `fflags` and `fcsr` interleave with floating-point arithmetic. Every floating-point instruction uses a static rounding mode. Therefore, arbitrary `frm` values (including reserved encodings) do not affect arithmetic results. Reading `frm` checks that RTL and ISS models agree on its architectural value.
@@ -184,15 +187,17 @@ To avoid false mismatches from uninitialized state during lock-step co-simulatio
 * The prologue clears floating-point registers `f0` through `f31` to zero (`fmv.w.x fN, x0`).
 * The prologue clears `fcsr` to reset dynamic rounding modes and sticky accrued flags.
 * The prologue initializes `mstatus.FS = Initial` to enable floating-point execution.
+* For vector configurations, the prologue sets `mstatus.VS = Initial` (`0x200`) and clears vector registers `v0` through `v31` to zero (`vmv.v.i vN, 0`).
 
 ---
 
 ## Architectural Coupling: Chisel Decoder as Source of Truth
 
-To prevent coverage drift as the processor changes, tooling extracts the instruction alphabet automatically from the hardware decoder in `hdl/chisel/src/coreintnpu/scalar/Decode.scala`.
+To prevent coverage drift as the processor changes, tooling extracts the instruction alphabet automatically from `hdl/chisel/src/coreintnpu/scalar/Decode.scala` and `hdl/chisel/src/coreintnpu/rvv/RvvInstruction.scala`.
 
 ```text
 hdl/chisel/src/coreintnpu/scalar/Decode.scala
+hdl/chisel/src/coreintnpu/rvv/RvvInstruction.scala
   └── DecodeInstruction.table(p: Parameters): Seq[(String, BitPat)]
             │
             ├──> Chisel Hardware Elaboration (d.elements.foreach / BitPat matching)
@@ -256,6 +261,69 @@ The generator structures instruction streams to target CoreIntNPU structural bot
 
 ---
 
+## RISC-V Vector Extension (zve32f) Support
+
+For vector configurations (`rvv_core_mini_axi`), the ISG supports the RISC-V Vector `zve32f` extension and `Zvfbfmin`/`Zvfbfwma` BF16 vector extensions (524 vector instructions):
+
+### 1. Vector Microarchitecture & Parameters
+
+* **Hardware Parameters:** `VLEN = 128` bits and `ELEN = 32` bits. Hardware supports vector register groups $LMUL \in \{1/4, 1/2, 1, 2, 4, 8\}$ and element widths $SEW \in \{8, 16, 32\}$.
+* **Execution & Dispatch:** The front end dispatches vector instructions through a 1-wide vector issue port to `RvvCore`. Instructions retire out of order into the retirement buffer.
+* **Memory Subsystem:** Vector loads and stores issue from `LsuV3` across the 128-bit `dbus`. Hardware applies byte masking for unit-stride, strided, and indexed memory operations.
+
+### 2. Dynamic Vector State Tracking
+
+Valid RISC-V vector execution requires stateful tracking of configuration registers:
+
+* **Virtual State Tracking:** The generator maintains a compile-time model of `(sew, lmul, vl, vtype)` in `tests/isg/gen/rvv_constraints.py`.
+* **Dynamic Configuration Synthesis:** When a candidate instruction requires specific element widths or register groups, the generator synthesizes `vsetvli` or `vsetivli` instructions to establish valid state.
+* **Architectural Normalization:** Configurations set tail and mask policies to tail-agnostic and mask-agnostic (`ta`, `ma`). This maintains deterministic equivalence across RTL, MPACT, and Spike.
+
+### 3. Vector Memory Sandboxing & Hazard Prevention
+
+* **Footprint Calculation:** For vector loads and stores, the generator computes the total memory span:
+  $$\text{footprint} = \text{max}(0, (\text{vl} - 1) \times \text{stride}) + \text{elem\_bytes}$$
+  All memory operations ensure that $\text{offset} + \text{footprint} \le 2048$ within `isg_scratch`.
+* **Mask Register Protection:** For masked vector instructions, destination registers must not overwrite mask register `v0`.
+* **Overlap Invariants:** Widening and narrowing instructions follow standard RISC-V register overlap rules. Destination groups cannot overlap source operands when element sizes differ.
+
+### 4. Vector Dispatch-Pressure Shaping
+
+Four dedicated vector shaping profiles target vector execution and memory structures:
+
+| Shaping Profile | Instruction Biasing | Targeted Microarchitectural Structure |
+|---|---|---|
+| `rvv_chaining` | Sequential vector RAW dependency chains | Vector register scoreboard forwarding and chaining |
+| `rvv_config_churn` | Alternating `vsetvli` with diverse SEW and LMUL | Vector configuration decode and pipeline flush logic |
+| `rvv_lsu_straddle` | Vector loads and stores crossing 16-byte boundaries | Multi-beat vector LSU transfers across 16-byte `dbus` lines |
+| `rvv_cross_domain` | Interleaved scalar and vector moves or reductions | Scalar-to-vector synchronization and cross-domain stalls |
+
+### 5. Vector State Normalization
+
+* The prologue initializes `mstatus.VS = Initial` (`0x200`) to enable vector instructions.
+* The prologue clears all 32 vector registers `v0` through `v31` to zero using `vsetvli t0, x0, e32, m1, ta, ma` followed by `vmv.v.i vN, 0`.
+
+### 6. Vector-Matrix (Zvt) Dispatch-Pressure Shaping
+
+Four dedicated matrix shaping profiles stress the Vector-Matrix Extension coprocessor pipelines, configuration registers, tile memory, and execution units:
+
+| Shaping Profile | Instruction Biasing | Targeted Microarchitectural Structure |
+|---|---|---|
+| `zvt_accumulate` | Back-to-back matrix multiplies (`vtmmu`, `vtmms`, `vtfmm`) into accumulator tiles with interleaved `vtmv.v.t` reads | Matrix multiply accumulation pipelines, tile hazard bypass networks, and accumulator forwarding |
+| `zvt_config_churn` | Rapid matrix configuration switching (`msetmtype`, `msetmtypei`, `msettn`, `msettm`, `msettk`) interleaved with tile ops | Matrix configuration decode registers, hardware-derived LMUL updates, and epoch pipeline serialization |
+| `zvt_lsu_contention` | Tile loads and stores (`vtle8`/`vtse8`, `vtle16`/`vtse16`, `vtle32`/`vtse32`) interleaved with memory ops | Shared memory crossbar, AXI interconnect contention, multi-beat tile burst sequencing, and STLF |
+| `zvt_mixed` | Balanced mixture of matrix configurations, tile memory transfers, matrix arithmetic, and vector/scalar operations | Full end-to-end multi-domain coprocessor concurrency and hazard resolution |
+
+### 7. Tile Shadow Memory Model & Matrix State Normalization
+
+* **4096-Byte Tile Shadow Model:** The generator maintains a virtual 4096-byte tile shadow memory model (`TileShadow`). This model tracks per-byte definedness and poison state across TE=16 elements and four physical tiles (`mt0`..`mt3`).
+* **Tile Punning Layout:** The model maps row and column addresses under element widths (`TEW = 8, 16, 32`) to physical byte offsets. Writing a tile in one `TEW` (for example, `vtle8`) and reading in another (for example, `vtmv.v.t`) reads initialized data.
+* **Epoch Protection:** Operations within a matrix epoch enforce the hardware-derived LMUL relationship (`LMUL = 1` for SEW8, `LMUL = 2` for SEW16, `LMUL = 4` for SEW32). Any interleaved vector operation that violates epoch safety or `vl != 16` triggers an automated epoch closure sequence (`msetmtypei sew=32, mtwiden=0`).
+* **Prologue Normalization:** When matrix generation is active, the prologue opens an epoch with `msetmtypei sew=32, mtwiden=1`. It zeroes all four `TEW32` tiles (`mt0`..`mt3`) with `vtzero` and closes the epoch. This sequence prevents power-on X-state divergence between RTL and reference models.
+* **Epilogue Observation Flush:** The epilogue walks all defined tile rows and flushes them into vector registers (`vtmv.v.t`). This flush makes tile results observable on RVVI and verifies every tile modification against the MPACT model.
+
+---
+
 ## Mathematical Coverage Closure
 
 The generator provides mathematical coverage guarantees for the instruction alphabet and dispatch-shaping profiles (`tests/isg/validate/coverage.py`):
@@ -311,7 +379,7 @@ The ISG suite provides automated test runners for stress testing and regression 
 
 The CI tranche runner (`//tests/isg:ci_runner`) executes dynamic test tranches in continuous integration:
 
-* Generates 50 pseudo-random binaries across all 13 shaping modes, mixed memory alignment, and architectural traps.
+* Generates 50 pseudo-random binaries across all active shaping modes, mixed memory alignment, and architectural traps.
 * Verifies 100% opcode and shape coverage closure before starting simulation.
 * Runs 3-way lock-step co-simulation across CoreIntNPU RTL, MPACT-Sim, and Spike.
 * Extracts failing program names from UVM logs and prints pinned-seed reproduction commands.
@@ -400,14 +468,14 @@ This log records hardware and simulator behaviors that diverge or require genera
     When `illegalRm` is high, RTL decodes the instruction as illegal and generates a trap.
   * **Reference ISS (MPACT) Behavior:** In `riscv_instruction_helpers.h:500`, MPACT logs an internal error message. It does not raise an illegal instruction exception, and continues simulation with default rounding.
 * **Co-Simulation Discrepancy:** When the ISG generated floating-point instructions with dynamic rounding mode (`dyn`) and random `fcsr.frm` values, RTL generated an illegal instruction trap. MPACT continued simulation without trapping, causing a co-simulation mismatch.
-* **ISG Resolution:** In `tests/isg/gen/constraints.py`, the generator selects only from the five valid static rounding modes: `ROUNDING_MODES = ["rne", "rtz", "rdn", "rup", "rmm"]`. This constraint prevents unintended dynamic rounding traps and maintains full functional coverage of all IEEE 754 hardware rounding modes.
+* **ISG Resolution:** In `tests/isg/gen/constraints.py`, instruction synthesis for all floating-point operations with rounding mode fields uses a static rounding mode, never `dyn`. `ROUNDING_MODES` is currently restricted to `["rne"]`. Static `rdn` and `rup` expose a defect in the reference ISS: host rounding modes leak into subsequent vector floating-point operations and cause false mismatches. After resolution of that defect, re-enable `rtz`, `rdn`, `rup`, and `rmm`.
 
 ### Anomaly 3: Floating-Point Accrued Exception Flag (`fflags` / `fcsr` Inexact `NX`) Divergence
 
 * **Observation:** IEEE 754 floating-point operations set sticky exception flags in `fcsr` and `fflags`. These flags include NX (Inexact), UF (Underflow), OF (Overflow), DZ (Divide by Zero), and NV (Invalid Operation).
   * Some operations (such as square root `fsqrt.s`) set the inexact flag (`NX`, bit 0) in CoreIntNPU hardware according to IEEE 754-2008.
   * Host C++ standard library functions in the reference ISS (MPACT) do not emulate inexact flag accumulation consistently across all operand ranges.
-* **Co-Simulation Discrepancy:** When an ISG program executed a CSR read from `fcsr` (`0x003`) or `fflags` (`0x001`) via `csrrs rd, fcsr, rs1`, RTL retired with `fcsr = 0x1` (`NX` set). MPACT retired with `fcsr = 0x0`. This difference caused a false CSR retirement mismatch.
+* **Co-Simulation Discrepancy:** An ISG program read `fcsr` (`0x003`) or `fflags` (`0x001`) via `csrrs rd, fcsr, rs1`. RTL retired with `fcsr = 0x1` (`NX` set), whereas MPACT retired with `fcsr = 0x0`. This difference caused a false CSR retirement mismatch.
 * **ISG Resolution:** `tests/isg/gen/constraints.py` excludes `0x001` (`fflags`) and `0x003` (`fcsr`) from `SAFE_READABLE_CSRS`. They remain in the writable set. Random overwrites (`csrrw` and `csrrwi`) interleave with floating-point arithmetic, but they always use `rd = x0`. This avoids reading diverging previous values. The generator does not use set or clear forms (`csrrs` and `csrrc`) on these CSRs. Those forms fold diverging previous flags into the written value (for example, `csrrc x0, fcsr, x7` produced RTL `0x10` versus MPACT `0x0`). The source validator and post-link checker reject any non-`x0` destination for these CSRs. Directed tests check flag updates and interlocks (`core_mini_axi_float_csr_test` and `core_mini_axi_frm_test`).
 
 ### Anomaly 4: Scalar `Zfbfmin` Static Rounding Mode & NaN-Boxing Semantics
@@ -425,3 +493,39 @@ This log records hardware and simulator behaviors that diverge or require genera
 * **ISG Resolution:**
   1. Constraints exclude `0x7b2` and `0x7b3` from all CSR pools.
   2. `mscratch` belongs only to `SAFE_WRITABLE_CSRS_NO_TRAP`. In trapping mode, the payload never writes to `mscratch`. The source validator and post-link checker reject any write to `mscratch`.
+
+### Anomaly 6: Spike ISS Support for Zvt Matrix Extension (Draft 0.3 vs Draft 0.4 Reconciliation)
+
+* **Observation:** The RISC-V reference simulator (Spike / `riscv-isa-sim`) implements `RV32IMAFCB` and RVV 1.0. Upstream Spike supports the Vector-Matrix Extension (`ext_zvtbase`, `ext_zvt16t`, `ext_zvt8e`, `ext_zvt16e`, `ext_zvti8i32mm`, `ext_zvtfmm`, `ext_zvtbf16fmm`). However, Spike uses Draft 0.4 encodings under custom opcode `0x0B` (`ROCC` / `custom-0`). CoreIntNPU RTL and MPACT implement Draft 0.3, which uses opcode `0x77` (`OP-VE`) and `LOAD-FP` / `STORE-FP` (`0x07` and `0x27`).
+* **Co-Simulation Discrepancy:** Without instruction adaptation, Spike decoded CoreIntNPU Draft 0.3 opcodes as illegal instructions. This difference prevented unified three-way lockstep co-simulation across RTL, MPACT, and Spike for VME workloads. In addition, executing tile or matmul operations without active tile dimensions (`tn`, `tm`, `tk`) triggered RTL decode check failures.
+* **Resolution:**
+  1. *Spike Custom Instruction Adapter:* `sw/coreintnpu_sim/spike_simulator.cc` and `spike_simulator.h` configure Spike with all Zvt extension flags (`_zvtbase_zvt16t_zvt8e_zvt16e_zvti8i32mm_zvtfmm_zvtbf16fmm`). A runtime translator maps CoreIntNPU Draft 0.3 opcodes (`0x77` `OP-VE` matmuls, `OP-V` config/tile ops, and tile loads/stores) to Draft 0.4 `0x0B` encodings. It also maintains architectural tile state and TSS addressing in lockstep with RTL and MPACT.
+  2. *Hardware & UVM Co-Simulation Fixes:*
+    * Added `+define+ZVTBF16FMM_ON` to both verilator and VCS VME targets in `tests/uvm/BUILD` and `Core.scala`, ensuring BF16 matmuls (`vtfmm.alt.tvv`) generate complete uop sequences and assert `peCmdVld`.
+    * In `hdl/chisel/src/coreintnpu/RetirementBuffer.scala`, architectural `mtype` tracking is registered per ROB tag, ensuring accurate retirement tracking across RVVI during rapid configuration transitions.
+  3. *ISG Dimension Legality Constraints:* In `tests/isg/gen/zvt_constraints.py`, instruction synthesis sets non-zero tile dimensions (`tn > 0`, `tm > 0`, `tk > 0`) via `msettn`, `msettm`, and `msettk`. It sets these dimensions before any tile (`vtzero`, `vtmv.t.v`) or matmul instruction to prevent `check_tn` and `check_tm` decode failures.
+  4. *Unified 3-Way Co-Simulation:* All VME targets have been removed from `rules/uvm_denylist.bzl:SPIKE_DENYLIST`. Unified 3-way lockstep co-simulation (RTL vs MPACT vs Spike) is now active and verified across all Zvt directed probe tests and ISG VME regression suites.
+
+### Anomaly 7: Tile Shadow Memory Model and Data Dependency Tracking
+
+* **Observation:** Hardware matrix tile registers (`mt0`..`mt3`) retain uninitialized SRAM state at power-on. Reading uninitialized or unwritten tile elements into vector registers via `vtmv.v.t` exposes uninitialized X-propagation in RTL versus zero or unmodeled state in the MPACT ISS.
+* **Co-Simulation Discrepancy:** Reading unwritten tile elements into vector registers and retiring them across the RVVI boundary results in false data mismatches between RTL and MPACT.
+* **ISG Resolution:**
+  1. *Prologue Normalization:* The test prologue opens a matrix epoch and zeroes all four TEW32 tiles (`mt0`..`mt3`) using `vtzero`.
+  2. *Virtual Shadow Model:* The generator tracks a 4096-byte virtual tile model (`TileShadow`). It marks rows readable only after initialization via `vtzero`, a tile load (`vtle8`, `vtle16`, `vtle32`), or a matrix multiply (`vtmmu`, `vtmms`, `vtfmm`).
+  3. *Tile Punning Safety:* Modifying tiles with differing element widths (TEW) correctly invalidates or updates overlapping byte spans according to the hardware byte-lane layout.
+
+### Anomaly 8: Hardware-Derived LMUL and VTYPE Invariants
+
+* **Observation:** In the CoreIntNPU VME coprocessor, matrix configuration instructions (`msetmtype` and `msetmtypei`) configure both matrix state (`mtype`) and vector state (`vtype`). Per the Zvt specification, the architectural vector grouping (`LMUL`) is hardware-derived directly from the selected element width (`SEW`):
+  * `SEW = 8` $\implies$ `LMUL = 1`
+  * `SEW = 16` $\implies$ `LMUL = 2`
+  * `SEW = 32` $\implies$ `LMUL = 4`
+* **Co-Simulation Discrepancy:** Vector instructions within a matrix epoch must align their register indices to the hardware-derived `LMUL`. For example, using odd register `v1` when `SEW = 16` (`LMUL = 2`) causes an illegal instruction trap or bank conflict in RTL.
+* **ISG Resolution:** The generator and assembly validator keep a shadow `vstate` synchronized with `msetmtype` and `msetmtypei`. All subsequent vector operations satisfy register alignment for the derived `LMUL`. Between vector and matrix workloads, the generator emits epoch open and close transitions (`vsetivli x0, 0, e32, m1, tu, mu` / `msetmtypei sew=32, mtwiden=0`).
+
+### Anomaly 9: Base Register Invariant for Tile Memory Operations (`vtle` / `vtse`)
+
+* **Observation:** CoreIntNPU tile load and store operations (`vtle8`, `vtle16`, `vtle32`, `vtse8`, `vtse16`, `vtse32`) transfer up to 256 bytes per tile row or column. They transfer data between TCM/SRAM and the matrix register file.
+* **Co-Simulation Discrepancy:** Unconstrained pointer synthesis can point tile transfers outside the `isg_scratch` buffer. Out-of-bounds transfers corrupt the test harness or stack frame, or trigger bus error exceptions.
+* **ISG Resolution:** Tile load and store instructions use the program base register $x_b$ (`rs1 == base_reg`). The generator bounds offsets within `[0, SCRATCH_SIZE - 256]`. The validator and post-link checker enforce `rs1 == base_reg` for all tile memory instructions.

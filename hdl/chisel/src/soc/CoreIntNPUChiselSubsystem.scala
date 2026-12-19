@@ -3,6 +3,7 @@ package coreintnpu.soc
 import chisel3._
 import bus._
 import coreintnpu.Parameters
+import coreintnpu.MemoryMap
 import coreintnpu.MemorySize
 import coreintnpu.CoreTlul
 import common.MuBi4
@@ -16,9 +17,10 @@ class CoreIntNPUChiselSubsystemIO(
   val itcmSize: MemorySize,
   val dtcmSize: MemorySize,
   val xlen: Int = 32,
-  val enableVme: Boolean = false
+  val enableVme: Boolean = false,
+  val memoryMap: MemoryMap = MemoryMap.Default
 ) extends Bundle {
-  val socConfig = SoCChiselConfig(itcmSize, dtcmSize, xlen, enableVme)
+  val socConfig = SoCChiselConfig(itcmSize, dtcmSize, xlen, enableVme, memoryMap)
   val cfg       = socConfig.crossbar
 
   // --- Clocks and Resets ---
@@ -78,10 +80,11 @@ class CoreIntNPUChiselSubsystemIO(
   val ddrCtrlWidth = cfg.devices.find(_.name == "ddr_ctrl").get.width
   val ddrMemWidth  = cfg.devices.find(_.name == "ddr_mem").get.width
   val ddr_ctrl_axi = new AxiMasterIO(xlen, ddrCtrlWidth, p.axi2IdBits)
-  // We specify the 256-bit AXI width and 1-bit ID for DDR here.
-  // The output from the Xbar is 128-bits / 6-bits, and we instantiate
-  // width and TL->AXI bridges elsewhere to adapt the interfaces.
-  val ddr_mem_axi = new AxiMasterIO(xlen, 256, 1)
+  // Native 512-bit AXI width and 1-bit ID for DDR (matches MIG native UI width,
+  // eliminating internal MIG AXI upsizer overhead).
+  // The output from the Xbar is 128-bits, and we instantiate width and TL->AXI
+  // bridges elsewhere to adapt the interfaces.
+  val ddr_mem_axi = new AxiMasterIO(xlen, 512, 1)
 
   // ISP Ports (Manual exposure for FPGA integration)
   // Control Interface (Slave): CPU -> Xbar -> ISP
@@ -110,18 +113,23 @@ class CoreIntNPUChiselSubsystem(
   val dtcmSize: MemorySize,
   val xlen: Int = 32,
   val moduleName: String = "",
-  val enableVme: Boolean = false
+  val enableVme: Boolean = false,
+  val memoryMap: MemoryMap = MemoryMap.Default
 ) extends RawModule {
   val testHarnessSuffix    = if (enableTestHarness) "TestHarness" else ""
   override val desiredName = {
     val xlenSuffix  = if (xlen == 32) "" else s"${xlen}"
     val defaultName =
       if (
-        itcmSize.kBytes == Parameters.itcmSizeKBytesDefault && dtcmSize.kBytes == Parameters.dtcmSizeKBytesDefault
+        memoryMap == MemoryMap.Default &&
+        itcmSize.kBytes == Parameters.itcmSizeKBytesDefault &&
+        dtcmSize.kBytes == Parameters.dtcmSizeKBytesDefault
       ) {
         s"CoreIntNPUChiselSubsystem$xlenSuffix"
       } else if (
-        itcmSize.kBytes == Parameters.itcmSizeKBytesHighmem && dtcmSize.kBytes == Parameters.dtcmSizeKBytesHighmem
+        memoryMap == MemoryMap.Highmem &&
+        itcmSize.kBytes == Parameters.itcmSizeKBytesHighmem &&
+        dtcmSize.kBytes == Parameters.dtcmSizeKBytesHighmem
       ) {
         s"CoreIntNPUChiselSubsystemHighmem$xlenSuffix"
       } else {
@@ -137,10 +145,11 @@ class CoreIntNPUChiselSubsystem(
       itcmSize,
       dtcmSize,
       xlen,
-      enableVme
+      enableVme,
+      memoryMap
     )
   )
-  val socConfig = SoCChiselConfig(itcmSize, dtcmSize, xlen, enableVme)
+  val socConfig = SoCChiselConfig(itcmSize, dtcmSize, xlen, enableVme, memoryMap)
   val cfg       = socConfig.crossbar
 
   /** A helper function to recursively traverse a Chisel Bundle and populate a map with the full
@@ -178,8 +187,8 @@ class CoreIntNPUChiselSubsystem(
     val wide_spi2tlul = instantiateSpiHost("wide_spi2tlul")
 
     // --- 2. Define combined reset (active-low for modules expecting rst_ni) ---
-    // Leave wide_spi2tlul.io.sys_rst_o disconnected so only spi2tlul issues soft resets.
-    val soft_reset     = spi2tlul.io.sys_rst_o
+    // Allow either FTDI spi2tlul or opt-in SOM wide_spi2tlul to issue soft resets.
+    val soft_reset     = spi2tlul.io.sys_rst_o || wide_spi2tlul.io.sys_rst_o
     val raw_combined_n = io.rst_ni.asBool && !soft_reset
     val combined_rst_n = withClockAndReset(io.clk_i, (!raw_combined_n).asAsyncReset) {
       val r1 = RegInit(false.B)
@@ -191,7 +200,16 @@ class CoreIntNPUChiselSubsystem(
 
     // --- 3. Instantiate xbar (with combined reset) ---
     val xbar = withClockAndReset(io.clk_i, (!combined_rst_n).asAsyncReset) {
-      Module(new CoreIntNPUXbar(hostParams, deviceParams, enableTestHarness, itcmSize, dtcmSize))
+      Module(
+        new CoreIntNPUXbar(
+          hostParams,
+          deviceParams,
+          enableTestHarness,
+          itcmSize,
+          dtcmSize,
+          memoryMap
+        )
+      )
     }
 
     // --- 4. Dynamic Module Instantiation helper (with combined reset) ---
@@ -209,6 +227,9 @@ class CoreIntNPUChiselSubsystem(
             core_p.enableVectorBf16 = p.enableVectorBf16
             core_p.enableVme = p.enableVme
             core_p.enableAxiInstructionFetch = p.enableAxiInstructionFetch
+            core_p.enableItcm = p.enableItcm
+            core_p.enableICache = p.enableICache
+            core_p.icacheSizeKBytes = p.icacheSizeKBytes
             core_p.itcmSizeKBytes = itcmSize.kBytes
             core_p.dtcmSizeKBytes = dtcmSize.kBytes
             val coreDevIdBits =
@@ -409,18 +430,18 @@ class CoreIntNPUChiselSubsystem(
     ddr_ctrl_axi_conv.io.tl_d <> ddr_ctrl_buf.io.device.d
     io.ddr_ctrl_axi <> ddr_ctrl_axi_conv.io.axi
 
-    // --- DDR Memory AXI Interface (128-bit TL -> 256-bit TL -> 256-bit AXI) ---
-    // Define parameters for the 256-bit bus that exists AFTER the width bridge.
-    val ddr_mem_256_tlul_p = new bus.TLULParameters(
-      dataBits = 256,
+    // --- DDR Memory AXI Interface (128-bit TL -> 512-bit TL -> 512-bit AXI) ---
+    // Define parameters for the 512-bit bus that exists AFTER the width bridge.
+    val ddr_mem_512_tlul_p = new bus.TLULParameters(
+      dataBits = 512,
       addrBits = xlen,
       idBits = 10
     )
 
-    // Define parameters for the final 256-bit AXI port.
+    // Define parameters for the final 512-bit AXI port.
     val ddr_mem_axi_p = {
       val p = new Parameters(xlen = xlen)
-      p.lsuDataBits = 256
+      p.lsuDataBits = 512
       p.axi2IdBits = 1
       p
     }
@@ -441,13 +462,13 @@ class CoreIntNPUChiselSubsystem(
     ddr_mem_buf.io.spare_rsp_i := 0.U
     ddr_mem_buf.io.host <> xbar.io.devices("ddr_mem")
 
-    // Instantiate the bridge: 128-bit (from xbar) to 256-bit.
-    val ddr_mem_bridge = Module(new TlulWidthBridge(ddr_mem_tlul_p, ddr_mem_256_tlul_p))
+    // Instantiate the bridge: 128-bit (from xbar) to 512-bit.
+    val ddr_mem_bridge = Module(new TlulWidthBridge(ddr_mem_tlul_p, ddr_mem_512_tlul_p))
 
-    // Instantiate the AXI converter: 256-bit TL to 256-bit AXI.
+    // Instantiate the AXI converter: 512-bit TL to 512-bit AXI.
     val ddr_mem_axi_conv = Module(
       new TLUL2Axi(
-        ddr_mem_256_tlul_p,
+        ddr_mem_512_tlul_p,
         ddr_mem_axi_p.axi2DataBits,
         ddr_mem_axi_p.axi2AddrBits,
         ddr_mem_axi_p.axi2IdBits,
@@ -463,7 +484,7 @@ class CoreIntNPUChiselSubsystem(
     ddr_mem_axi_conv.clock := ddr_clk
     ddr_mem_axi_conv.reset := ddr_rst
 
-    // Wire the components together: Xbar (128) -> Buffer -> Bridge -> AXI Conv (256) -> IO (256)
+    // Wire the components together: Xbar (128) -> Buffer -> Bridge -> AXI Conv (512) -> IO (512)
     ddr_mem_bridge.io.tl_h <> ddr_mem_buf.io.device
     ddr_mem_axi_conv.io.tl_a <> ddr_mem_bridge.io.tl_d.a
     ddr_mem_bridge.io.tl_d.d <> ddr_mem_axi_conv.io.tl_d
@@ -524,34 +545,50 @@ class CoreIntNPUChiselSubsystem(
 import coreintnpu.Parameters
 
 abstract class BaseCoreIntNPUChiselSubsystemEmitter {
-  def makeConfig(itcmSize: MemorySize, dtcmSize: MemorySize, xlen: Int): SoCChiselConfig
-  def defaultModuleName(itcmSize: MemorySize, dtcmSize: MemorySize, xlen: Int): String
+  def makeConfig(
+    itcmSize: MemorySize,
+    dtcmSize: MemorySize,
+    xlen: Int,
+    memoryMap: MemoryMap
+  ): SoCChiselConfig
+  def defaultModuleName(
+    itcmSize: MemorySize,
+    dtcmSize: MemorySize,
+    xlen: Int,
+    memoryMap: MemoryMap
+  ): String
 
   def main(args: Array[String]): Unit = {
     val enableTestHarness = args.contains("--enableTestHarness")
 
     // --- Parse command-line arguments for TCM sizes ---
-    var itcmSizeKBytes = Parameters.itcmSizeKBytesDefault // Default ITCM size in KBytes
-    var dtcmSizeKBytes = Parameters.dtcmSizeKBytesDefault // Default DTCM size in KBytes
-    var xlen           = 32
-    var moduleName     = ""
+    var itcmSizeKBytes       = Parameters.itcmSizeKBytesDefault // Default ITCM size in KBytes
+    var dtcmSizeKBytes       = Parameters.dtcmSizeKBytesDefault // Default DTCM size in KBytes
+    var xlen                 = 32
+    var moduleName           = ""
+    var memoryMap: MemoryMap = MemoryMap.Default
     args.sliding(2, 1).foreach {
       case Array("--itcmSizeKBytes", size) => itcmSizeKBytes = size.toInt
       case Array("--dtcmSizeKBytes", size) => dtcmSizeKBytes = size.toInt
       case Array("--xlen", size)           => xlen = size.toInt
       case Array("--moduleName", name)     => moduleName = name
+      case Array("--memoryMap", map)       => memoryMap = MemoryMap.parse(map)
       case _                               =>
+    }
+    args.find(_.startsWith("--memoryMap=")).foreach { arg =>
+      memoryMap = MemoryMap.parse(arg.split("=")(1))
     }
 
     val itcmSize  = MemorySize.fromKBytes(itcmSizeKBytes)
     val dtcmSize  = MemorySize.fromKBytes(dtcmSizeKBytes)
-    val socConfig = makeConfig(itcmSize, dtcmSize, xlen)
+    val socConfig = makeConfig(itcmSize, dtcmSize, xlen, memoryMap)
     if (moduleName.isEmpty) {
-      moduleName = defaultModuleName(itcmSize, dtcmSize, xlen)
+      moduleName = defaultModuleName(itcmSize, dtcmSize, xlen, memoryMap)
     }
 
-    val flagsWithValues = Set("--itcmSizeKBytes", "--dtcmSizeKBytes", "--xlen", "--moduleName")
-    val indicesToSkip   = args.zipWithIndex
+    val flagsWithValues =
+      Set("--itcmSizeKBytes", "--dtcmSizeKBytes", "--xlen", "--moduleName", "--memoryMap")
+    val indicesToSkip = args.zipWithIndex
       .collect {
         case (arg, idx) if flagsWithValues.contains(arg) => Seq(idx, idx + 1)
       }
@@ -562,7 +599,8 @@ abstract class BaseCoreIntNPUChiselSubsystemEmitter {
       case (arg, idx)
           if !indicesToSkip.contains(idx) &&
             !arg.startsWith("--enableTestHarness") &&
-            !arg.startsWith("--enableVme") =>
+            !arg.startsWith("--enableVme") &&
+            !arg.startsWith("--memoryMap=") =>
         arg
     }
 
@@ -583,7 +621,8 @@ abstract class BaseCoreIntNPUChiselSubsystemEmitter {
         dtcmSize,
         xlen,
         moduleName,
-        socConfig.enableVme
+        socConfig.enableVme,
+        memoryMap
       ),
       chiselArgs.toArray
     )
@@ -591,17 +630,31 @@ abstract class BaseCoreIntNPUChiselSubsystemEmitter {
 }
 
 object CoreIntNPUChiselSubsystemEmitter extends BaseCoreIntNPUChiselSubsystemEmitter {
-  override def makeConfig(itcmSize: MemorySize, dtcmSize: MemorySize, xlen: Int): SoCChiselConfig =
-    SoCChiselConfig(itcmSize, dtcmSize, xlen)
+  override def makeConfig(
+    itcmSize: MemorySize,
+    dtcmSize: MemorySize,
+    xlen: Int,
+    memoryMap: MemoryMap
+  ): SoCChiselConfig =
+    SoCChiselConfig(itcmSize, dtcmSize, xlen, memoryMap = memoryMap)
 
-  override def defaultModuleName(itcmSize: MemorySize, dtcmSize: MemorySize, xlen: Int): String = {
+  override def defaultModuleName(
+    itcmSize: MemorySize,
+    dtcmSize: MemorySize,
+    xlen: Int,
+    memoryMap: MemoryMap
+  ): String = {
     val xlenSuffix = if (xlen == 32) "" else s"${xlen}"
     if (
-      itcmSize.kBytes == Parameters.itcmSizeKBytesDefault && dtcmSize.kBytes == Parameters.dtcmSizeKBytesDefault
+      memoryMap == MemoryMap.Default &&
+      itcmSize.kBytes == Parameters.itcmSizeKBytesDefault &&
+      dtcmSize.kBytes == Parameters.dtcmSizeKBytesDefault
     ) {
       s"CoreIntNPUChiselSubsystem$xlenSuffix"
     } else if (
-      itcmSize.kBytes == Parameters.itcmSizeKBytesHighmem && dtcmSize.kBytes == Parameters.dtcmSizeKBytesHighmem
+      memoryMap == MemoryMap.Highmem &&
+      itcmSize.kBytes == Parameters.itcmSizeKBytesHighmem &&
+      dtcmSize.kBytes == Parameters.dtcmSizeKBytesHighmem
     ) {
       s"CoreIntNPUChiselSubsystemHighmem$xlenSuffix"
     } else {
@@ -611,17 +664,31 @@ object CoreIntNPUChiselSubsystemEmitter extends BaseCoreIntNPUChiselSubsystemEmi
 }
 
 object CoreIntNPUChiselSubsystemMatrixEmitter extends BaseCoreIntNPUChiselSubsystemEmitter {
-  override def makeConfig(itcmSize: MemorySize, dtcmSize: MemorySize, xlen: Int): SoCChiselConfig =
-    SoCChiselMatrixConfig(itcmSize, dtcmSize, xlen)
+  override def makeConfig(
+    itcmSize: MemorySize,
+    dtcmSize: MemorySize,
+    xlen: Int,
+    memoryMap: MemoryMap
+  ): SoCChiselConfig =
+    SoCChiselMatrixConfig(itcmSize, dtcmSize, xlen, memoryMap)
 
-  override def defaultModuleName(itcmSize: MemorySize, dtcmSize: MemorySize, xlen: Int): String = {
+  override def defaultModuleName(
+    itcmSize: MemorySize,
+    dtcmSize: MemorySize,
+    xlen: Int,
+    memoryMap: MemoryMap
+  ): String = {
     val xlenSuffix = if (xlen == 32) "" else s"${xlen}"
     if (
-      itcmSize.kBytes == Parameters.itcmSizeKBytesDefault && dtcmSize.kBytes == Parameters.dtcmSizeKBytesDefault
+      memoryMap == MemoryMap.Default &&
+      itcmSize.kBytes == Parameters.itcmSizeKBytesDefault &&
+      dtcmSize.kBytes == Parameters.dtcmSizeKBytesDefault
     ) {
       s"CoreIntNPUChiselSubsystemMatrix$xlenSuffix"
     } else if (
-      itcmSize.kBytes == Parameters.itcmSizeKBytesHighmem && dtcmSize.kBytes == Parameters.dtcmSizeKBytesHighmem
+      memoryMap == MemoryMap.Highmem &&
+      itcmSize.kBytes == Parameters.itcmSizeKBytesHighmem &&
+      dtcmSize.kBytes == Parameters.dtcmSizeKBytesHighmem
     ) {
       s"CoreIntNPUChiselSubsystemMatrixHighmem$xlenSuffix"
     } else {

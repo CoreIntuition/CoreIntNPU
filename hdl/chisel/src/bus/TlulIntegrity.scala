@@ -66,7 +66,7 @@ object Secded {
 /** A parameterized SECDED encoder.
   *
   * @param DATA_W
-  *   The width of the data input. Supported values are 32, 57, 128, 256.
+  *   The width of the data input. Supported values are 32, 57, 64, 128, 256, 512.
   */
 class SecdedEncoder(val DATA_W: Int) extends Module {
   override val desiredName = s"SecdedEncoder_${DATA_W}"
@@ -76,6 +76,7 @@ class SecdedEncoder(val DATA_W: Int) extends Module {
     case 64  => 64 + 7  // 64-bit data uses a 7-bit folded ECC.
     case 128 => 128 + 7 // 128-bit data uses a 7-bit folded ECC.
     case 256 => 256 + 7 // 256-bit data uses a 7-bit folded ECC.
+    case 512 => 512 + 7 // 512-bit data uses a 7-bit folded ECC.
   }
   val ECC_W = IO_W - DATA_W
 
@@ -107,9 +108,15 @@ class SecdedEncoder(val DATA_W: Int) extends Module {
     val ecc =
       io.data_i.asTypeOf(Vec(8, UInt(32.W))).map(x => Secded.ecc39_32(x)(38, 32)).reduce(_ ^ _)
     io.data_o := Cat(ecc, io.data_i)
+  } else if (DATA_W == 512) {
+    // For 512-bit data, we use the "folding" scheme: the data is split into
+    // sixteen 32-bit chunks, and their 7-bit ECC codes are XORed together.
+    val ecc =
+      io.data_i.asTypeOf(Vec(16, UInt(32.W))).map(x => Secded.ecc39_32(x)(38, 32)).reduce(_ ^ _)
+    io.data_o := Cat(ecc, io.data_i)
   } else {
     // Ensure we don't try to synthesize for an unsupported width.
-    assert(false, "Unsupported DATA_W for SecdedEncoder")
+    require(false, "Unsupported DATA_W for SecdedEncoder")
     io.data_o := 0.U // Default assignment to avoid compilation errors
   }
 

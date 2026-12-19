@@ -27,9 +27,9 @@ import sys
 # synthesis, and Cocotb DV.
 REQUIRED_SUITES = {
     "rules/chisel_hermeticity": 1,
-    "hdl/chisel/src/bus": 5,
+    "hdl/chisel/src/bus": 7,
     "hdl/chisel/src/common": 14,
-    "hdl/chisel/src/coreintnpu": 19,
+    "hdl/chisel/src/coreintnpu": 18,
     "hdl/chisel/src/peripherals": 1,
     "hdl/verilog": 1,
     "tests/verilator_sim": 2,
@@ -39,7 +39,7 @@ REQUIRED_SUITES = {
     "sw/utils/nexus_loader": 1,
     "utils": 4,
     "rules": 2,
-    "tests/isg": 9,
+    "tests/isg": 14,
     "coreintnpu_test_utils": 3,
     "fpga": 4,
     "synthesis/rvv_core_mini/asap7": 2,

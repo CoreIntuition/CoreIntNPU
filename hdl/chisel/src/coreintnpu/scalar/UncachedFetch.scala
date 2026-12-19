@@ -340,21 +340,22 @@ class Fetcher(p: Parameters) extends Module {
   })
 
   val lsb = log2Ceil(p.fetchDataBits / 8)
-  assert((p.fetchDataBits == 128 && lsb == 4) || (p.fetchDataBits == 256 && lsb == 5))
+  require((p.fetchDataBits == 128 && lsb == 4) || (p.fetchDataBits == 256 && lsb == 5))
 
-  val maxConcurrentTx = 2
+  val maxConcurrentTx = p.fetchMaxConcurrentTx
   val txidAllocator   = Module(new IndexAllocatorShifting(maxConcurrentTx))
 
-  // The reorder buffer does not flow the response. This serves as the delay
-  // cycle to break the rdata->addr loop.
-  // TODO(davidgao): upgrade ibus and move the delay upstream.
+  // The reorder buffer does not flow the response when ITCM is enabled.
+  // This serves as the delay cycle to break the late ITCM rdata->addr path.
+  // TODO(davidgao): buffer ITCM rdata upstream and enable flowResponse
+  // unconditionally.
   val reorderBuffer = Module(
     new FetchReorderBuffer(
       txidBits = txidAllocator.width,
       addrBits = p.fetchAddrBits,
       dataBits = p.fetchDataBits,
       capacity = maxConcurrentTx,
-      flowResponse = false
+      flowResponse = !p.enableItcm
     )
   )
 
@@ -429,7 +430,7 @@ class FetchControl(p: Parameters) extends Module {
   val lsb = log2Ceil(p.fetchDataBits / 8)
 
   def PredictJump(addr: UInt, inst: UInt): ValidIO[UInt] = {
-    assert(p.instructionBits == 32)
+    require(p.instructionBits == 32)
     val jal    = inst === BitPat("b????????????????????_?????_1101111")
     val immjal = Cat(Fill(12, inst(31)), inst(19, 12), inst(20), inst(30, 21), 0.U(1.W))
     val bxx    = inst === BitPat("b???????_?????_?????_???_?????_1100011") &&
@@ -457,7 +458,7 @@ class FetchControl(p: Parameters) extends Module {
   def Predecode(fetchResponse: FetchResponse): PredecodeOutput = {
     val addr = fetchResponse.addr
     val lsb  = log2Ceil(p.fetchDataBits / 8)
-    assert((p.fetchDataBits == 128 && lsb == 4) || (p.fetchDataBits == 256 && lsb == 5))
+    require((p.fetchDataBits == 128 && lsb == 4) || (p.fetchDataBits == 256 && lsb == 5))
     val baseAddr  = addr(p.fetchAddrBits - 1, lsb)
     val startElem = addr(lsb - 1, lsb - log2Ceil(p.fetchInstrSlots))
 
@@ -508,20 +509,27 @@ class FetchControl(p: Parameters) extends Module {
   val pastBranchOrFlush    = RegInit(false.B)
   val currentBranchOrFlush = io.iflush.valid || io.branch.valid
   val ongoingBranchOrFlush = pastBranchOrFlush || currentBranchOrFlush
+  val pendingJump          = RegInit(false.B)
+  val fetchStopped         = RegInit(false.B)
+  val inFlightValid        = !ongoingBranchOrFlush && !pendingJump && !fetchStopped
 
-  // If we have faulted we should stop making any new attempts until a branch resolves it.
-  val faulted         = RegInit(false.B)
-  val fetchFaultValid = (faulted || (io.fetchData.valid && io.fetchData.bits.fault)) &&
-    !io.branch.valid
-  io.fetchFault := MakeValid(fetchFaultValid, io.fetchData.bits.addr)
+  // If we have faulted we should stop making any new attempts until a branch or flush resolves it.
+  val faulted       = RegInit(false.B)
+  val faultAddr     = RegInit(0.U(p.programCounterBits.W))
+  val canLatchFault = io.fetchData.valid && io.fetchData.bits.fault && inFlightValid
+  val newFault      = !faulted && canLatchFault
+  faultAddr := Mux(newFault, io.fetchData.bits.addr, faultAddr)
+  val fetchFaultValid = (faulted && !currentBranchOrFlush) || canLatchFault
+  io.fetchFault := MakeValid(fetchFaultValid, Mux(faulted, faultAddr, io.fetchData.bits.addr))
   faulted       := fetchFaultValid
 
   val sufficientBuffer = io.bufferRequest.nReady >= predecode.count
-  io.fetchData.ready := sufficientBuffer || fetchFaultValid
-  // Send out results. All branch or flush, current or past, will make us
-  // discard results.
+  io.fetchData.ready := sufficientBuffer || fetchFaultValid || !inFlightValid
+  // Send out results. Discard when faulted or when in-flight fetches are
+  // invalidated by a branch/flush, a pending jump redirect behind
+  // ongoingFetch, or a prior control-flow stop.
   // TODO(davidgao): ForceZero it when invalid?
-  val writeToBuffer = io.fetchData.fire && !fetchFaultValid && !ongoingBranchOrFlush
+  val writeToBuffer = io.fetchData.fire && !fetchFaultValid && inFlightValid
   val nValid        = Mux(writeToBuffer, predecode.count, 0.U)
   io.bufferRequest.nValid := nValid
 
@@ -530,8 +538,7 @@ class FetchControl(p: Parameters) extends Module {
   // PC is initialized with the CSR value below upon leaving reset.
   val pc = RegInit(MakeInvalid(UInt(32.W)))
 
-  val newStop      = writeToBuffer && predecode.hasStopped
-  val fetchStopped = RegInit(false.B)
+  val newStop = writeToBuffer && predecode.hasStopped
   fetchStopped := (fetchStopped || newStop) && !currentBranchOrFlush
 
   // Past branch or flush doesn't block us from initiating new fetches.
@@ -581,13 +588,11 @@ class FetchControl(p: Parameters) extends Module {
   pastBranchOrFlush := ongoingBranchOrFlush && !newFetchInitiated
 
   // Similarly, whenever we write a fetched jump, we need to flush until we initiate a new fetch
-  val newJump     = writeToBuffer && predecode.hasJumped
-  val pendingJump = RegInit(false.B)
+  val newJump = writeToBuffer && predecode.hasJumped
   pendingJump := (pendingJump || newJump) && !newFetchInitiated
 
   io.fetchAddr <> MakeIrrevocable(fetch)
-  io.flushTx := ongoingBranchOrFlush || pendingJump || newJump || fetchStopped || newStop
-  val inFlightValid = !ongoingBranchOrFlush && !pendingJump && !fetchStopped
+  io.flushTx       := ongoingBranchOrFlush || pendingJump || newJump || fetchStopped || newStop
   io.inFlightValid := inFlightValid
   io.nextPc        := Mux(inFlightValid && ongoingFetch.valid, ongoingFetch.bits, pcNext)
 }

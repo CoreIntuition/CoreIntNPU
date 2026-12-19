@@ -22,7 +22,7 @@ create_clock -period 200.00 -name ISP_DVP_PCLK -waveform {0 100.0} [get_ports IS
 # Generated Clocks
 create_generated_clock -name clk_main [get_pin i_clkgen/i_clkgen/pll/CLKOUT0]
 create_generated_clock -name clk_spim [get_pin i_clkgen/i_clkgen/pll/CLKOUT2]
-create_generated_clock -name clk_aon  [get_pin i_clkgen/i_clkgen/pll/CLKOUT4]
+create_generated_clock -name clk_isp  [get_pin i_clkgen/i_clkgen/pll/CLKOUT4]
 
 # Reset
 set_property -dict { PACKAGE_PIN AR19 IOSTANDARD LVCMOS18 } [get_ports { rst_ni }];
@@ -121,7 +121,7 @@ set_property CLOCK_DEDICATED_ROUTE FALSE [get_nets ISP_DVP_PCLK_IBUF_inst/O]
 set_clock_groups -asynchronous \
   -group [get_clocks -quiet clk_main] \
   -group [get_clocks -quiet -filter {NAME =~ *spim*}] \
-  -group [get_clocks -quiet clk_aon] \
+  -group [get_clocks -quiet clk_isp] \
   -group [get_clocks -quiet sys_clk_pin] \
   -group [get_clocks -quiet -include_generated_clocks c0_sys_clk_p] \
   -group [get_clocks -quiet spi_clk_i] \
@@ -144,10 +144,6 @@ set_property -dict { PACKAGE_PIN AY40 IOSTANDARD LVCMOS18 } [get_ports { spim_sc
 set_property -dict { PACKAGE_PIN BA40 IOSTANDARD LVCMOS18 } [get_ports { spim_csb_o }];  # PMOD4_8 (CS)
 set_property -dict { PACKAGE_PIN AW36 IOSTANDARD LVCMOS18 } [get_ports { gpio[2] }];     # PMOD4_9
 set_property -dict { PACKAGE_PIN BC40 IOSTANDARD LVCMOS18 } [get_ports { gpio[3] }];     # PMOD4_10
-
-# Proactively replicate high-fanout drivers feeding 512-bit DDR write data/strobe bus (250MHz DDR clock)
-set_property MAX_FANOUT 16 [get_nets -quiet -hierarchical -filter {NAME =~ *USE_UPSIZER.upsizer_d2*wdata*}]
-set_property MAX_FANOUT 16 [get_nets -quiet -hierarchical -filter {NAME =~ *USE_UPSIZER.upsizer_d2*wstrb*}]
 
 # Enforce all on-chip memories in URAM (192 URAM288 blocks = 15% device URAM, 0 BRAMs)
 set_property RAM_STYLE ultra [get_cells -quiet -hierarchical -filter {NAME =~ *sram*mem_reg*}]

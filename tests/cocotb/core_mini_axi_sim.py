@@ -29,7 +29,8 @@ from cocotb.triggers import ClockCycles
 
 def _is_rvv_core(fixture) -> bool:
     if hasattr(fixture, "core_mini_axi"):
-        return "Rvv" in fixture.core_mini_axi.dut._name
+        name = fixture.core_mini_axi.dut._name
+        return "Rvv" in name or "Vme" in name
     return True
 
 
@@ -92,6 +93,123 @@ async def core_mini_axi_run_wfi_in_all_slots(fixture):
             await fixture.core_mini_axi.wait_for_halted()
         else:
             await fixture.run_to_halt()
+
+
+@coreintflow_test
+async def core_mini_axi_wfi_irq_test(fixture):
+    """Tests that waking WFI with MIE=1 via a 1-cycle IRQ traps before after_wfi."""
+    if not hasattr(fixture, "core_mini_axi"):
+        return
+    r = runfiles.Create()
+    await fixture.load_elf_and_lookup_symbols(
+        r.Rlocation("coreintnpu_hw/tests/cocotb/wfi_irq_test.elf"),
+        [
+            "after_wfi", "trap_info", "isr_ran", "result_after_wfi",
+            "mstatus_after_wfi"
+        ],
+    )
+    await fixture.run_to_wfi()
+    await fixture.core_mini_axi.raise_irq(cycles=1)
+    await fixture.core_mini_axi.wait_for_halted()
+
+    assert not fixture.fault(), "Expected clean halt without fault"
+    isr_ran = int(await fixture.read_word("isr_ran"))
+    result_after_wfi = int(await fixture.read_word("result_after_wfi"))
+    mcause, mepc, mtval, isr_mstatus = (await
+                                        fixture.read("trap_info",
+                                                     16)).view(np.uint32)
+    mstatus_after_wfi = int(await fixture.read_word("mstatus_after_wfi"))
+
+    assert isr_ran == 1, f"Expected isr_ran == 1, got {isr_ran}"
+    assert result_after_wfi == 1, (
+        f"Expected result_after_wfi == 1 (ISR before after_wfi), got {result_after_wfi}"
+    )
+    assert int(
+        mcause
+    ) == 0x8000000B, f"Expected mcause=0x8000000b, got {hex(int(mcause))}"
+    assert int(mepc) == fixture.symbols["after_wfi"], (
+        f"Expected mepc={hex(fixture.symbols['after_wfi'])}, got {hex(int(mepc))}"
+    )
+    assert int(mtval) == 0, f"Expected mtval=0, got {hex(int(mtval))}"
+    assert (int(isr_mstatus) & 0x8) == 0, (
+        f"Expected MIE cleared inside ISR, mstatus={hex(int(isr_mstatus))}"
+    )
+    assert (int(isr_mstatus) & 0x80) != 0, (
+        f"Expected MPIE set inside ISR, mstatus={hex(int(isr_mstatus))}"
+    )
+    assert (mstatus_after_wfi & 0x8) != 0, (
+        f"Expected MIE restored after mret, mstatus={hex(mstatus_after_wfi)}"
+    )
+
+
+@coreintflow_test
+async def core_mini_axi_multi_irq_priority_test(fixture):
+    """Tests MEI > MSI > MTI priority and straight-line interruptibility."""
+    if not hasattr(fixture, "core_mini_axi"):
+        return
+    r = runfiles.Create()
+    await fixture.load_elf_and_lookup_symbols(
+        r.Rlocation("coreintnpu_hw/tests/cocotb/multi_irq_priority_test.elf"),
+        [
+            "after_wfi", "after_csrs_start", "after_csrs", "irq_count",
+            "count_at_after_wfi", "count_at_straight_line", "irq_causes",
+            "irq_mepcs", "irq_fflags"
+        ],
+    )
+    await fixture.run_to_wfi()
+
+    dut = fixture.core_mini_axi.dut
+    try:
+        dut.io_irq.value = 1
+        dut.io_software_irq.value = 1
+        dut.io_timer_irq.value = 1
+        await fixture.core_mini_axi.wait_for_halted()
+    finally:
+        dut.io_irq.value = 0
+        dut.io_software_irq.value = 0
+        dut.io_timer_irq.value = 0
+
+    assert not fixture.fault(), "Expected clean halt without fault"
+    irq_count = int(await fixture.read_word("irq_count"))
+    count_at_after_wfi = int(await fixture.read_word("count_at_after_wfi"))
+    count_at_straight_line = int(
+        await fixture.read_word("count_at_straight_line")
+    )
+    causes = [
+        int(x) for x in (await fixture.read("irq_causes", 16)).view(np.uint32)
+    ]
+    mepcs = [
+        int(x) for x in (await fixture.read("irq_mepcs", 16)).view(np.uint32)
+    ]
+    fflags = [
+        int(x) for x in (await fixture.read("irq_fflags", 16)).view(np.uint32)
+    ]
+
+    assert irq_count == 4, f"Expected 4 interrupts total, got {irq_count}"
+    assert count_at_after_wfi == 3, (
+        f"Expected 3 traps before after_wfi, got {count_at_after_wfi}"
+    )
+    assert count_at_straight_line == 4, (
+        f"Expected straight-line trap before mpause, got {count_at_straight_line}"
+    )
+    assert causes == [0x8000000B, 0x80000003, 0x80000007, 0x8000000B], (
+        f"Expected causes [MEI, MSI, MTI, MEI], got {[hex(c) for c in causes]}"
+    )
+    assert (fflags[3] & 0x1) != 0, (
+        f"Expected NX flag set before 4th ISR (FloatCore drained), got fflags={hex(fflags[3])}"
+    )
+    after_wfi = fixture.symbols["after_wfi"]
+    assert mepcs[:3] == [after_wfi, after_wfi, after_wfi], (
+        f"Expected mepcs[:3] == {hex(after_wfi)}, got {[hex(m) for m in mepcs[:3]]}"
+    )
+    assert (
+        fixture.symbols["after_csrs_start"] <= mepcs[3] <=
+        fixture.symbols["after_csrs"]
+    ), (
+        f"Expected straight-line mepc in "
+        f"[{hex(fixture.symbols['after_csrs_start'])}, {hex(fixture.symbols['after_csrs'])}], "
+        f"got {hex(mepcs[3])}"
+    )
 
 
 @coreintflow_test
@@ -403,32 +521,34 @@ async def core_mini_axi_float_hazard_test(fixture):
 async def unreachable_prefetch_fault(fixture):
     r = runfiles.Create()
     cases = [
-        ('mpause', 0),
-        ('jalr', 0),
-        ('branch_forward', 0),
-        ('branch_backward', 0),
-        ('ebreak', 0),
-        ('ecall', 1),
-        # ('vill1', 1),
-        ('vill2', 1),
-        ('unimp', 1),
-        ('load', 1),
-        ('store', 1),
-        ('csrr', 1),
-        ('csrw', 1),
+        ('direct_iaf', 1, 0),
+        ('mpause', 0, 0),
+        ('jalr', 0, 0),
+        ('branch_forward', 0, 0),
+        ('branch_backward', 0, 0),
+        ('ebreak', 0, 0),
+        ('ecall', 0, 1),
+        # ('vill1', 0, 1),
+        ('vill2', 0, 1),
+        ('unimp', 0, 1),
+        ('load', 0, 1),
+        ('store', 0, 1),
+        ('csrr', 0, 1),
+        ('csrw', 0, 1),
     ]
     await fixture.load_elf_and_lookup_symbols(
         r.Rlocation('coreintnpu_hw/tests/cocotb/unreachable_prefetch_fault.elf'),
-        ['impl', 'iaf_count', 'other_count'] + [c for c, _ in cases] + ['wfi'],
+        ['impl', 'iaf_count', 'other_count'] + [c for c, _, _ in cases] +
+        ['wfi'],
     )
 
-    for c, expected_exceptions in tqdm.tqdm(cases):
+    for c, expected_iaf, expected_other in tqdm.tqdm(cases):
         await fixture.write_ptr('impl', c)
         await fixture.run_to_halt()
         iaf_count = await fixture.read_word('iaf_count')
         other_count = await fixture.read_word('other_count')
-        assert iaf_count == 0
-        assert other_count == expected_exceptions
+        assert iaf_count == expected_iaf
+        assert other_count == expected_other
 
     for c in tqdm.tqdm(['wfi']):
         await fixture.write_ptr('impl', c)
@@ -518,8 +638,8 @@ async def core_mini_axi_minstret_test(fixture):
     r = runfiles.Create()
     elf_path = r.Rlocation("coreintnpu_hw/tests/cocotb/minstret_test.elf")
 
-    await fixture.load_elf_and_lookup_symbols(
-        elf_path, symbols=['minstret_val']
+    symbols = await fixture.load_elf_and_lookup_symbols(
+        elf_path, symbols=['minstret_val', '__init_array_start__']
     )
 
     # Run the test to halt (mpause)
@@ -529,8 +649,16 @@ async def core_mini_axi_minstret_test(fixture):
 
     logging.info(f"minstret_val read from memory: {minstret_val}")
 
-    # We assert strictly equal to 118 (master behavior) to catch timing-fix changes that violate architectural contract.
-    assert minstret_val == 118
+    # In ITCM (__init_array_start__ < 0x800), the linker relaxes both
+    # `la s0/s1, __init_array_{start,end}__` in coreintnpu_start.S to single
+    # `li` instructions (118 retired). In no-ITCM/EXTMEM (0x20000000), each
+    # remains a 2-instruction `auipc` + `addi` pair (+2 -> 120 retired).
+    expected_minstret = (
+        120 if symbols['__init_array_start__'] >= 0x800 else 118
+    )
+    assert minstret_val == expected_minstret, (
+        f"Expected minstret={expected_minstret}, got {minstret_val}"
+    )
 
 
 @coreintflow_test
@@ -1107,9 +1235,10 @@ async def core_mini_axi_retire_buffer_full_illegal_inst_test(fixture):
     with open(elf_path, "rb") as f:
         trap_info_addr = core_mini_axi.lookup_symbol(f, "trap_info")
         illegal_inst_addr = core_mini_axi.lookup_symbol(f, "illegal_inst")
+        ext_scratch_addr = core_mini_axi.lookup_symbol(f, "ext_scratch")
 
-    # Initialize external memory at 0x20000000
-    await core_mini_axi.write_word(0x20000000, 0x12345678)
+    # Initialize external memory scratch word
+    await core_mini_axi.write_word(ext_scratch_addr, 0x12345678)
     await core_mini_axi.write(trap_info_addr, np.zeros(4, dtype=np.uint32))
 
     await core_mini_axi.execute_from(entry_point)
@@ -1125,6 +1254,69 @@ async def core_mini_axi_retire_buffer_full_illegal_inst_test(fixture):
     assert trap_count == 1, f"Expected 1 trap, got {trap_count}"
     assert mcause == 2, f"Expected mcause=2 (Illegal instruction), got {mcause}"
     assert mepc == illegal_inst_addr, f"Expected mepc={hex(illegal_inst_addr)}, got {hex(mepc)}"
+
+
+@coreintflow_test(write_delay_cycles=50)
+async def core_mini_axi_retire_buffer_full_fetch_fault_test(fixture):
+    """Verifies a fetch fault waits when RetirementBuffer is full (nSpace == 0)."""
+    if not hasattr(fixture, "core_mini_axi"):
+        return
+    core_mini_axi = fixture.core_mini_axi
+    r = runfiles.Create()
+
+    elf_path = r.Rlocation(
+        "coreintnpu_hw/tests/cocotb/retire_buffer_full_fetch_fault.elf"
+    )
+    if not elf_path:
+        raise ValueError("elf_path must consist a valid path")
+    with open(elf_path, "rb") as f:
+        entry_point = await core_mini_axi.load_elf(f)
+
+    with open(elf_path, "rb") as f:
+        trap_info_addr = core_mini_axi.lookup_symbol(f, "trap_info")
+        prologue_saved_addr = core_mini_axi.lookup_symbol(f, "prologue_saved")
+        addi_result_addr = core_mini_axi.lookup_symbol(f, "addi_result")
+        after_jump_addr = core_mini_axi.lookup_symbol(f, "after_jump")
+        ext_scratch_addr = core_mini_axi.lookup_symbol(f, "ext_scratch")
+
+    await core_mini_axi.write_word(ext_scratch_addr, 0)
+    await core_mini_axi.write(trap_info_addr, np.zeros(5, dtype=np.uint32))
+    await core_mini_axi.write_word(prologue_saved_addr, 0)
+    await core_mini_axi.write_word(addi_result_addr, 0)
+
+    await core_mini_axi.execute_from(entry_point)
+    await core_mini_axi.wait_for_wfi()
+
+    trap_info = (await core_mini_axi.read(trap_info_addr, 20)).view(np.uint32)
+    mcause, mepc, mtval, saved_ra, trap_count = [int(x) for x in trap_info]
+    prologue_saved = int((await core_mini_axi.read(prologue_saved_addr,
+                                                   4)).view(np.uint32)[0])
+    addi_result = int((await core_mini_axi.read(addi_result_addr,
+                                                4)).view(np.uint32)[0])
+    ext_word = int((await core_mini_axi.read(ext_scratch_addr,
+                                             4)).view(np.uint32)[0])
+
+    logging.info(
+        f"FETCH FAULT FULL ROB: prologue_saved={hex(prologue_saved)}, "
+        f"trap_count={trap_count}, mcause={mcause}, mepc={hex(mepc)}, "
+        f"mtval={hex(mtval)}, saved_ra={hex(saved_ra)}, "
+        f"addi_result={addi_result}, ext_word={hex(ext_word)}"
+    )
+
+    assert prologue_saved == 0x55AA1234, (
+        f"Expected prologue_saved=0x55aa1234, got {hex(prologue_saved)}"
+    )
+    assert trap_count == 1, f"Expected 1 trap, got {trap_count}"
+    assert mcause == 1, f"Expected mcause=1 (Instruction access fault), got {mcause}"
+    assert mepc == 0x40000000, f"Expected mepc=0x40000000, got {hex(mepc)}"
+    assert mtval == 0x40000000, f"Expected mtval=0x40000000, got {hex(mtval)}"
+    assert saved_ra == after_jump_addr, (
+        f"Expected saved_ra={hex(after_jump_addr)}, got {hex(saved_ra)}"
+    )
+    assert addi_result == 14, f"Expected addi_result=14, got {addi_result}"
+    assert ext_word == 0xDEADBEEF, (
+        f"Expected ext_word=0xdeadbeef, got {hex(ext_word)}"
+    )
 
 
 @coreintflow_test

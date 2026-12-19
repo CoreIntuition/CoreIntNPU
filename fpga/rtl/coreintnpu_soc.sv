@@ -76,6 +76,12 @@ module coreintnpu_soc #(
     output logic io_fault,
     input ddr_clk_i,
     input ddr_rst,
+    input ddr_calib_done_i,
+    input ddr_scrub_busy_i,
+    input ddr_scrub_done_i,
+    input ddr_scrub_err_i,
+    output logic [2:0] ddr_bank_o,
+    output logic ddr_gate_slverr_o,
     output io_ddr_ctrl_axi_aw_valid,
     input io_ddr_ctrl_axi_aw_ready,
     output [AddrWidth-1:0] io_ddr_ctrl_axi_aw_bits_addr,
@@ -129,9 +135,9 @@ module coreintnpu_soc #(
     io_ddr_mem_axi_aw_bits_region,
     output io_ddr_mem_axi_w_valid,
     input io_ddr_mem_axi_w_ready,
-    output [255:0] io_ddr_mem_axi_w_bits_data,
+    output [511:0] io_ddr_mem_axi_w_bits_data,
     output io_ddr_mem_axi_w_bits_last,
-    output [31:0] io_ddr_mem_axi_w_bits_strb,
+    output [63:0] io_ddr_mem_axi_w_bits_strb,
     input io_ddr_mem_axi_b_valid,
     output io_ddr_mem_axi_b_ready,
     input [0:0] io_ddr_mem_axi_b_bits_id,
@@ -150,7 +156,7 @@ module coreintnpu_soc #(
     io_ddr_mem_axi_ar_bits_region,
     input io_ddr_mem_axi_r_valid,
     output io_ddr_mem_axi_r_ready,
-    input [255:0] io_ddr_mem_axi_r_bits_data,
+    input [511:0] io_ddr_mem_axi_r_bits_data,
     input [0:0] io_ddr_mem_axi_r_bits_id,
     input [1:0] io_ddr_mem_axi_r_bits_resp,
     input io_ddr_mem_axi_r_bits_last,
@@ -226,7 +232,13 @@ module coreintnpu_soc #(
       .rst_ni(rst_ni),
       .tl_i(tl_clk_table_h2d),
       .tl_o(tl_clk_table_d2h),
-      .intg_error_o()
+      .intg_error_o(),
+      .ddr_calib_done_i(ddr_calib_done_i),
+      .ddr_scrub_busy_i(ddr_scrub_busy_i),
+      .ddr_scrub_done_i(ddr_scrub_done_i),
+      .ddr_scrub_err_i(ddr_scrub_err_i),
+      .ddr_bank_o(ddr_bank_o),
+      .ddr_gate_slverr_o(ddr_gate_slverr_o)
   );
 
   i2c_master_top i_i2c_master (

@@ -35,6 +35,8 @@ foreach(_spec
   "postlink_test|validate/postlink_test.py"
   "shaping_test|gen/shaping_test.py"
   "traps_test|gen/traps_test.py"
+  "rvv_constraints_test|gen/rvv_constraints_test.py"
+  "zvt_constraints_test|gen/zvt_constraints_test.py"
 )
   string(REPLACE "|" ";" _parts "${_spec}")
   list(GET _parts 0 _tname)
@@ -75,6 +77,26 @@ if(COREINTNPU_ENABLE_CHISEL)
     set_tests_properties("tests/isg/${_tname}" PROPERTIES
       LABELS "ci;python;isg;chisel"
       ENVIRONMENT "${_ISG_ALPHABET_ENV}"
+      TIMEOUT 120
+    )
+  endforeach()
+  foreach(_spec
+    "zvt_encoding_test|isa/zvt_encoding_test.py|alphabet_vme_core_mini_axi.json"
+    "rvv_coverage_test|validate/coverage_test.py|alphabet_rvv_core_mini_axi.json"
+    "vme_coverage_test|validate/coverage_test.py|alphabet_vme_core_mini_axi.json"
+  )
+    string(REPLACE "|" ";" _parts "${_spec}")
+    list(GET _parts 0 _tname)
+    list(GET _parts 1 _script)
+    list(GET _parts 2 _alphabet_file)
+    add_test(
+      NAME "tests/isg/${_tname}"
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/${_script}"
+      WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+    )
+    set_tests_properties("tests/isg/${_tname}" PROPERTIES
+      LABELS "ci;python;isg;chisel"
+      ENVIRONMENT "${_ISG_ENV};ALPHABET_JSON=coreintnpu_hw/hdl/chisel/src/coreintnpu/${_alphabet_file}"
       TIMEOUT 120
     )
   endforeach()

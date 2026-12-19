@@ -16,8 +16,10 @@
 package coreintnpu.soc
 
 import chisel3._
-import coreintnpu.Parameters
+import coreintnpu.MemoryMap
+import coreintnpu.MemoryRegions
 import coreintnpu.MemorySize
+import coreintnpu.Parameters
 
 /** A simple case class for defining memory regions.
   *
@@ -67,13 +69,18 @@ case class DeviceConfig(
 object CrossbarConfig {
   def apply(
     itcmSize: MemorySize = MemorySize.fromKBytes(Parameters.itcmSizeKBytesDefault),
-    dtcmSize: MemorySize = MemorySize.fromKBytes(Parameters.dtcmSizeKBytesDefault)
+    dtcmSize: MemorySize = MemorySize.fromKBytes(Parameters.dtcmSizeKBytesDefault),
+    memoryMap: MemoryMap = MemoryMap.Default
   ): CrossbarConfig = {
-    new CrossbarConfig(itcmSize, dtcmSize)
+    new CrossbarConfig(itcmSize, dtcmSize, memoryMap)
   }
 }
 
-class CrossbarConfig(itcmSize: MemorySize, dtcmSize: MemorySize) {
+class CrossbarConfig(
+  itcmSize: MemorySize,
+  dtcmSize: MemorySize,
+  val memoryMap: MemoryMap = MemoryMap.Default
+) {
   // List of all host (master) interfaces.
   def hosts(enableTestHarness: Boolean): Seq[HostConfig] = {
     val baseHosts = Seq(
@@ -92,26 +99,10 @@ class CrossbarConfig(itcmSize: MemorySize, dtcmSize: MemorySize) {
     }
   }
 
-  val coreintnpu_ranges = {
-    val defaultItcmSize = MemorySize.fromKBytes(Parameters.itcmSizeKBytesDefault)
-    val defaultDtcmSize = MemorySize.fromKBytes(Parameters.dtcmSizeKBytesDefault)
-
-    if (itcmSize == defaultItcmSize && dtcmSize == defaultDtcmSize) {
-      // Default configuration
-      Seq(
-        AddressRange(0x00000000, 0x00002000), // 8kB ITCM
-        AddressRange(0x00010000, 0x00008000), // 32kB DTCM
-        AddressRange(0x00030000, 0x00001000)  // 4kB peripheral space (default peripheral address)
-      )
-    } else {
-      // Custom configuration
-      Seq(
-        AddressRange(0x00000000, itcmSize.bytes),
-        AddressRange(0x00100000, dtcmSize.bytes),
-        AddressRange(0x00200000, 0x00001000) // 4kB peripheral space (custom peripheral address)
-      )
+  val coreintnpu_ranges =
+    MemoryRegions.forMap(memoryMap, itcmSize.kBytes, dtcmSize.kBytes).map { r =>
+      AddressRange(r.memStart, r.memSize)
     }
-  }
 
   // List of all device (slave) interfaces with their address maps.
   val devices = Seq(
@@ -169,13 +160,12 @@ class CrossbarConfig(itcmSize: MemorySize, dtcmSize: MemorySize) {
         "clk_table"
       ),
       "spi2tlul"      -> Seq("coreintnpu_device", "sram", "ddr_ctrl", "ddr_mem", "clk_table"),
-      "wide_spi2tlul" -> Seq("coreintnpu_device", "sram", "ddr_mem", "clk_table"),
-      // Omit read-only clk_table from dma so 32-bit clk_table stays within the 4-host TL_AIW=10 ID budget.
+      "wide_spi2tlul" -> Seq("coreintnpu_device", "sram", "ddr_ctrl", "ddr_mem", "clk_table"),
+      // Omit clk_table and ddr_ctrl from dma so both 32-bit CSR ports stay within the 4-host TL_AIW=10 ID budget.
       "dma" -> Seq(
         "sram",
         "coreintnpu_device",
         "rom",
-        "ddr_ctrl",
         "ddr_mem",
         "spi_master",
         "gpio",

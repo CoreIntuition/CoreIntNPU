@@ -2647,8 +2647,8 @@ def _squash_check_trap(res, mcause, pc_sym, vstart):
 
 
 _SQUASH_DTCM_OUT = np.concatenate([_SQUASH_FILL[:2], _SQUASH_SRC[2:]])
-_SQUASH_EXT_OUT = np.concatenate([_SQUASH_FILL[:2], _SQUASH_EXT[:6]])
 # (test_sel, mcause, trap pc symbol, vstart at the trap, expected results)
+# Cases 2 and 3 fill "out" dynamically from ext_out at runtime.
 _SQUASH_CASES = [
     # T1: an RVV trap squashes the load dispatched with it.
     (
@@ -2659,21 +2659,15 @@ _SQUASH_CASES = [
         }
     ),
     # T2: the squashed load faults on elements [0, vstart).
-    (
-        2, 2, "t2_vadd", 2, {
-            "snap": _SQUASH_FILL,
-            "out": _SQUASH_EXT_OUT,
-            "vstart_final": 0
-        }
-    ),
+    (2, 2, "t2_vadd", 2, {
+        "snap": _SQUASH_FILL,
+        "vstart_final": 0
+    }),
     # T3: T2 behind a long div, so the trap retires after the load faults.
-    (
-        3, 2, "t3_vadd", 2, {
-            "snap": _SQUASH_FILL,
-            "out": _SQUASH_EXT_OUT,
-            "vstart_final": 0
-        }
-    ),
+    (3, 2, "t3_vadd", 2, {
+        "snap": _SQUASH_FILL,
+        "vstart_final": 0
+    }),
     # T4: an older faulting load beats a younger RVV trap.
     (4, 5, "t4_vle", 2, {}),
     # T5: an RVV trap squashes the store dispatched with it.
@@ -2698,14 +2692,23 @@ async def core_mini_rvv_vstart_forwarding_squash_test(fixture):
     await fixture.load_elf_and_lookup_symbols(
         r.Rlocation(_SQUASH_ELF), _SQUASH_SYMS
     )
-    await fixture.core_mini_axi.write(
-        _SQUASH_EXT_ADDR, _SQUASH_EXT.view(np.uint8)
-    )
+    if fixture.entry_point >= _SQUASH_EXT_ADDR:
+        ext_words = (fixture.core_mini_axi.memory[0:16].view(np.uint16).copy())
+    else:
+        await fixture.core_mini_axi.write(
+            _SQUASH_EXT_ADDR, _SQUASH_EXT.view(np.uint8)
+        )
+        ext_words = _SQUASH_EXT
+    assert not np.array_equal(ext_words[:6], _SQUASH_FILL[:6])
+    ext_out = np.concatenate([_SQUASH_FILL[:2], ext_words[:6]])
     init = {name: await fixture.read(name) for name in _SQUASH_STATE}
     for test_sel, mcause, pc_sym, vstart, expected in _SQUASH_CASES:
+        case_expected = dict(expected)
+        if test_sel in (2, 3):
+            case_expected["out"] = ext_out
         res = await _squash_run(fixture, init, test_sel)
         _squash_check_trap(res, mcause, pc_sym, vstart)
-        for k, v in expected.items():
+        for k, v in case_expected.items():
             assert np.array_equal(
                 res[k], v
             ), (f"{res['case']}: {k}={_hex(res[k])}, expected {_hex(v)}")
@@ -3019,6 +3022,18 @@ async def core_mini_rvv_vstart_special_test(fixture):
                 f"Case 2b (vs1r.v vstart=16, evl=16): got dst[0]={hex(e2b)} "
                 f"post_vstart={pvs2b} traps={t2b} (expected 0x55555555, 0, 0)"
             )
+        for label, base in (
+            ("2c (vl1re32.v vstart=5 > evl)", 6),
+            ("2d (vl1re32.v vstart=64, unmapped addr)", 9),
+            ("2e (vle32.v vl=2, vstart=3)", 12),
+            ("2f (vle32.v vl=4, vstart=64, unmapped addr)", 15),
+        ):
+            elem, pvs, traps = int(w[base]), int(w[base + 1]), int(w[base + 2])
+            if elem != 0x22222222 or pvs != 0 or traps != 0:
+                failures.append(
+                    f"Case {label}: got v8[0]={hex(elem)} "
+                    f"post_vstart={pvs} traps={traps} (expected 0x22222222, 0, 0)"
+                )
 
     # Case 3: Whole-register move with vstart >= evl (RVV 1.0 §16.6 no-op).
     w, err = await run_subcase(3)
@@ -3084,6 +3099,94 @@ async def core_mini_rvv_vstart_special_test(fixture):
     assert not failures, "RVV vstart special failures:\n  " + "\n  ".join(
         failures
     )
+
+
+@coreintflow_test
+async def core_mini_rvv_vcsr_access_test(fixture):
+    """Test RVV 1.0 vcsr (0x00F) CSR read/write, aliasing, rounding, saturation, and mstatus.VS."""
+    r = runfiles.Create()
+    elf_path = r.Rlocation(
+        "coreintnpu_hw/tests/cocotb/rvv/rvv_vcsr_access_test.elf"
+    )
+    if not elf_path:
+        raise ValueError("Could not find rvv_vcsr_access_test.elf.")
+
+    await fixture.load_elf_and_lookup_symbols(elf_path, ["vcsr_results"])
+    await fixture.run_to_halt(timeout_cycles=5000)
+
+    field_names = [
+        "trap_count",
+        "trap_mcause",
+        "vcsr_after_write6",
+        "vxrm_after_write6",
+        "vxsat_after_write6",
+        "vcsr_after_all_ones",
+        "vcsr_after_csrrs_1",
+        "vcsr_after_csrrc_2",
+        "vcsr_from_split_writes",
+        "vcsr_after_sat_add",
+        "vxsat_after_sat_add",
+        "vaadd_lane0_0",
+        "vaadd_lane0_1",
+        "vaadd_lane0_2",
+        "vaadd_lane0_3",
+        "vaadd_lane1_0",
+        "vaadd_lane1_1",
+        "vaadd_lane1_2",
+        "vaadd_lane1_3",
+        "mstatus_after_readonly_csrrs",
+        "mstatus_after_csrw_vcsr",
+        "mstatus_after_readonly_csrci",
+        "mstatus_after_csrsi_vcsr",
+        "mstatus_after_csrrs_zero_reg",
+    ]
+    raw = (await fixture.read("vcsr_results",
+                              len(field_names) * 4)).view(np.uint32)
+    results = {name: int(val) for name, val in zip(field_names, raw)}
+
+    assert results["trap_count"] == 0, (
+        f"Expected zero traps on vcsr accesses, got trap_count={results['trap_count']} "
+        f"(last mcause={results['trap_mcause']})"
+    )
+
+    expected_scalars = {
+        "vcsr_after_write6": 6,
+        "vxrm_after_write6": 3,
+        "vxsat_after_write6": 0,
+        "vcsr_after_all_ones": 7,
+        "vcsr_after_csrrs_1": 7,
+        "vcsr_after_csrrc_2": 5,
+        "vcsr_from_split_writes": 3,
+        "vcsr_after_sat_add": 5,
+        "vxsat_after_sat_add": 1,
+    }
+    for name, expected in expected_scalars.items():
+        assert results[name] == expected, (
+            f"{name} expected {expected}, got {results[name]}"
+        )
+
+    vaadd_lane0 = [results[f"vaadd_lane0_{i}"] for i in range(4)]
+    vaadd_lane1 = [results[f"vaadd_lane1_{i}"] for i in range(4)]
+    assert vaadd_lane0 == [2, 2, 1, 1], (
+        f"vaadd lane0 across vxrm 0..3 expected [2, 2, 1, 1], got {vaadd_lane0}"
+    )
+    assert vaadd_lane1 == [1, 0, 0, 1], (
+        f"vaadd lane1 across vxrm 0..3 expected [1, 0, 0, 1], got {vaadd_lane1}"
+    )
+
+    k_mstatus_clean = 0x00005C00
+    k_mstatus_clean_vs_dirty = 0x80005E00
+    expected_mstatus = {
+        "mstatus_after_readonly_csrrs": k_mstatus_clean,
+        "mstatus_after_csrw_vcsr": k_mstatus_clean_vs_dirty,
+        "mstatus_after_readonly_csrci": k_mstatus_clean,
+        "mstatus_after_csrsi_vcsr": k_mstatus_clean_vs_dirty,
+        "mstatus_after_csrrs_zero_reg": k_mstatus_clean_vs_dirty,
+    }
+    for name, expected in expected_mstatus.items():
+        assert results[name] == expected, (
+            f"{name} expected 0x{expected:08x}, got 0x{results[name]:08x}"
+        )
 
 
 if __name__ == "__main__":

@@ -16,6 +16,8 @@
 package coreintnpu
 
 import coreintnpu.float.FloatInstruction
+import coreintnpu.rvv.RvvInstruction
+import coreintnpu.rvv.VmeInstruction
 import java.io.PrintWriter
 import java.nio.charset.StandardCharsets
 
@@ -45,11 +47,13 @@ object DecodeTableDump {
         p.enableRvv = true
         p.enableFloat = true
         p.enableZfbfmin = true
+        p.enableVectorBf16 = true
         p.enableVme = false
       case "vme_core_mini_axi" =>
         p.enableRvv = true
         p.enableFloat = true
         p.enableZfbfmin = true
+        p.enableVectorBf16 = true
         p.enableVme = true
       case other =>
         throw new IllegalArgumentException(s"Unknown config: $other")
@@ -60,7 +64,17 @@ object DecodeTableDump {
         FloatInstruction.table(p)
       else Seq()
 
-    val table = DecodeInstruction.table(p) ++ floatTable
+    val rvvTable =
+      if (p.enableRvv)
+        RvvInstruction.table(p)
+      else Seq()
+
+    val vmeTable =
+      if (p.enableVme)
+        VmeInstruction.table(p)
+      else Seq()
+
+    val table = DecodeInstruction.table(p) ++ floatTable ++ rvvTable ++ vmeTable
 
     val machineCsrs = Seq(
       CsrAddress.MSTATUS,
@@ -89,13 +103,21 @@ object DecodeTableDump {
           CsrAddress.VSTART,
           CsrAddress.VXSAT,
           CsrAddress.VXRM,
+          CsrAddress.VCSR,
           CsrAddress.VL,
           CsrAddress.VTYPE,
           CsrAddress.VLENB
         )
       else Seq()
 
-    val csrs = machineCsrs ++ floatCsrs ++ rvvCsrs
+    val vmeCsrs =
+      if (p.enableVme)
+        Seq(
+          CsrAddress.MTYPE
+        )
+      else Seq()
+
+    val csrs = machineCsrs ++ floatCsrs ++ rvvCsrs ++ vmeCsrs
 
     val out = new PrintWriter(outputPath, StandardCharsets.UTF_8.name())
     try {
