@@ -77,14 +77,21 @@ class Core(p: Parameters, moduleName: String) extends Module with RequireAsyncRe
 }
 
 object EmitCore extends App {
-  val p          = new Parameters
-  var moduleName = "Core"
-  var chiselArgs = List[String]()
-  var useAxi     = false
-  var useTlul    = false
+  val p                    = new Parameters
+  var moduleName           = "Core"
+  var chiselArgs           = List[String]()
+  var useAxi               = false
+  var useTlul              = false
+  var memoryMap: MemoryMap = MemoryMap.Default
   for (arg <- args) {
     if (arg.startsWith("--enableAxiInstructionFetch")) {
       p.enableAxiInstructionFetch = arg.split("=")(1).toBoolean
+    } else if (arg.startsWith("--enableItcm")) {
+      p.enableItcm = arg.split("=")(1).toBoolean
+    } else if (arg.startsWith("--enableICache")) {
+      p.enableICache = arg.split("=")(1).toBoolean
+    } else if (arg.startsWith("--icacheSizeKBytes")) {
+      p.icacheSizeKBytes = arg.split("=")(1).toInt
     } else if (arg.startsWith("--xlen")) {
       p.xlen = arg.split("=")(1).toInt
     } else if (arg.startsWith("--moduleName")) {
@@ -112,12 +119,12 @@ object EmitCore extends App {
       p.rawExposeDebugPorts = arg.split("=")(1).toBoolean
     } else if (arg.startsWith("--lsuDataBits")) {
       p.lsuDataBits = arg.split("=")(1).toInt
-      // itcmSizeKBytes, and dtcmSizeKBytes replace highmem flag
-      // if highmem is needed, set both tcm sizes to 1024
     } else if (arg.startsWith("--itcmSizeKBytes")) {
       p.itcmSizeKBytes = arg.split("=")(1).toInt
     } else if (arg.startsWith("--dtcmSizeKBytes")) {
       p.dtcmSizeKBytes = arg.split("=")(1).toInt
+    } else if (arg.startsWith("--memoryMap=")) {
+      memoryMap = MemoryMap.parse(arg.split("=")(1))
     } else if (arg.startsWith("--useAxi")) {
       useAxi = true
     } else if (arg.startsWith("--useTlul")) {
@@ -126,31 +133,52 @@ object EmitCore extends App {
       chiselArgs = chiselArgs :+ arg
     }
   }
-  assert(!(useAxi && useTlul))
+  require(!(useAxi && useTlul))
   require(!p.enableVme || p.enableRvv, "--enableVme requires --enableRvv=True")
+  require(
+    p.enableItcm || p.enableAxiInstructionFetch,
+    "At least one of --enableItcm=True or --enableAxiInstructionFetch=True is required"
+  )
+  require(
+    !p.enableICache || p.enableAxiInstructionFetch,
+    "--enableICache=True requires --enableAxiInstructionFetch=True"
+  )
+  require(
+    !(p.enableItcm && p.enableICache),
+    "--enableItcm=True and --enableICache=True cannot both be set"
+  )
+  require(
+    !p.enableICache || (p.icacheSizeKBytes > 0 && chisel3.util.isPow2(p.icacheSizeKBytes)),
+    s"--icacheSizeKBytes must be a positive power of two when --enableICache=True: ${p.icacheSizeKBytes}"
+  )
+
+  val isDefaultTcm =
+    memoryMap == MemoryMap.Default &&
+      (!p.enableItcm || p.itcmSizeKBytes == Parameters.itcmSizeKBytesDefault) &&
+      p.dtcmSizeKBytes == Parameters.dtcmSizeKBytesDefault
+  val isHighmemTcm =
+    memoryMap == MemoryMap.Highmem &&
+      (!p.enableItcm || p.itcmSizeKBytes == Parameters.itcmSizeKBytesHighmem) &&
+      p.dtcmSizeKBytes == Parameters.dtcmSizeKBytesHighmem
 
   val finalModuleName =
-    if (
-      p.itcmSizeKBytes == Parameters.itcmSizeKBytesDefault && p.dtcmSizeKBytes == Parameters.dtcmSizeKBytesDefault
-    ) {
+    if (isDefaultTcm) {
       moduleName
-    } else if (
-      p.itcmSizeKBytes == Parameters.itcmSizeKBytesHighmem && p.dtcmSizeKBytes == Parameters.dtcmSizeKBytesHighmem
-    ) {
+    } else if (isHighmemTcm) {
       s"${moduleName}Highmem"
+    } else if (!p.enableItcm) {
+      s"${moduleName}_DTCM${p.dtcmSizeKBytes}KB"
     } else {
       s"${moduleName}_ITCM${p.itcmSizeKBytes}KB_DTCM${p.dtcmSizeKBytes}KB"
     }
 
   val memoryRegions = {
-    val baseRegions =
-      if (
-        p.itcmSizeKBytes == Parameters.itcmSizeKBytesDefault && p.dtcmSizeKBytes == Parameters.dtcmSizeKBytesDefault
-      ) {
-        MemoryRegions.default
-      } else {
-        MemoryRegions.highmem(p.itcmSizeKBytes, p.dtcmSizeKBytes)
-      }
+    val baseRegions = MemoryRegions.forMap(
+      memoryMap,
+      p.itcmSizeKBytes,
+      p.dtcmSizeKBytes,
+      includeItcm = p.enableItcm
+    )
     if (p.enableDma) MemoryRegions.withDma(baseRegions) else baseRegions
   }
 

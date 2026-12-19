@@ -47,8 +47,9 @@ class Lsu(p: Parameters) extends Module {
     val lsu2vme = Option.when(p.enableVme)(Decoupled(new Lsu2Vme(p)))
 
     // Pipeline control and status.
-    val flush = new IFlushIO(p)
-    val fault = Valid(new LsuFaultInfo(p))
+    val flush   = new IFlushIO(p)
+    val fault   = Valid(new LsuFaultInfo(p))
+    val faulted = Output(Bool())
 
     // RVV config state
     val vlUpdate      = Option.when(p.enableRvv)(Output(Valid(UInt(log2Ceil(p.rvvVlen + 1).W))))
@@ -400,17 +401,23 @@ object LsuUOp {
       // By placing the multiplier directly on (vl_raw * rawSegMult) << shift_eew BEFORE muxing
       // special cases (mask/whole-reg/tile where segMultiplier == 1), the multiplier runs in
       // parallel with DispatchV2 decoding cmd.op.
-      val normalStartCell =
-        ((vstart * rawSegMult) << shift_eew).pad(result.ctrWidth)(result.ctrWidth - 1, 0)
-      val normalEndCell =
+      // Saturate start cell counts to nCells instead of truncating to ctrWidth,
+      // so large vstart values (e.g. vstart=64 at EEW=32 -> 256) cannot wrap
+      // modulo 2^ctrWidth and issue spurious memory accesses.
+      def satStartCell(raw: UInt): UInt = {
+        val nCellsU = result.nCells.U(result.ctrWidth.W)
+        Mux(raw >= nCellsU, nCellsU, raw.pad(result.ctrWidth)(result.ctrWidth - 1, 0))
+      }
+
+      val normalStartCell = satStartCell((vstart * rawSegMult) << shift_eew)
+      val normalEndCell   =
         ((vl_raw * rawSegMult) << shift_eew).pad(result.ctrWidth)(result.ctrWidth - 1, 0)
 
       val vecStartCell = MuxCase(
         normalStartCell,
         Seq(
-          (isMask || isWholeReg) -> (vstart << shift_eew)
-            .pad(result.ctrWidth)(result.ctrWidth - 1, 0),
-          isTile -> (vstart << shift_tile).pad(result.ctrWidth)(result.ctrWidth - 1, 0)
+          (isMask || isWholeReg) -> satStartCell(vstart << shift_eew),
+          isTile                 -> satStartCell(vstart << shift_tile)
         )
       )
       val vecEndCell = MuxCase(
@@ -1473,8 +1480,9 @@ class LsuSuperSlot(p: Parameters) extends Module {
       val (cellsInitState, cellIsActive) = {
         val pairs = (0 until nCells).map { i =>
           val isUnreachable = i.U >= uop.unreachableCell
-          val isPreStart    = uop.startCell.map(i.U < _).getOrElse(false.B)
-          val isTail        = !isUnreachable && uop.endCell.map(i.U >= _).getOrElse(false.B)
+          val isPreStart    = !isUnreachable && uop.startCell.map(i.U < _).getOrElse(false.B)
+          val isTail        =
+            !isUnreachable && !isPreStart && uop.endCell.map(i.U >= _).getOrElse(false.B)
 
           val state = MuxUpTo1H(
             activeState,
@@ -1839,6 +1847,7 @@ class LsuSuperSlot(p: Parameters) extends Module {
     val active          = Bool()
     val storeComplete   = Bool()
     val fault           = Output(Valid(new LsuFaultInfo(p)))
+    val faulted         = Output(Bool())
     val vlUpdate        = Option.when(p.enableRvv)(Output(Valid(UInt(log2Ceil(p.rvvVlen + 1).W))))
     val ffActive        = Option.when(p.enableRvv)(Output(Bool()))
   })
@@ -1893,7 +1902,7 @@ class LsuSuperSlot(p: Parameters) extends Module {
   )
   val stateFromUop = state.fromUop(io.uop.bits)
 
-  val bookkeeping = Reg(Vec(p.lsuSlotTxidEntries, new BookkeepingEntry))
+  val bookkeeping = RegInit(VecInit.fill(p.lsuSlotTxidEntries)(0.U.asTypeOf(new BookkeepingEntry)))
   when(txFire) {
     val entry = MakeWireBundle[BookkeepingEntry](
       new BookkeepingEntry,
@@ -2084,7 +2093,8 @@ class LsuSuperSlot(p: Parameters) extends Module {
     )
   }
 
-  io.fault := LsuFaultInfo(p)(rawFault, vstartVal)
+  io.fault   := LsuFaultInfo(p)(rawFault, vstartVal)
+  io.faulted := state.faulted || newFault
 }
 
 class LsuV3(p: Parameters) extends Lsu(p) {
@@ -2187,6 +2197,7 @@ class LsuV3(p: Parameters) extends Lsu(p) {
   // Fault output to core: strictly single-cycle, never re-faults while isFaulted or isFlushing
   io.fault.valid := fireNewFault
   io.fault.bits  := slot.io.fault.bits
+  io.faulted     := slot.io.faulted
 
   // Immediate RS flush on initial fault or pipeline flush
   rs.io.flush := io.pipelineFlush || fireNewFault

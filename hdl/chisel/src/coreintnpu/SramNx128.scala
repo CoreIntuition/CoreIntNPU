@@ -49,7 +49,7 @@ class Sram_Nx128(
   val nSramModules   = tcmEntries / blockSize
   val sramAddrBits   = log2Ceil(blockSize)
   val sramSelectBits = addrBits - sramAddrBits
-  assert(sramSelectBits >= 0)
+  require(sramSelectBits >= 0)
 
   val sramModules = (0 until nSramModules).map(x => {
     val subModuleAddr = globalBaseAddr + x * blockSize * 16
@@ -80,5 +80,5 @@ class Sram_Nx128(
       (0 until nSramModules).map(i => i.U -> sramModules(i).io.rdata)
     )
   }
-  io.rvalid := RegNext(io.enable)
+  io.rvalid := RegNext(io.enable, false.B)
 }

@@ -664,6 +664,38 @@ class CoreAxiInstructionFetchSpec extends AnyFreeSpec with ChiselSim {
     assert(jsonHighmem.contains("\"itcmSizeBytes\": 1048576"))
     assert(jsonHighmem.contains("\"dtcmBaseAddr\": 1048576"))
     assert(jsonHighmem.contains("\"dtcmSizeBytes\": 1048576"))
+
+    assert(MemoryMap.parse("default") == MemoryMap.Default)
+    assert(MemoryMap.parse("HIGHMEM") == MemoryMap.Highmem)
+    intercept[IllegalArgumentException] {
+      MemoryMap.parse("invalid")
+    }
+
+    val defaultCustom = MemoryRegions.forMap(MemoryMap.Default, 16, 64)
+    assert(defaultCustom.find(_.memType == MemoryRegionType.IMEM).get.memStart == 0x00000000)
+    assert(defaultCustom.find(_.memType == MemoryRegionType.IMEM).get.memSize == 16 * 1024)
+    assert(defaultCustom.find(_.memType == MemoryRegionType.DMEM).get.memStart == 0x00010000)
+    assert(defaultCustom.find(_.memType == MemoryRegionType.DMEM).get.memSize == 64 * 1024)
+    assert(defaultCustom.find(_.memType == MemoryRegionType.Peripheral).get.memStart == 0x00030000)
+
+    val highmemSmall = MemoryRegions.forMap(MemoryMap.Highmem, 8, 32)
+    assert(highmemSmall.find(_.memType == MemoryRegionType.DMEM).get.memStart == 0x00100000)
+    assert(highmemSmall.find(_.memType == MemoryRegionType.DMEM).get.memSize == 32 * 1024)
+    assert(highmemSmall.find(_.memType == MemoryRegionType.Peripheral).get.memStart == 0x00200000)
+
+    val noItcmDefault = MemoryRegions.forMap(MemoryMap.Default, 1024, 32, includeItcm = false)
+    assert(noItcmDefault.find(_.memType == MemoryRegionType.IMEM).isEmpty)
+    assert(noItcmDefault.find(_.memType == MemoryRegionType.DMEM).get.memStart == 0x00010000)
+
+    intercept[IllegalArgumentException] {
+      MemoryRegions.forMap(MemoryMap.Default, 128, 32)
+    }
+    intercept[IllegalArgumentException] {
+      MemoryRegions.forMap(MemoryMap.Default, 8, 256)
+    }
+    intercept[IllegalArgumentException] {
+      MemoryRegions.forMap(MemoryMap.Highmem, 2048, 32)
+    }
   }
 
   "CoreAxi elaborates with enableAxiInstructionFetch false" in {
@@ -684,6 +716,112 @@ class CoreAxiInstructionFetchSpec extends AnyFreeSpec with ChiselSim {
     pTrue.enableAxiInstructionFetch = true
     val sv = _root_.circt.stage.ChiselStage.emitSystemVerilog(new CoreAxi(pTrue, "CoreAxiWithIbus"))
     assert(sv.contains("io_hosts_2_"))
+    assert(sv.contains("module BankedItcm"))
+    assert(!sv.contains("module ICache"))
+  }
+
+  "CoreAxi parameters verify enableItcm, enableICache, and icacheSizeKBytes" in {
+    val pDefault = new Parameters
+    assert(pDefault.enableItcm == true)
+    assert(pDefault.enableICache == false)
+    assert(pDefault.icacheSizeKBytes == 2)
+
+    val pEnabled = new Parameters
+    pEnabled.enableItcm = false
+    pEnabled.enableICache = true
+    pEnabled.icacheSizeKBytes = 4
+    assert(pEnabled.enableItcm == false)
+    assert(pEnabled.enableICache == true)
+    assert(pEnabled.icacheSizeKBytes == 4)
+
+    val pAugment = pEnabled.augmentId(2)
+    assert(pAugment.enableItcm == false)
+    assert(pAugment.enableICache == true)
+    assert(pAugment.icacheSizeKBytes == 4)
+
+    val headerDefault = EmitParametersHeader(pDefault)
+    assert(headerDefault.contains("#define KP_enableItcm  true"))
+    assert(headerDefault.contains("#define KP_enableICache  false"))
+    assert(headerDefault.contains("#define KP_icacheSizeKBytes  2"))
+
+    val headerEnabled = EmitParametersHeader(pEnabled)
+    assert(headerEnabled.contains("#define KP_enableItcm  false"))
+    assert(headerEnabled.contains("#define KP_enableICache  true"))
+    assert(headerEnabled.contains("#define KP_icacheSizeKBytes  4"))
+
+    val pNoItcm = new Parameters(MemoryRegions.default)
+    pNoItcm.enableItcm = false
+    pNoItcm.enableICache = true
+    val headerNoItcm = EmitParametersHeader(pNoItcm)
+    assert(!headerNoItcm.contains("KP_itcmBaseAddr"))
+    assert(!headerNoItcm.contains("KP_itcmSizeBytes"))
+    assert(headerNoItcm.contains("#define KP_dtcmBaseAddr 0x10000"))
+    assert(headerNoItcm.contains("#define KP_dtcmSizeBytes 0x8000"))
+
+    val jsonNoItcm = EmitParametersJson(pNoItcm)
+    assert(!jsonNoItcm.contains("itcmBaseAddr"))
+    assert(!jsonNoItcm.contains("itcmSizeBytes"))
+    assert(jsonNoItcm.contains("\"enableItcm\": false"))
+    assert(jsonNoItcm.contains("\"enableICache\": true"))
+    assert(jsonNoItcm.contains("\"dtcmBaseAddr\": 65536"))
+    assert(jsonNoItcm.contains("\"dtcmSizeBytes\": 32768"))
+  }
+
+  "CoreAxi elaborates with enableICache true and replaces BankedItcm" in {
+    val pICache = new Parameters
+    pICache.m = MemoryRegions.default
+    pICache.lsuDataBits = 128
+    pICache.fetchDataBits = 128
+    pICache.enableAxiInstructionFetch = true
+    pICache.enableItcm = false
+    pICache.enableICache = true
+    pICache.icacheSizeKBytes = 4
+    val sv =
+      _root_.circt.stage.ChiselStage.emitSystemVerilog(new CoreAxi(pICache, "CoreAxiWithICache"))
+    assert(sv.contains("module ICache"))
+    assert(sv.contains("io_hosts_2_"))
+    assert(!sv.contains("module BankedItcm"))
+  }
+
+  "CoreAxi elaborates with neither ITCM nor ICache (external fetch only)" in {
+    val pExtOnly = new Parameters
+    pExtOnly.m = MemoryRegions.default
+    pExtOnly.lsuDataBits = 128
+    pExtOnly.fetchDataBits = 128
+    pExtOnly.enableAxiInstructionFetch = true
+    pExtOnly.enableItcm = false
+    pExtOnly.enableICache = false
+    val sv =
+      _root_.circt.stage.ChiselStage.emitSystemVerilog(
+        new CoreAxi(pExtOnly, "CoreAxiExtFetchOnly")
+      )
+    assert(sv.contains("io_hosts_2_"))
+    assert(!sv.contains("module BankedItcm"))
+    assert(!sv.contains("module ICache"))
+  }
+
+  "CoreAxi and SCore reject invalid ITCM/ICache/AXI fetch combinations" in {
+    val invalidCombos = Seq(
+      (false, true, false),  // enableICache without enableAxiInstructionFetch
+      (false, false, false), // neither ITCM nor external instruction fetch
+      (true, true, true)     // both ITCM and ICache enabled
+    )
+    for ((enableItcm, enableICache, enableAxiFetch) <- invalidCombos) {
+      val pBad = new Parameters
+      pBad.m = MemoryRegions.default
+      pBad.lsuDataBits = 128
+      pBad.fetchDataBits = 128
+      pBad.enableItcm = enableItcm
+      pBad.enableICache = enableICache
+      pBad.enableAxiInstructionFetch = enableAxiFetch
+
+      assertThrows[IllegalArgumentException] {
+        _root_.circt.stage.ChiselStage.emitCHIRRTL(new CoreAxi(pBad, "CoreAxiBadFetchConfig"))
+      }
+      assertThrows[IllegalArgumentException] {
+        _root_.circt.stage.ChiselStage.emitCHIRRTL(new SCore(pBad))
+      }
+    }
   }
 }
 

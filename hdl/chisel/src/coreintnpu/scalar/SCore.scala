@@ -59,6 +59,8 @@ class SCore(p: Parameters) extends Module {
   val fault_manager     = Module(new FaultManager(p))
   val retirement_buffer = Module(new RetirementBuffer(p, mini = !p.useRetirementBuffer))
   val rob_io            = retirement_buffer.io
+  val lsuOffset         = p.instructionLanes + 1
+  val lsuWriteMask      = lsu.io.faulted
 
   rob_io.inst            := dispatch.io.inst
   rob_io.jump            := dispatch.io.jump
@@ -67,6 +69,8 @@ class SCore(p: Parameters) extends Module {
   (0 until p.instructionLanes + 2).foreach(i => {
     rob_io.writeDataScalar(i) := regfile.io.writeData(i)
   })
+  rob_io.writeDataScalar(lsuOffset).valid :=
+    regfile.io.writeData(lsuOffset).valid && !lsuWriteMask
   dispatch.io.retirement_buffer_nSpace       := rob_io.nSpace
   dispatch.io.retirement_buffer_empty        := rob_io.empty
   dispatch.io.retirement_buffer_trap_pending := rob_io.trapPending
@@ -76,7 +80,7 @@ class SCore(p: Parameters) extends Module {
     rob_io.writeAddrVector.get                 := dispatch.io.rvvRdMark.get
     dispatch.io.retirement_buffer_trap_pending := rob_io.trapPending || rvvFlushReg.get
     val rvvRdPipedValid = RegInit(VecInit.fill(p.rvvRetireLanes)(false.B))
-    val rvvRdPipedBits  = Reg(Vec(p.rvvRetireLanes, new Rob2Rt(p)))
+    val rvvRdPipedBits  = RegInit(VecInit.fill(p.rvvRetireLanes)(0.U.asTypeOf(new Rob2Rt(p))))
     rvvRdPipedValid := Mux(
       rob_io.trapRetired || rvvFlushReg.get,
       VecInit.fill(p.rvvRetireLanes)(false.B),
@@ -150,11 +154,10 @@ class SCore(p: Parameters) extends Module {
   // Decode
   // Decode/Dispatch
   dispatch.io.inst <> fetch.io.inst.lanes
-  dispatch.io.halted := csr.io.halted || bru(
-    0
-  ).io.wfi.get || csr.io.dm.debug_mode || csr.io.dm.entering_debug_mode
-  dispatch.io.lsuActive        := lsu.io.active
-  dispatch.io.fetchActive      := fetch.io.active
+  dispatch.io.halted      := csr.io.halted || csr.io.dm.debug_mode || csr.io.dm.entering_debug_mode
+  dispatch.io.wfi         := bru(0).io.wfi.get
+  dispatch.io.lsuActive   := lsu.io.active
+  dispatch.io.fetchActive := fetch.io.active
   dispatch.io.lsuQueueCapacity := lsu.io.queueCapacity
   dispatch.io.scoreboard.comb  := regfile.io.scoreboard.comb
   dispatch.io.scoreboard.regd  := regfile.io.scoreboard.regd
@@ -222,6 +225,8 @@ class SCore(p: Parameters) extends Module {
   }
 
   bru(0).io.csr.get <> csr.io.bru
+  dispatch.io.interrupt   := csr.io.bru.out.interrupt
+  bru(0).io.interrupt.get := dispatch.io.interruptReq
 
   // Instruction counters
   csr.io.counters.nRetired := rob_io.nRetired
@@ -267,7 +272,7 @@ class SCore(p: Parameters) extends Module {
   // Status
   io.halted           := csr.io.halted
   io.fault            := csr.io.fault
-  io.wfi              := bru(0).io.wfi.get
+  io.wfi              := bru(0).io.wfi.get.valid
   csr.io.irq          := io.irq
   csr.io.timer_irq    := io.timer_irq
   csr.io.software_irq := io.software_irq
@@ -431,6 +436,8 @@ class SCore(p: Parameters) extends Module {
     // Port 1: Arbitrate between LSU FP-load and RVV async writeback.
     // LSU takes priority; RVV is stalled if LSU is writing.
     val lsuWriting = floatCore.get.io.write_ports(1).valid
+    fRegfile.get.io.write_mask(0) := false.B
+    fRegfile.get.io.write_mask(1) := lsuWriting && lsuWriteMask
     if (p.enableRvv) {
       val asyncFrd = io.rvvcore.get.async_frd
       asyncFrd.ready                       := !lsuWriting
@@ -462,11 +469,14 @@ class SCore(p: Parameters) extends Module {
 
     rob_io.writeAddrFloat.get := dispatch.io.rdMark_flt.get
     (0 until 2).foreach(i => {
-      rob_io.writeDataFloat.get(i).valid     := fRegfile.get.io.write_ports(i).valid
+      rob_io.writeDataFloat.get(i).valid :=
+        fRegfile.get.io.write_ports(i).valid && !fRegfile.get.io.write_mask(i)
       rob_io.writeDataFloat.get(i).bits.addr := fRegfile.get.io.write_ports(i).addr
       rob_io.writeDataFloat.get(i).bits.data := fRegfile.get.io.write_ports(i).data.asWord
     })
-    csr.io.float_dirty.get := fRegfile.get.io.write_ports.map(_.valid).reduce(_ || _)
+    csr.io.float_dirty.get := (0 until floatWritePorts)
+      .map(i => fRegfile.get.io.write_ports(i).valid && !fRegfile.get.io.write_mask(i))
+      .reduce(_ || _)
   }
 
   val mluDvuOffset = p.instructionLanes
@@ -484,11 +494,10 @@ class SCore(p: Parameters) extends Module {
   // MLU/DVU port is never masked
   regfile.io.writeMask(p.instructionLanes).valid := false.B
 
-  val lsuOffset = p.instructionLanes + 1
   regfile.io.writeData(lsuOffset).valid     := lsu.io.rd.valid
   regfile.io.writeData(lsuOffset).bits.addr := lsu.io.rd.bits.addr
   regfile.io.writeData(lsuOffset).bits.data := lsu.io.rd.bits.data
-  regfile.io.writeMask(lsuOffset).valid     := lsu.io.fault.valid
+  regfile.io.writeMask(lsuOffset).valid     := lsuWriteMask
 
   val writeMask = bru.map(_.io.taken.valid).scan(false.B)(_ || _)
   for (i <- 0 until p.instructionLanes) {
@@ -526,7 +535,7 @@ class SCore(p: Parameters) extends Module {
       // The RVV front-end expects scalar operands to arrive one cycle after
       // dispatch (registered), similar to how the integer regfile's readData
       // ports work.
-      val rvvFrsReg = Reg(Vec(p.instructionLanes, UInt(32.W)))
+      val rvvFrsReg = RegInit(VecInit.fill(p.instructionLanes)(0.U(32.W)))
       for (i <- 0 until p.instructionLanes) {
         // We use read_ports(3) for all lanes because scalar float operands
         // are currently restricted to slot 0.
@@ -574,6 +583,11 @@ class SCore(p: Parameters) extends Module {
   val rvvIdle                = io.rvvcore.map(_.rvv_idle).getOrElse(true.B)
   // Scalar and float arithmetics don't actually trap, we're just trying to be precise here.
   val fetchFaultValid = fetch.io.fault.valid &&
+    !dispatch.io.halted &&
+    !dispatch.io.wfi.valid &&
+    !dispatch.io.interlock &&
+    !dispatch.io.retirement_buffer_trap_pending &&
+    (rob_io.nSpace > 0.U) &&
     !branchTaken &&                         // Branches and jumps
     (regfile.io.scoreboard.regd === 0.U) && // Pending scalar operation
     floatIdle &&                            // Pending float operation
@@ -584,7 +598,26 @@ class SCore(p: Parameters) extends Module {
 
   // ---------------------------------------------------------------------------
   // Fetch Bus
-  io.tlul_fetch <> fetch.io.tlul
+  require(
+    p.enableItcm || p.enableAxiInstructionFetch,
+    "SCore: either enableItcm or enableAxiInstructionFetch must be true"
+  )
+  require(
+    !p.enableICache || p.enableAxiInstructionFetch,
+    "SCore: enableICache requires enableAxiInstructionFetch = true"
+  )
+  require(
+    !(p.enableItcm && p.enableICache),
+    "SCore: enableItcm and enableICache cannot both be true"
+  )
+  if (p.enableICache) {
+    val icache = Module(new ICache(p))
+    icache.io.core_tlul <> fetch.io.tlul
+    icache.io.invalidate := lsu.io.flush.valid
+    io.tlul_fetch <> icache.io.ext_tlul
+  } else {
+    io.tlul_fetch <> fetch.io.tlul
+  }
 
   // ---------------------------------------------------------------------------
   // Data Bus (TileLink-UL)
@@ -638,12 +671,15 @@ class SCore(p: Parameters) extends Module {
     for (i <- 0 until p.instructionLanes + 2) {
       debug.regfile.writeData(i) := regfile.io.writeData(i)
     }
+    debug.regfile.writeData(lsuOffset).valid :=
+      regfile.io.writeData(lsuOffset).valid && !lsuWriteMask
 
     if (p.enableFloat) {
       debug.float.get.writeAddr.valid := dispatch.io.rdMark_flt.get.valid
       debug.float.get.writeAddr.bits  := dispatch.io.rdMark_flt.get.addr
       for (i <- 0 until 2) {
-        debug.float.get.writeData(i).valid     := fRegfile.get.io.write_ports(i).valid
+        debug.float.get.writeData(i).valid :=
+          fRegfile.get.io.write_ports(i).valid && !fRegfile.get.io.write_mask(i)
         debug.float.get.writeData(i).bits.addr := fRegfile.get.io.write_ports(i).addr
         debug.float.get.writeData(i).bits.data := fRegfile.get.io.write_ports(i).data.asWord
       }

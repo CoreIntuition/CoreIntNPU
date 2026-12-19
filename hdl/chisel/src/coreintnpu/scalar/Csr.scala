@@ -53,6 +53,7 @@ object CsrAddress extends ChiselEnum {
   val VSTART        = Value(0x008.U(12.W))
   val VXSAT         = Value(0x009.U(12.W))
   val VXRM          = Value(0x00a.U(12.W))
+  val VCSR          = Value(0x00f.U(12.W))
   val MSTATUS       = Value(0x300.U(12.W))
   val MISA          = Value(0x301.U(12.W))
   val MIE           = Value(0x304.U(12.W))
@@ -156,7 +157,7 @@ class Dcsr(p: Parameters) extends Bundle {
       step,
       prv
     )
-    assert(ret.getWidth == 32)
+    require(ret.getWidth == 32)
     if (p.xlen == 32) {
       ret
     } else {
@@ -292,7 +293,7 @@ class Csr(p: Parameters) extends Module {
   })
 
   def LegalizeTdata1(wdata: UInt): Tdata1 = {
-    assert(wdata.getWidth == p.xlen)
+    require(wdata.getWidth == p.xlen)
     val newWdata = Wire(new Tdata1(p))
     newWdata.data := Cat(
       6.U(4.W),          // type
@@ -406,6 +407,7 @@ class Csr(p: Parameters) extends Module {
   val vtypeEn         = Option.when(p.enableRvv) { csr_address === CsrAddress.VTYPE }
   val vxrmEn          = Option.when(p.enableRvv) { csr_address === CsrAddress.VXRM }
   val vxsatEn         = Option.when(p.enableRvv) { csr_address === CsrAddress.VXSAT }
+  val vcsrEn          = Option.when(p.enableRvv) { csr_address === CsrAddress.VCSR }
   val mstatusEn       = csr_address === CsrAddress.MSTATUS
   val misaEn          = csr_address === CsrAddress.MISA
   val mieEn           = csr_address === CsrAddress.MIE
@@ -532,6 +534,7 @@ class Csr(p: Parameters) extends Module {
     Cat(0.U((p.xlen - log2Ceil(p.rvvVlen)).W), v(log2Ceil(p.rvvVlen) - 1, 0))
   private def vxrmWord(v: UInt): UInt  = Cat(0.U((p.xlen - 2).W), v(1, 0))
   private def vxsatWord(v: UInt): UInt = Cat(0.U((p.xlen - 1).W), v(0))
+  private def vcsrWord(v: UInt): UInt  = Cat(0.U((p.xlen - 3).W), v(2, 0))
   private def mepcWord(v: UInt): UInt  =
     Cat(v(p.programCounterBits - 1, 2), 0.U(2.W))
 
@@ -598,7 +601,8 @@ class Csr(p: Parameters) extends Module {
             vtypeEn.get  -> io.rvv.get.vtype,
             vxrmEn.get   -> vxrmWord(io.rvv.get.vxrm),
             vxsatEn.get  -> vxsatWord(io.rvv.get.vxsat),
-            vlenbEn.get  -> 16.U(32.W) // Vector length in Bytes
+            vcsrEn.get   -> vcsrWord(Cat(io.rvv.get.vxrm, io.rvv.get.vxsat)),
+            vlenbEn.get  -> p.rvvVlenb.U(p.xlen.W) // Vector length in Bytes
           )
         }
         .getOrElse(Seq())
@@ -644,7 +648,7 @@ class Csr(p: Parameters) extends Module {
   }
 
   val rvv_dirty_event = Option.when(p.enableRvv) {
-    (is_csr_write && (vstartEn.get || vxrmEn.get || vxsatEn.get || vlEn.get || vtypeEn.get)) ||
+    (is_csr_write && (vstartEn.get || vxrmEn.get || vxsatEn.get || vcsrEn.get || vlEn.get || vtypeEn.get)) ||
     io.rvv.get.fflags.valid ||
     io.rvv_dirty.get ||
     (if (p.enableVme) io.vme_vs_dirty.get else false.B)
@@ -719,12 +723,16 @@ class Csr(p: Parameters) extends Module {
   }
 
   if (p.enableRvv) {
-    io.rvv.get.vstart_write.valid := req.valid && vstartEn.get
-    io.rvv.get.vstart_write.bits  := wdata(log2Ceil(p.rvvVlen) - 1, 0)
-    io.rvv.get.vxrm_write.valid   := req.valid && vxrmEn.get
-    io.rvv.get.vxrm_write.bits    := wdata(1, 0)
-    io.rvv.get.vxsat_write.valid  := req.valid && vxsatEn.get
-    io.rvv.get.vxsat_write.bits   := wdata(0)
+    val vstart_w = localWdata(vstartWord(io.rvv.get.vstart))
+    val vxrm_w   = localWdata(vxrmWord(io.rvv.get.vxrm))
+    val vxsat_w  = localWdata(vxsatWord(io.rvv.get.vxsat))
+    val vcsr_w   = localWdata(vcsrWord(Cat(io.rvv.get.vxrm, io.rvv.get.vxsat)))
+    io.rvv.get.vstart_write.valid := is_csr_write && vstartEn.get
+    io.rvv.get.vstart_write.bits  := vstart_w(log2Ceil(p.rvvVlen) - 1, 0)
+    io.rvv.get.vxrm_write.valid   := is_csr_write && (vxrmEn.get || vcsrEn.get)
+    io.rvv.get.vxrm_write.bits    := Mux(vcsrEn.get, vcsr_w(2, 1), vxrm_w(1, 0))
+    io.rvv.get.vxsat_write.valid  := is_csr_write && (vxsatEn.get || vcsrEn.get)
+    io.rvv.get.vxsat_write.bits   := Mux(vcsrEn.get, vcsr_w(0), vxsat_w(0))
   }
 
   val trigger_enabled     = tdata1.isTrigger6 && tdata1.m
@@ -733,18 +741,21 @@ class Csr(p: Parameters) extends Module {
   val entering_debug_mode = !in_debug && (io.dm.debug_req || trigger_match)
 
   // mcycle implementation
-  val mcycle_inc = Mux(
-    mcountinhibit_cy || ((in_debug || entering_debug_mode) && dcsr.stopcount),
-    0.U(64.W),
-    1.U(64.W)
-  )
+  val mcycle_inc_en =
+    !(mcountinhibit_cy || ((in_debug || entering_debug_mode) && dcsr.stopcount))
   if (p.xlen == 32) {
-    val mcycle_th      = Mux(mcyclehEn, wdata, mcycle(63, 32))
-    val mcycle_tl      = Mux(mcycleEn, wdata, mcycle(31, 0))
-    val mcycle_t       = Cat(mcycle_th, mcycle_tl)
-    val mcycle_written = is_csr_write && (mcycleEn || mcyclehEn)
-    mcycle := Mux(mcycle_written, mcycle_t, mcycle + mcycle_inc)
+    val mcycle_lo_written = is_csr_write && mcycleEn
+    val mcycle_hi_written = is_csr_write && mcyclehEn
+    mcycle := MuxCase(
+      mcycle,
+      Seq(
+        mcycle_hi_written -> Cat(wdata, mcycle(31, 0)),
+        mcycle_lo_written -> Cat(mcycle(63, 32), wdata),
+        mcycle_inc_en     -> (mcycle + 1.U)
+      )
+    )
   } else {
+    val mcycle_inc     = Mux(mcycle_inc_en, 1.U(64.W), 0.U(64.W))
     val mcycle_written = is_csr_write && mcycleEn
     mcycle := Mux(mcycle_written, wdata, mcycle + mcycle_inc)
   }
@@ -753,10 +764,9 @@ class Csr(p: Parameters) extends Module {
   // Delay IR inhibit by 1 cycle to match RetirementBuffer deqReady_reg latency.
   val minstret_inhibit = RegNext(mcountinhibit_ir, false.B)
   if (p.xlen == 32) {
-    val minstret_th      = Mux(minstrethEn, wdata, minstret(63, 32))
-    val minstret_tl      = Mux(minstretEn, wdata, minstret(31, 0))
-    val minstret_t       = Cat(minstret_th, minstret_tl)
-    val minstret_written = is_csr_write && (minstretEn || minstrethEn)
+    val minstret_lo_written = is_csr_write && minstretEn
+    val minstret_hi_written = is_csr_write && minstrethEn
+    val minstret_written    = minstret_lo_written || minstret_hi_written
     // Delay write mask by 1 cycle to match the retirement buffer latency
     // and prevent dropping retired instructions during CSR writes.
     val minstret_written_delayed = RegNext(minstret_written, false.B)
@@ -765,7 +775,14 @@ class Csr(p: Parameters) extends Module {
       0.U,
       io.counters.nRetired
     )
-    minstret := Mux(minstret_written, minstret_t, minstret + minstretThisCycle_delayed)
+    minstret := MuxCase(
+      minstret,
+      Seq(
+        minstret_hi_written                 -> Cat(wdata, minstret(31, 0)),
+        minstret_lo_written                 -> Cat(minstret(63, 32), wdata),
+        (minstretThisCycle_delayed =/= 0.U) -> (minstret + minstretThisCycle_delayed)
+      )
+    )
   } else {
     val minstret_written         = is_csr_write && minstretEn
     val minstret_written_delayed = RegNext(minstret_written, false.B)
@@ -863,7 +880,12 @@ class Csr(p: Parameters) extends Module {
   }
 
   // Interrupt generation
-  val interrupt_pending = (mtip_pending || meip_pending || msip_pending) && mstatus_mie && !in_debug
+  // Do not raise interrupt_pending alongside debug_req (registered DM haltreq / step),
+  // avoiding a combinational path through entering_debug_mode -> trigger_match -> nextPc,
+  // or while single-stepping with dcsr.stepie cleared (RISC-V Debug Spec §4.4.1).
+  val interrupt_pending =
+    (mtip_pending || meip_pending || msip_pending) && mstatus_mie &&
+      !in_debug && !io.dm.debug_req && !(dcsr.step && !dcsr.stepie)
 
   io.bru.out.interrupt := interrupt_pending
   val interrupt_bit = BigInt(1) << (p.xlen - 1)
@@ -953,11 +975,16 @@ class Csr(p: Parameters) extends Module {
       fcsrEn          -> fcsrWord(fcsr_w),
       tdata1En        -> LegalizeTdata1(wdata).asWord,
       tinfoEn         -> tinfo
-    ) ++ Seq(
-      vstartEn.map(_ -> vstartWord(wdata)),
-      vxrmEn.map(_ -> vxrmWord(wdata)),
-      vxsatEn.map(_ -> vxsatWord(wdata))
-    ).flatten
+    ) ++ Option
+      .when(p.enableRvv) {
+        Seq(
+          vstartEn.get -> vstartWord(io.rvv.get.vstart_write.bits),
+          vxrmEn.get   -> vxrmWord(io.rvv.get.vxrm_write.bits),
+          vxsatEn.get  -> vxsatWord(io.rvv.get.vxsat_write.bits),
+          vcsrEn.get   -> vcsrWord(Cat(io.rvv.get.vxrm_write.bits, io.rvv.get.vxsat_write.bits))
+        )
+      }
+      .getOrElse(Seq())
   )
 
   val is_read_only = req.bits.index(11, 10) === 3.U

@@ -52,6 +52,7 @@ class DecodedInstruction(p: Parameters) extends Bundle {
   val csrrw = Bool()
   val csrrs = Bool()
   val csrrc = Bool()
+  val vlenb = Bool()
   val lb    = Bool()
   val lh    = Bool()
   val lw    = Bool()
@@ -303,13 +304,15 @@ class DecodedInstruction(p: Parameters) extends Bundle {
 
   // Check if argument should be set by immediate value
   def rs1Set(): Bool = { auipc || isCsrImm() }
-  def rs2Set(): Bool = { rs1Set() || isAluImm() || isAlu1Bit() || lui }
+  def rs2Set(): Bool = { rs1Set() || isAluImm() || isAlu1Bit() || lui || vlenb }
 }
 
 class Dispatch(p: Parameters) extends Module {
   val io = IO(new Bundle {
     // Core controls.
     val halted      = Input(Bool())
+    val wfi         = Input(Valid(UInt(p.programCounterBits.W)))
+    val interrupt   = Input(Bool())
     val lsuActive   = Input(Bool()) // lsu active
     val fetchActive = Input(Bool()) // fetch active
 
@@ -360,7 +363,8 @@ class Dispatch(p: Parameters) extends Module {
     val alu = Vec(p.instructionLanes, Valid(new AluCmd(p)))
 
     // Branch interface.
-    val bru = Vec(p.instructionLanes, Valid(new BruCmd(p)))
+    val bru          = Vec(p.instructionLanes, Valid(new BruCmd(p)))
+    val interruptReq = Output(Valid(UInt(p.programCounterBits.W)))
 
     // CSR interface.
     val csr = Valid(new CsrCmd(p))
@@ -740,7 +744,9 @@ class DispatchV2(p: Parameters) extends Dispatch(p) {
       (io.scoreboard.regd === 0.U) &&
         (io.fscoreboard.getOrElse(0.U) === 0.U) &&
         io.rvvIdle.getOrElse(true.B) &&
-        !io.lsuActive
+        !io.lsuActive &&
+        io.dvu(0).ready &&
+        io.float.map(_.ready).getOrElse(true.B)
     )
 
   // ---------------------------------------------------------------------------
@@ -752,6 +758,12 @@ class DispatchV2(p: Parameters) extends Dispatch(p) {
   // MPAUSE
   val mpauseInterlock =
     (0 until p.instructionLanes).map(i => !decodedInsts(i).mpause || ((i == 0).B && coreIdle))
+
+  // ---------------------------------------------------------------------------
+  // WFI
+  val wfiInterlock = (0 until p.instructionLanes).map(i =>
+    !decodedInsts(i).wfi || ((i == 0).B && coreIdle && io.retirement_buffer_empty)
+  )
 
   // ---------------------------------------------------------------------------
   // VME Tile Load/Store Misalignment (Zvt v0.4 §1.1.6)
@@ -784,6 +796,8 @@ class DispatchV2(p: Parameters) extends Dispatch(p) {
   // dispatched before in-orderness and back-pressure are considered.
   val canDispatch = (0 until p.instructionLanes).map(i =>
     !io.halted &&                 // Don't dispatch if halted
+      !io.wfi.valid &&            // Don't dispatch while waiting in WFI
+      !io.interrupt &&            // Stall new dispatches while taking an interrupt
       !io.interlock &&            // Don't dispatch when interlocked
       io.inst(i).valid &&         // Instruction should be valid to dispatch
       !jumped(i) &&               // Don't dispatch after a jump
@@ -813,13 +827,26 @@ class DispatchV2(p: Parameters) extends Dispatch(p) {
       // Branches with a misaligned target must wait for ROB to be empty, like CSRs.
       (!decodedInsts(i).isMisalignedBr() || io.retirement_buffer_empty) &&
       singleStepInterlock(i) &&
-      mpauseInterlock(i)
+      mpauseInterlock(i) &&
+      wfiInterlock(i)
   )
 
   io.undefFault := (0 until p.instructionLanes).map(i =>
     if (i == 0) { canDispatch(0) && decodedInsts(0).undef }
     else { false.B }
   )
+
+  // Drain all in-flight work before injecting a precise interrupt into Bru(0).
+  val interruptPc   = Mux(io.wfi.valid, io.wfi.bits, io.inst(0).bits.addr)
+  val takeInterrupt = io.interrupt &&
+    !io.halted &&
+    !io.interlock &&
+    !io.branchTaken &&
+    (io.inst(0).valid || io.wfi.valid) &&
+    coreIdle &&
+    io.retirement_buffer_empty &&
+    !io.retirement_buffer_trap_pending
+  io.interruptReq := MakeValid(takeInterrupt, interruptPc)
 
   // ---------------------------------------------------------------------------
   // Try-dispatch loop.
@@ -846,7 +873,7 @@ class DispatchV2(p: Parameters) extends Dispatch(p) {
         (d.slli || d.sll)            -> MakeValid(true.B, AluOp.SLL),
         (d.srli || d.srl)            -> MakeValid(true.B, AluOp.SRL),
         (d.srai || d.sra)            -> MakeValid(true.B, AluOp.SRA),
-        d.lui                        -> MakeValid(true.B, AluOp.LUI),
+        (d.lui || d.vlenb)           -> MakeValid(true.B, AluOp.LUI),
         // ZBB
         d.andn  -> MakeValid(true.B, AluOp.ANDN),
         d.orn   -> MakeValid(true.B, AluOp.ORN),
@@ -1089,8 +1116,12 @@ class DispatchV2(p: Parameters) extends Dispatch(p) {
           CsrAddress.INSTRETH
         )
       } else { false.B }
+      // vcsr (0x00F) is only valid when RVV is enabled; trap as illegal on scalar-only cores.
+      val is_vcsr_csr  = csr_address === CsrAddress.VCSR
+      val is_debug_csr = csr_bits_index(11, 4) === 0x7b.U
       val csr_op_valid =
-        csr_address_valid && !is_csr_rv32_only && !(is_csr_write && is_csr_read_only)
+        csr_address_valid && !is_csr_rv32_only && (!is_vcsr_csr || p.enableRvv.B) &&
+          !(is_csr_write && is_csr_read_only) && (!is_debug_csr || io.debug_mode)
       // Stall reads of vxsat (0x009), vcsr (0x00F), and (when VME is enabled)
       // mtype (0xC23) until the vector unit is idle. These CSRs can be
       // modified by in-flight vector instructions: saturating arithmetic sets
@@ -1190,6 +1221,8 @@ class DispatchV2(p: Parameters) extends Dispatch(p) {
                                    !csrInFlight && io.rvvState.get.valid
 
                                !io.halted &&
+                               !io.wfi.valid &&
+                               !io.interrupt &&
                                !io.interlock &&
                                !io.branchTaken &&
                                io.inst(0).valid &&
@@ -1218,7 +1251,13 @@ class DispatchV2(p: Parameters) extends Dispatch(p) {
     io.rs1Set(i).valid := io.inst(i).fire && d.rs1Set()
     io.rs1Set(i).value := Mux(d.isCsr(), d.immcsr, io.inst(i).bits.addr) // Program Counter (PC)
     io.rs2Set(i).valid := io.inst(i).fire && d.rs2Set()
-    io.rs2Set(i).value := MuxCase(d.imm12, IndexedSeq((d.auipc || d.lui) -> d.imm20))
+    io.rs2Set(i).value := MuxCase(
+      d.imm12,
+      IndexedSeq(
+        (d.auipc || d.lui) -> d.imm20,
+        d.vlenb            -> p.rvvVlenb.U(p.xlen.W)
+      )
+    )
 
     if (p.enableFloat) {
       io.frs1Read.get(i).valid := io.inst(i).fire && d.rvvReadsFloatRs1()
@@ -1304,6 +1343,8 @@ class DispatchV2(p: Parameters) extends Dispatch(p) {
       vmeMisaligned.get(0) &&
       io.retirement_buffer_empty &&
       !io.halted &&
+      !io.wfi.valid &&
+      !io.interrupt &&
       !io.interlock &&
       !io.branchTaken &&
       !io.lsuFfLoadActive.get &&
@@ -1493,8 +1534,23 @@ object DecodeInstruction {
     val tbl    = table(p)
     val tblMap = tbl.toMap
 
+    // Pure reads of the read-only architectural constant vlenb
+    // (csrrs/csrrc/csrrsi/csrrci with rs1/uimm == 0) execute as 1-cycle ALU
+    // constant loads on any lane instead of draining the retirement buffer.
+    val isVlenbRead = if (p.enableRvv) {
+      (op === tblMap("csrrs") || op === tblMap("csrrc")) &&
+      (op(31, 20) === CsrAddress.VLENB.asUInt) &&
+      (op(19, 15) === 0.U)
+    } else {
+      false.B
+    }
+
     d.elements.foreach { case (name, data) =>
       data match {
+        case b: Bool if name == "vlenb" =>
+          b := isVlenbRead
+        case b: Bool if name == "csrrs" || name == "csrrc" =>
+          b := (if (pipeline == 0) (op === tblMap(name)) && !isVlenbRead else false.B)
         case b: Bool if tblMap.contains(name) =>
           b := (op === tblMap(name))
         case b: Bool if name != "undef" =>
@@ -1512,8 +1568,6 @@ object DecodeInstruction {
     // Stub out decoder state not used beyond pipeline0.
     if (pipeline > 0) {
       d.csrrw := false.B
-      d.csrrs := false.B
-      d.csrrc := false.B
 
       d.div   := false.B
       d.divu  := false.B
@@ -1546,6 +1600,7 @@ object DecodeInstruction {
     // Generate the undefined opcode.
     val decodedSignals: Seq[UInt] = tbl.map { case (name, _) => d.elements(name).asUInt } ++
       Seq(
+        d.vlenb.asUInt,
         d.rvv.map(_.valid.asUInt).getOrElse(0.U(1.W)),
         d.float.map(_.valid.asUInt).getOrElse(0.U(1.W))
       )

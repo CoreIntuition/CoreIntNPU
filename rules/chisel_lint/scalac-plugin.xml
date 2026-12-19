@@ -1,0 +1,4 @@
+<plugin>
+  <name>chisel-lint</name>
+  <classname>coreintnpu.lint.ChiselLintPlugin</classname>
+</plugin>

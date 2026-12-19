@@ -15,7 +15,6 @@
 package dma
 
 import bus._
-import common._
 
 import chisel3._
 import chisel3.util._
@@ -286,7 +285,8 @@ class DmaCsr(p: TLULParameters) extends Module {
   val allDone = running && fillDescIssued && drainDescIssued &&
     !io.fillBusy && !io.drainBusy
 
-  state := MuxUpTo1H(
+  assert(!(idle && startOk && allDone))
+  state := MuxCase(
     state,
     Seq(
       (idle && startOk) -> CsrState.sRunning, // start accepted
@@ -386,7 +386,7 @@ class DmaCsr(p: TLULParameters) extends Module {
   val d_opcode_reg = RegInit(0.U(3.W))
   val d_size_reg   = RegInit(0.U(tl_a.bits.size.getWidth.W))
   val d_source_reg = RegInit(0.U(tl_a.bits.source.getWidth.W))
-  val d_data_reg   = Reg(UInt((8 * p.w).W))
+  val d_data_reg   = RegInit(0.U((8 * p.w).W))
   val d_error_reg  = RegInit(false.B)
 
   // One-deep response buffer: hold means the consumer has not taken the last

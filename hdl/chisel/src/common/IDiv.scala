@@ -48,9 +48,9 @@ class IDiv(n: Int) extends Module {
 
   val active = RegInit(false.B)
   val result = RegInit(false.B)
-  val count  = Reg(UInt(6.W))
+  val count  = RegInit(0.U(6.W))
 
-  val state = Reg(Vec(n, new IDivState()))
+  val state = RegInit(VecInit.fill(n)(0.U.asTypeOf(new IDivState())))
 
   val ivalid = io.ina.valid && io.ina.ready && io.inb.valid && io.inb.ready
   val ovalid = io.out.valid && io.out.ready
@@ -144,7 +144,7 @@ object IDivComb2 {
         out.divide := div4
         out.remain := rem4
       } else {
-        assert(false)
+        require(false)
       }
     }.otherwise {
       val div = Mux(in.opneg, ~in.divide + 1.U, in.divide)
@@ -158,7 +158,7 @@ object IDivComb2 {
   def Divide(prvDivide: UInt, prvRemain: UInt, denom: UInt): (UInt, UInt) = {
     val shfRemain = Cat(prvRemain(30, 0), prvDivide(31))
     val subtract  = shfRemain -& denom
-    assert(subtract.getWidth == 33)
+    require(subtract.getWidth == 33)
     val divDivide = Wire(UInt(32.W))
     val divRemain = Wire(UInt(32.W))
 
@@ -177,7 +177,7 @@ object IDivComb2 {
 object IDivComb3 {
   def apply(in: IDivState): UInt = {
     val result = in.denom
-    assert(result.getWidth == 32)
+    require(result.getWidth == 32)
     result
   }
 }

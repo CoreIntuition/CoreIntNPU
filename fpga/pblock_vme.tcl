@@ -21,10 +21,15 @@
 # ==============================================================================
 
 # Check if VME exists in the netlist
-set vme_cells [get_cells -quiet -hierarchical -filter {IS_PRIMITIVE == 0 && (NAME =~ *backend/vme || NAME =~ *u_zvt_rs)}]
-if {[llength $vme_cells] == 0} {
+set any_zvt [get_cells -quiet -hierarchical -filter {NAME =~ *u_zvt* || NAME =~ *backend/vme*}]
+if {[llength $any_zvt] == 0} {
     puts "INFO: No VME subsystem detected. Skipping VME Pblock creation."
     return
+}
+
+set vme_cells [get_cells -quiet -hierarchical -filter {IS_PRIMITIVE == 0 && (NAME =~ *backend/vme || NAME =~ *u_zvt_rs)}]
+if {[llength $vme_cells] == 0} {
+    return -code error "ERROR: VME/Zvt cells exist in netlist ([llength $any_zvt]), but pblock_vme matched 0 hierarchy cells!"
 }
 
 if {[llength [get_pblocks -quiet pblock_vme]] > 0} {
@@ -34,8 +39,8 @@ if {[llength [get_pblocks -quiet pblock_vme]] > 0} {
 create_pblock pblock_vme
 add_cells_to_pblock [get_pblocks pblock_vme] $vme_cells
 
-# Define Clock Region Range for VU13P SLR0 + SLR1 (Y=0..7)
-resize_pblock [get_pblocks pblock_vme] -add {CLOCKREGION_X0Y0:CLOCKREGION_X5Y7}
+# Define Clock Region Range for full VU13P SLR0 + SLR1 (8 columns X0..X7, Y=0..7)
+resize_pblock [get_pblocks pblock_vme] -add {CLOCKREGION_X0Y0:CLOCKREGION_X7Y7}
 
 # Soft constraint allows router to utilize neighboring routing resources
 set_property CONTAIN_ROUTING false [get_pblocks pblock_vme]
