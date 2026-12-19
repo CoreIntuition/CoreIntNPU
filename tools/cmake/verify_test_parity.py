@@ -27,6 +27,7 @@ import sys
 # synthesis, and Cocotb DV.
 REQUIRED_SUITES = {
     "rules/chisel_hermeticity": 1,
+    "rules/chisel_lint": 1,
     "hdl/chisel/src/bus": 7,
     "hdl/chisel/src/common": 14,
     "hdl/chisel/src/coreintnpu": 18,
@@ -46,14 +47,17 @@ REQUIRED_SUITES = {
     "tests/cocotb/coreintnpu_dv": 4,
 }
 
+# Required nightly Cocotb RTL suites (checked when --require-nightly is passed).
+REQUIRED_NIGHTLY_SUITES = {
+    "tests/cocotb": 9,
+    "tests/cocotb/csr_test": 3,
+    "tests/cocotb/vme_test": 9,
+}
 
-def main() -> int:
-  parser = argparse.ArgumentParser()
-  parser.add_argument("--preset", default="dev")
-  args = parser.parse_args()
 
+def _discover_tests(preset: str, label: str) -> list[str]:
   res = subprocess.run(
-      ["ctest", "--preset", args.preset, "-L", "ci", "-N"],
+      ["ctest", "--preset", preset, "-L", label, "-N"],
       capture_output=True,
       text=True,
       check=True,
@@ -63,10 +67,13 @@ def main() -> int:
     m = re.match(r"^\s*Test\s+#\d+:\s+(\S+)\s*$", line)
     if m:
       tests.append(m.group(1))
+  return tests
 
-  # Match longest prefix first so rules/chisel_hermeticity is counted separately
-  # from top-level rules/*.
-  ordered_prefixes = sorted(REQUIRED_SUITES.keys(), key=len, reverse=True)
+
+def _check_suites(tests: list[str], required: dict[str, int], label: str) -> bool:
+  # Match longest prefix first so nested suites (e.g. rules/chisel_lint,
+  # tests/cocotb/vme_test) are counted separately from parent prefixes.
+  ordered_prefixes = sorted(required.keys(), key=len, reverse=True)
   counts: Counter[str] = Counter()
   for t in tests:
     for prefix in ordered_prefixes:
@@ -75,17 +82,41 @@ def main() -> int:
         break
 
   failed = False
-  print(f"Total CTest -L ci tests discovered: {len(tests)}")
-  for suite, min_cnt in sorted(REQUIRED_SUITES.items()):
+  print(f"Total CTest -L {label} tests discovered: {len(tests)}")
+  for suite, min_cnt in sorted(required.items()):
     actual = counts[suite]
     status = "PASS" if actual >= min_cnt else "FAIL"
     print(f"  [{status}] {suite:32s}: {actual:3d} (expected >= {min_cnt})")
     if actual < min_cnt:
       failed = True
+  return not failed
 
-  if failed:
+
+def main() -> int:
+  parser = argparse.ArgumentParser()
+  parser.add_argument("--preset", default="dev")
+  parser.add_argument(
+      "--require-nightly",
+      action="store_true",
+      help="Also verify nightly Cocotb RTL suite registration (-L nightly).",
+  )
+  args = parser.parse_args()
+
+  ci_tests = _discover_tests(args.preset, "ci")
+  ok = _check_suites(ci_tests, REQUIRED_SUITES, "ci")
+
+  if args.require_nightly:
+    nightly_tests = _discover_tests(args.preset, "nightly")
+    # Ensure nightly tests are strictly excluded from -L ci.
+    overlap = sorted(set(ci_tests) & set(nightly_tests))
+    if overlap:
+      print(f"FAIL: nightly tests unexpectedly carry 'ci' label: {overlap}")
+      ok = False
+    ok = _check_suites(nightly_tests, REQUIRED_NIGHTLY_SUITES, "nightly") and ok
+
+  if not ok:
     return 1
-  print("CoreIntNPU CTest CI parity check PASSED.")
+  print("CoreIntNPU CTest parity check PASSED.")
   return 0
 
 

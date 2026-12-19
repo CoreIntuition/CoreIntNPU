@@ -49,6 +49,8 @@ function(coreintnpu_setup_chisel)
     "${CMAKE_SOURCE_DIR}/hdl/chisel/src/*.scala"
     "${CMAKE_SOURCE_DIR}/rules/chisel_hermeticity/*.scala"
     "${CMAKE_SOURCE_DIR}/rules/chisel_hermeticity/scalac-plugin.xml"
+    "${CMAKE_SOURCE_DIR}/rules/chisel_lint/*.scala"
+    "${CMAKE_SOURCE_DIR}/rules/chisel_lint/scalac-plugin.xml"
   )
 
   # Compile main Chisel RTL via Mill once and emit classpath for parallel Ninja invocations.

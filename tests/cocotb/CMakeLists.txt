@@ -1,0 +1,247 @@
+# Copyright 2026 CoreIntuition
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# PR CI Cocotb DV suite (always enabled; default build includes its verification model)
+add_subdirectory(coreintnpu_dv)
+
+if(NOT COREINTNPU_ENABLE_COCOTB OR NOT COREINTNPU_ENABLE_CHISEL OR NOT COREINTNPU_ENABLE_VERILATOR)
+  return()
+endif()
+
+# ==============================================================================
+# Nightly Cocotb Verilator Models (EXCLUDE_FROM_ALL so PR CI build stays fast)
+# Build on demand with: cmake --build <dir> --target coreintnpu_nightly_cocotb_deps
+# ==============================================================================
+set(_COCOTB_COMMON_VERILATOR_OPTS
+  "-Wno-WIDTH"
+  "-Wno-CASEINCOMPLETE"
+  "-Wno-LATCH"
+  "-Wno-SIDEEFFECT"
+  "-Wno-MULTIDRIVEN"
+  "-Wno-SPLITVAR"
+  "-Wno-BLKANDNBLK"
+  "-Wno-CASEX"
+  "-Wno-ASCRANGE"
+  "-Wno-WIDTHEXPAND"
+  "-Wno-WIDTHTRUNC"
+  "-Wno-UNSIGNED"
+  "-Wno-PINMISSING"
+  "-DUSE_GENERIC="
+)
+
+set(_VME_VERILATOR_OPTS
+  ${_COCOTB_COMMON_VERILATOR_OPTS}
+  "-DTB_SUPPORT"
+  "-DZVE32F_ON"
+  "-DVLEN_128"
+  "-DZVT_ON"
+  "-DZVTBF16FMM_ON"
+)
+
+coreintnpu_add_cocotb_verilator_model(
+  NAME core_mini_axi_cocotb_model
+  HDL_TOPLEVEL CoreMiniAxi
+  VERILOG_SRCS "${COREINTNPU_CORE_MINI_AXI_SIM_DIR}/CoreMiniAxi.sv"
+  VLT_TPL "${CMAKE_SOURCE_DIR}/rules/default.vlt.tpl"
+  VOPTS ${_COCOTB_COMMON_VERILATOR_OPTS}
+  DEPENDS core_mini_axi_sim_sv
+  EXCLUDE_FROM_ALL
+)
+
+coreintnpu_add_cocotb_verilator_model(
+  NAME vme_core_mini_axi_cocotb_model
+  HDL_TOPLEVEL VmeCoreMiniAxi
+  VERILOG_SRCS "${COREINTNPU_VME_CORE_MINI_AXI_SIM_DIR}/VmeCoreMiniAxi.sv"
+  VLT_TPL "${CMAKE_SOURCE_DIR}/rules/default.vlt.tpl"
+  VOPTS ${_VME_VERILATOR_OPTS}
+  DEPENDS vme_core_mini_axi_sim_sv
+  EXCLUDE_FROM_ALL
+)
+
+# ==============================================================================
+# Nightly Firmware Programs (EXCLUDE_FROM_ALL; aggregated in coreintnpu_nightly_cocotb_deps)
+# ==============================================================================
+set(_NIGHTLY_FW_TARGETS "")
+
+# --- Core scalar / IRQ / WFI / BF16 / NOP ---
+foreach(_fw_entry
+    "nop_test;nop_test.cc"
+    "zfbfmin_test;zfbfmin_test.cc"
+    "zvfbf_test;zvfbf_test.cc"
+    "wfi_slot_0;wfi_slot_0.c"
+    "wfi_slot_1;wfi_slot_1.c"
+    "wfi_slot_2;wfi_slot_2.c"
+    "wfi_slot_3;wfi_slot_3.c"
+    "wfi_irq_test;wfi_irq_test.S"
+    "multi_irq_priority_test;multi_irq_priority_test.S"
+    "minstret_test;minstret_test.cc"
+    "misa_test;misa_test.cc"
+)
+  list(GET _fw_entry 0 _fw_name)
+  list(GET _fw_entry 1 _fw_src)
+  coreintnpu_add_firmware_binary(
+    NAME "${_fw_name}"
+    SRCS "${CMAKE_CURRENT_SOURCE_DIR}/${_fw_src}"
+    OUT_DIR "${CMAKE_CURRENT_BINARY_DIR}"
+    STACK_BYTES 1024
+    EXCLUDE_FROM_ALL
+  )
+  list(APPEND _NIGHTLY_FW_TARGETS "${_fw_name}_fw")
+endforeach()
+
+# --- CSR test programs ---
+foreach(_csr_fw
+    csr_test_program
+    csr_mcountinhibit_program
+    csr_readonly_shadow_program
+)
+  coreintnpu_add_firmware_binary(
+    NAME "${_csr_fw}"
+    SRCS "${CMAKE_CURRENT_SOURCE_DIR}/csr_test/${_csr_fw}.cc"
+    OUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/csr_test"
+    STACK_BYTES 1024
+    EXCLUDE_FROM_ALL
+  )
+  list(APPEND _NIGHTLY_FW_TARGETS "${_csr_fw}_fw")
+endforeach()
+
+# --- VME (Zvt matrix) test programs ---
+foreach(_vme_fw
+    vme_mset_test
+    vme_decode_test
+    vme_matmul_test
+    vme_load_store_test
+    vme_transpose_test
+    vme_mtwiden_test
+)
+  coreintnpu_add_firmware_binary(
+    NAME "${_vme_fw}"
+    SRCS "${CMAKE_CURRENT_SOURCE_DIR}/vme_test/${_vme_fw}.cc"
+    OUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/vme_test"
+    INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/vme_test"
+    STACK_BYTES 1024
+    EXCLUDE_FROM_ALL
+  )
+  list(APPEND _NIGHTLY_FW_TARGETS "${_vme_fw}_fw")
+endforeach()
+
+add_custom_target(coreintnpu_nightly_cocotb_deps
+  DEPENDS
+    core_mini_axi_cocotb_model
+    vme_core_mini_axi_cocotb_model
+    ${_NIGHTLY_FW_TARGETS}
+)
+
+# ==============================================================================
+# Nightly Cocotb RTL Test Suites (labeled nightly;cocotb — excluded from PR -L ci)
+# ==============================================================================
+
+# --- CoreMiniAxi: scalar BF16, NOP, WFI/IRQ, CSR/MISA/minstret ---
+coreintnpu_add_cocotb_test(
+  NAME "tests/cocotb/nop_test"
+  MODEL core_mini_axi_cocotb_model
+  TEST_MODULE nop_test
+  TESTCASE nop_stress_test
+  SEED 42
+  NIGHTLY
+  LABELS "core"
+  TIMEOUT 300
+)
+
+coreintnpu_add_cocotb_test(
+  NAME "tests/cocotb/zfbfmin_test"
+  MODEL core_mini_axi_cocotb_model
+  TEST_MODULE zfbfmin_test
+  TESTCASE zfbfmin_test
+  SEED 42
+  NIGHTLY
+  LABELS "bf16"
+  TIMEOUT 300
+)
+
+foreach(_core_tc
+    core_mini_axi_basic_write_read_memory
+    core_mini_axi_run_wfi_in_all_slots
+    core_mini_axi_wfi_irq_test
+    core_mini_axi_multi_irq_priority_test
+    core_mini_axi_minstret_test
+    core_mini_axi_misa_test
+)
+  coreintnpu_add_cocotb_test(
+    NAME "tests/cocotb/${_core_tc}"
+    MODEL core_mini_axi_cocotb_model
+    TEST_MODULE core_mini_axi_sim
+    TESTCASE "${_core_tc}"
+    SEED 42
+    NIGHTLY
+    LABELS "core"
+    TIMEOUT 300
+  )
+endforeach()
+
+# --- CSR RTL verification suite (CoreMiniAxi) ---
+foreach(_csr_tc
+    csr_read_write_test
+    csr_mcountinhibit_test
+    csr_readonly_shadow_test
+)
+  coreintnpu_add_cocotb_test(
+    NAME "tests/cocotb/csr_test/${_csr_tc}"
+    MODEL core_mini_axi_cocotb_model
+    TEST_MODULE csr_test_bench
+    TESTCASE "${_csr_tc}"
+    SEED 42
+    PYTHONPATH "${CMAKE_CURRENT_SOURCE_DIR}/csr_test"
+    NIGHTLY
+    LABELS "csr"
+    TIMEOUT 300
+  )
+endforeach()
+
+# --- VmeCoreMiniAxi: Vector BF16 (Zvfbfmin/Zvfbfwma) ---
+coreintnpu_add_cocotb_test(
+  NAME "tests/cocotb/zvfbf_test"
+  MODEL vme_core_mini_axi_cocotb_model
+  TEST_MODULE zvfbf_test
+  TESTCASE zvfbf_test
+  SEED 42
+  NIGHTLY
+  LABELS "bf16;rvv"
+  TIMEOUT 300
+)
+
+# --- VmeCoreMiniAxi: VME (Zvt) matrix decode, matmul, load/store, transpose ---
+foreach(_vme_tc
+    vme_mset_csr_test
+    vme_decode_test
+    vme_matmul_int8_test
+    vme_matmul_int16_test
+    vme_matmul_bf16_test
+    vme_matmul_fp32_test
+    vme_load_store_test
+    vme_transpose_test
+    vme_mtwiden_test
+)
+  coreintnpu_add_cocotb_test(
+    NAME "tests/cocotb/vme_test/${_vme_tc}"
+    MODEL vme_core_mini_axi_cocotb_model
+    TEST_MODULE vme_test_bench
+    TESTCASE "${_vme_tc}"
+    SEED 42
+    PYTHONPATH "${CMAKE_CURRENT_SOURCE_DIR}/vme_test"
+    NIGHTLY
+    LABELS "vme"
+    TIMEOUT 300
+  )
+endforeach()

@@ -204,7 +204,7 @@ if(COREINTNPU_BUILD_TESTS)
 endif()
 
 # ==============================================================================
-# ChiselHermeticityPlugin unit test + ChiselSim ScalaTest suites
+# ChiselHermeticityPlugin + ChiselLintPlugin unit tests & ChiselSim suites
 # ==============================================================================
 if(COREINTNPU_BUILD_TESTS)
   add_test(
@@ -213,11 +213,29 @@ if(COREINTNPU_BUILD_TESTS)
       "COREINTNPU_DEPS_CACHE_DIR=${COREINTNPU_DEPS_CACHE_DIR}"
       "COREINTNPU_ASYNCQUEUE_SRC_DIR=${COREINTNPU_ASYNCQUEUE_SRC_DIR}"
       "COREINTNPU_CHISEL_RESOURCES_DIR=${COREINTNPU_CHISEL_RESOURCES_DIR}"
+      "COREINTNPU_SCM_REVISION=${COREINTNPU_SCM_REVISION}"
       "${CMAKE_SOURCE_DIR}/mill" --no-server hermeticityPlugin.test
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
   )
   set_tests_properties("rules/chisel_hermeticity/chisel_hermeticity_plugin_test" PROPERTIES
     LABELS "ci;chisel;hermeticity"
+    RESOURCE_LOCK mill_workspace
+    TIMEOUT 180
+  )
+
+  add_test(
+    NAME "rules/chisel_lint/chisel_lint_plugin_test"
+    COMMAND ${CMAKE_COMMAND} -E env
+      "COREINTNPU_DEPS_CACHE_DIR=${COREINTNPU_DEPS_CACHE_DIR}"
+      "COREINTNPU_ASYNCQUEUE_SRC_DIR=${COREINTNPU_ASYNCQUEUE_SRC_DIR}"
+      "COREINTNPU_CHISEL_RESOURCES_DIR=${COREINTNPU_CHISEL_RESOURCES_DIR}"
+      "COREINTNPU_SCM_REVISION=${COREINTNPU_SCM_REVISION}"
+      "${CMAKE_SOURCE_DIR}/mill" --no-server lintPlugin.test
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+  )
+  set_tests_properties("rules/chisel_lint/chisel_lint_plugin_test" PROPERTIES
+    LABELS "ci;chisel;lint"
+    RESOURCE_LOCK mill_workspace
     TIMEOUT 180
   )
 

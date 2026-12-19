@@ -102,15 +102,25 @@ jobs:
       - name: Configure, build, and test via pure CMake + Mill
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_FULL_SUITE: ${{ (github.event_name == 'schedule' || inputs.suite == 'full') && 'true' || 'false' }}
         run: |
           set -euo pipefail
           cmake --preset ci \
             -DCMAKE_C_COMPILER=clang \
             -DCMAKE_CXX_COMPILER=clang++
-          python3 tools/cmake/verify_test_parity.py --preset ci
-          cmake --build --preset ci -j "$(nproc)"
-          cmake --build --preset ci --target coreintnpu_prod_sv -j "$(nproc)"
-          ctest --preset ci -L ci -j "$(nproc)" --output-on-failure
+          if [[ "${RUN_FULL_SUITE}" == "true" ]]; then
+            echo "Running FULL / NIGHTLY suite (CI + nightly Cocotb RTL suites)"
+            python3 tools/cmake/verify_test_parity.py --preset ci --require-nightly
+            cmake --build --preset ci -j "$(nproc)"
+            cmake --build --preset ci --target coreintnpu_prod_sv coreintnpu_nightly_cocotb_deps -j "$(nproc)"
+            ctest --preset ci -L "ci|nightly" -j "$(nproc)" --output-on-failure
+          else
+            echo "Running PR CI suite"
+            python3 tools/cmake/verify_test_parity.py --preset ci
+            cmake --build --preset ci -j "$(nproc)"
+            cmake --build --preset ci --target coreintnpu_prod_sv -j "$(nproc)"
+            ctest --preset ci -L ci -j "$(nproc)" --output-on-failure
+          fi
 
       - name: Prune bulky intermediate build dirs before cache save
         id: prune-cache
