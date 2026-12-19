@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -17,8 +18,8 @@ from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, ClockCycles, Combine, with_timeout
 import random
 
-from coralnpu_test_utils.TileLinkULInterface import create_a_channel_req
-from coralnpu_test_utils.TlulVerificationEnv import TlulVerificationEnv
+from coreintnpu_test_utils.TileLinkULInterface import create_a_channel_req
+from coreintnpu_test_utils.TlulVerificationEnv import TlulVerificationEnv
 
 
 async def setup_dut(dut):

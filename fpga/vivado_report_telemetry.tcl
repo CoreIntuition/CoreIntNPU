@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -69,14 +70,14 @@ set build_profile "signoff"
 set incremental_dcp ""
 if {[file exists "${workroot}/vivado_build_config.tcl"]} {
     catch {source "${workroot}/vivado_build_config.tcl"}
-    if {[info exists ::CORALNPU_BUILD_PROFILE]} { set build_profile $::CORALNPU_BUILD_PROFILE }
-    if {[info exists ::CORALNPU_INCREMENTAL_DCP]} { set incremental_dcp $::CORALNPU_INCREMENTAL_DCP }
+    if {[info exists ::COREINTNPU_BUILD_PROFILE]} { set build_profile $::COREINTNPU_BUILD_PROFILE }
+    if {[info exists ::COREINTNPU_INCREMENTAL_DCP]} { set incremental_dcp $::COREINTNPU_INCREMENTAL_DCP }
 }
-if {[info exists ::env(CORALNPU_BUILD_PROFILE)] && $::env(CORALNPU_BUILD_PROFILE) ne ""} {
-    set build_profile $::env(CORALNPU_BUILD_PROFILE)
+if {[info exists ::env(COREINTNPU_BUILD_PROFILE)] && $::env(COREINTNPU_BUILD_PROFILE) ne ""} {
+    set build_profile $::env(COREINTNPU_BUILD_PROFILE)
 }
-if {[info exists ::env(CORALNPU_INCREMENTAL_DCP)] && $::env(CORALNPU_INCREMENTAL_DCP) ne ""} {
-    set incremental_dcp $::env(CORALNPU_INCREMENTAL_DCP)
+if {[info exists ::env(COREINTNPU_INCREMENTAL_DCP)] && $::env(COREINTNPU_INCREMENTAL_DCP) ne ""} {
+    set incremental_dcp $::env(COREINTNPU_INCREMENTAL_DCP)
 }
 
 # 1. Generate in-memory utilization & clock reports

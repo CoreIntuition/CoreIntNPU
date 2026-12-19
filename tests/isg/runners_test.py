@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -11,7 +12,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Unit tests for ISG CoralFlow triage helpers, CI runner, and hammer runner."""
+"""Unit tests for ISG CoreIntFlow triage helpers, CI runner, and hammer runner."""
 
 import asyncio
 import io
@@ -26,30 +27,30 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from tests.isg import isg_coralflow_test
+from tests.isg import isg_coreintflow_test
 from tests.isg import run_ci_tranche
 from tests.isg import run_hammer
 from tests.isg.validate import triage
 
 
 class TriageHelpersTest(unittest.TestCase):
-    """Tests CoralFlow target parsing, batch ELF discovery, and log extraction."""
+    """Tests CoreIntFlow target parsing, batch ELF discovery, and log extraction."""
 
-    def test_parse_coralflow_target_variants(self):
+    def test_parse_coreintflow_target_variants(self):
         self.assertEqual(
-            triage.parse_coralflow_target("//tests/isg:isg_ci_50_uvm"),
+            triage.parse_coreintflow_target("//tests/isg:isg_ci_50_uvm"),
             ("//tests/isg", "isg_ci_50", "_uvm"),
         )
         self.assertEqual(
-            triage.parse_coralflow_target("//tests/isg:isg_regression_vcs"),
+            triage.parse_coreintflow_target("//tests/isg:isg_regression_vcs"),
             ("//tests/isg", "isg_regression", "_vcs"),
         )
         self.assertEqual(
-            triage.parse_coralflow_target(":isg_ci_50_verilator"),
+            triage.parse_coreintflow_target(":isg_ci_50_verilator"),
             ("//tests/isg", "isg_ci_50", "_verilator"),
         )
         self.assertEqual(
-            triage.parse_coralflow_target(
+            triage.parse_coreintflow_target(
                 "//tests/isg:verilator_uvm_regression_isg_ci_50"
             ),
             ("//tests/isg", "isg_ci_50", "_uvm"),
@@ -92,17 +93,17 @@ class TriageHelpersTest(unittest.TestCase):
     def test_extract_failed_binaries_uvm_regression_blocks(self):
         """Ensures only failing UVM test blocks are extracted, ignoring trailing report summary."""
         uvm_log = "\n".join([
-            "UVM_INFO @ 0: [coralnpu_regression_test] --- STARTING TEST: isg_ci_50_000.elf ---",
-            "UVM_INFO @ 1200: [coralnpu_regression_test] tohost write detected with PASS status (0).",
-            "UVM_INFO @ 1200: [coralnpu_regression_test] ** UVM TEST PASSED **",
-            "UVM_INFO @ 1200: [coralnpu_regression_test] --- FINISHED TEST: isg_ci_50_000.elf ---",
-            "UVM_INFO @ 1210: [coralnpu_regression_test] --- STARTING TEST: isg_ci_50_017.elf ---",
+            "UVM_INFO @ 0: [coreintnpu_regression_test] --- STARTING TEST: isg_ci_50_000.elf ---",
+            "UVM_INFO @ 1200: [coreintnpu_regression_test] tohost write detected with PASS status (0).",
+            "UVM_INFO @ 1200: [coreintnpu_regression_test] ** UVM TEST PASSED **",
+            "UVM_INFO @ 1200: [coreintnpu_regression_test] --- FINISHED TEST: isg_ci_50_000.elf ---",
+            "UVM_INFO @ 1210: [coreintnpu_regression_test] --- STARTING TEST: isg_ci_50_017.elf ---",
             "UVM_ERROR @ 2400: [COSIM_MISMATCH] GPR x5 mismatch: RTL=0x1, Spike=0x2",
-            "UVM_ERROR @ 2405: [coralnpu_regression_test] ** UVM TEST FAILED **",
-            "UVM_INFO @ 2405: [coralnpu_regression_test] --- FINISHED TEST: isg_ci_50_017.elf ---",
-            "UVM_INFO @ 2415: [coralnpu_regression_test] --- STARTING TEST: isg_ci_50_049.elf ---",
-            "UVM_INFO @ 3500: [coralnpu_regression_test] ** UVM TEST PASSED **",
-            "UVM_INFO @ 3500: [coralnpu_regression_test] --- FINISHED TEST: isg_ci_50_049.elf ---",
+            "UVM_ERROR @ 2405: [coreintnpu_regression_test] ** UVM TEST FAILED **",
+            "UVM_INFO @ 2405: [coreintnpu_regression_test] --- FINISHED TEST: isg_ci_50_017.elf ---",
+            "UVM_INFO @ 2415: [coreintnpu_regression_test] --- STARTING TEST: isg_ci_50_049.elf ---",
+            "UVM_INFO @ 3500: [coreintnpu_regression_test] ** UVM TEST PASSED **",
+            "UVM_INFO @ 3500: [coreintnpu_regression_test] --- FINISHED TEST: isg_ci_50_049.elf ---",
             "--- UVM Report Summary ---",
             "UVM_ERROR :    2",
         ])
@@ -114,10 +115,10 @@ class TriageHelpersTest(unittest.TestCase):
         self
     ):
         partial_uvm_log = "\n".join([
-            "UVM_INFO @ 0: [coralnpu_regression_test] --- STARTING TEST: isg_ci_50_000.elf ---",
-            "UVM_INFO @ 900: [coralnpu_regression_test] ** UVM TEST PASSED **",
-            "UVM_INFO @ 900: [coralnpu_regression_test] --- FINISHED TEST: isg_ci_50_000.elf ---",
-            "UVM_INFO @ 910: [coralnpu_regression_test] --- STARTING TEST: isg_ci_50_022.elf ---",
+            "UVM_INFO @ 0: [coreintnpu_regression_test] --- STARTING TEST: isg_ci_50_000.elf ---",
+            "UVM_INFO @ 900: [coreintnpu_regression_test] ** UVM TEST PASSED **",
+            "UVM_INFO @ 900: [coreintnpu_regression_test] --- FINISHED TEST: isg_ci_50_000.elf ---",
+            "UVM_INFO @ 910: [coreintnpu_regression_test] --- STARTING TEST: isg_ci_50_022.elf ---",
         ])
         self.assertEqual(
             triage.extract_failed_binaries(partial_uvm_log), ["isg_ci_50_022"]
@@ -146,7 +147,7 @@ class TriageHelpersTest(unittest.TestCase):
             zip_path = outputs_dir / "outputs.zip"
             sim_log = "\n".join([
                 "--- STARTING TEST: isg_ci_50_031.elf ---",
-                "UVM_ERROR @ 500: [coralnpu_regression_test] ** UVM TEST FAILED **",
+                "UVM_ERROR @ 500: [coreintnpu_regression_test] ** UVM TEST FAILED **",
                 "--- FINISHED TEST: isg_ci_50_031.elf ---",
             ])
             with zipfile.ZipFile(zip_path, "w") as zf:
@@ -175,14 +176,14 @@ class TriageHelpersTest(unittest.TestCase):
             ):
                 (Path(tmpdir) / name).write_bytes(b"\x7fELF")
 
-            fake_script = os.path.join(tmpdir, "isg_coralflow_test.py")
+            fake_script = os.path.join(tmpdir, "isg_coreintflow_test.py")
             Path(fake_script).write_text("", encoding="utf-8")
 
             fake_runfiles = mock.Mock()
             fake_runfiles.Rlocation.return_value = fake_script
 
             with mock.patch.object(
-                    isg_coralflow_test.runfiles,
+                    isg_coreintflow_test.runfiles,
                     "Create",
                     return_value=fake_runfiles,
             ):
@@ -196,7 +197,7 @@ class TriageHelpersTest(unittest.TestCase):
                 ):
                     discovered = [
                         os.path.basename(p)
-                        for p in isg_coralflow_test._discover_batch_elfs()
+                        for p in isg_coreintflow_test._discover_batch_elfs()
                     ]
                     self.assertEqual(
                         discovered, ["isg_rvv_000.elf", "isg_rvv_001.elf"]
@@ -212,7 +213,7 @@ class TriageHelpersTest(unittest.TestCase):
                 ):
                     discovered_single = [
                         os.path.basename(p)
-                        for p in isg_coralflow_test._discover_batch_elfs()
+                        for p in isg_coreintflow_test._discover_batch_elfs()
                     ]
                     self.assertEqual(discovered_single, ["isg_rvv_001.elf"])
 
@@ -226,7 +227,7 @@ class TriageHelpersTest(unittest.TestCase):
                 ):
                     filtered = [
                         os.path.basename(p)
-                        for p in isg_coralflow_test._discover_batch_elfs()
+                        for p in isg_coreintflow_test._discover_batch_elfs()
                     ]
                     self.assertEqual(filtered, ["isg_rvv_001.elf"])
 
@@ -242,7 +243,7 @@ class TriageHelpersTest(unittest.TestCase):
                 ):
                     by_stem = [
                         os.path.basename(p)
-                        for p in isg_coralflow_test._discover_batch_elfs()
+                        for p in isg_coreintflow_test._discover_batch_elfs()
                     ]
                     self.assertEqual(
                         by_stem, ["isg_rvv_000.elf", "isg_rvv_001.elf"]
@@ -350,7 +351,7 @@ class RunnersMainTest(unittest.TestCase):
                 ["isg_ci_50_008", "isg_ci_50_019"],
             )
 
-    def test_coralflow_batch_quiet_by_default_and_verbose_flag(self):
+    def test_coreintflow_batch_quiet_by_default_and_verbose_flag(self):
 
         class FakeDutLog:
 
@@ -380,15 +381,15 @@ class RunnersMainTest(unittest.TestCase):
         dut_log = FakeDutLog()
         fixture = FakeFixture(dut_log)
         with mock.patch.object(
-                isg_coralflow_test,
+                isg_coreintflow_test,
                 "_discover_batch_elfs",
                 return_value=["/tmp/prog_000.elf", "/tmp/prog_001.elf"],
         ), mock.patch.dict(
                 os.environ,
-            {"ISG_VERBOSE": "", "CORALFLOW_VERBOSE": ""},
+            {"ISG_VERBOSE": "", "COREINTFLOW_VERBOSE": ""},
                 clear=False,
-        ), mock.patch("sys.argv", ["isg_coralflow_test.py"]):
-            asyncio.run(isg_coralflow_test.isg_batch_test.__wrapped__(fixture))
+        ), mock.patch("sys.argv", ["isg_coreintflow_test.py"]):
+            asyncio.run(isg_coreintflow_test.isg_batch_test.__wrapped__(fixture))
 
         self.assertEqual(
             fixture.calls,
@@ -400,16 +401,16 @@ class RunnersMainTest(unittest.TestCase):
         verbose_log = FakeDutLog()
         verbose_fixture = FakeFixture(verbose_log)
         with mock.patch.object(
-                isg_coralflow_test,
+                isg_coreintflow_test,
                 "_discover_batch_elfs",
                 return_value=["/tmp/prog_000.elf", "/tmp/prog_001.elf"],
         ), mock.patch.dict(
                 os.environ,
-            {"ISG_VERBOSE": "1", "CORALFLOW_VERBOSE": ""},
+            {"ISG_VERBOSE": "1", "COREINTFLOW_VERBOSE": ""},
                 clear=False,
-        ), mock.patch("sys.argv", ["isg_coralflow_test.py"]):
+        ), mock.patch("sys.argv", ["isg_coreintflow_test.py"]):
             asyncio.run(
-                isg_coralflow_test.isg_batch_test.__wrapped__(verbose_fixture)
+                isg_coreintflow_test.isg_batch_test.__wrapped__(verbose_fixture)
             )
 
         self.assertEqual(len(verbose_fixture.calls), 2)
@@ -429,21 +430,21 @@ class RunnersMainTest(unittest.TestCase):
         uvm_fixture = FakeUvmFixture()
         fake_cfg = mock.Mock(ISG_VERBOSE_DEFAULT=True)
         with mock.patch.object(
-                isg_coralflow_test,
+                isg_coreintflow_test,
                 "_discover_batch_elfs",
                 return_value=["/tmp/prog_000.elf", "/tmp/prog_001.elf"],
         ), mock.patch.object(
-                isg_coralflow_test,
+                isg_coreintflow_test,
                 "isg_verbose_config",
                 fake_cfg,
         ), mock.patch.dict(
                 os.environ,
-            {"ISG_VERBOSE": "", "CORALFLOW_VERBOSE": ""},
+            {"ISG_VERBOSE": "", "COREINTFLOW_VERBOSE": ""},
                 clear=False,
-        ), mock.patch("sys.argv", ["isg_coralflow_test.py"]):
-            self.assertTrue(isg_coralflow_test._is_verbose())
+        ), mock.patch("sys.argv", ["isg_coreintflow_test.py"]):
+            self.assertTrue(isg_coreintflow_test._is_verbose())
             asyncio.run(
-                isg_coralflow_test.isg_batch_test.__wrapped__(uvm_fixture)
+                isg_coreintflow_test.isg_batch_test.__wrapped__(uvm_fixture)
             )
         self.assertEqual(
             uvm_fixture.calls,

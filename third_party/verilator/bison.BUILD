@@ -1,4 +1,5 @@
 # Copyright 2020 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -14,7 +15,7 @@
 
 """ bison """
 
-load("@coralnpu_hw//third_party/verilator:copy.bzl", "copy", "touch")
+load("@coreintnpu_hw//third_party/verilator:copy.bzl", "copy", "touch")
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
 
 package(default_visibility = ["//visibility:private"])

@@ -1,4 +1,5 @@
 // Copyright 2025 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -20,11 +21,11 @@
 #include <cstdint>
 #include <iostream>
 
-#include "hw_sim/coralnpu_simulator.h"
+#include "hw_sim/coreintnpu_simulator.h"
 #include "tests/verilator_sim/elf.h"
 
 int main() {
-  CoralNPUSimulator *simulator = coralnpu_simulator_verilator_create();
+  CoreIntNPUSimulator *simulator = coreintnpu_simulator_verilator_create();
 
   // Load elf
   auto file_name = "hw_sim/mailbox_example.elf";
@@ -63,7 +64,7 @@ int main() {
     std::cout << "Didn't halt" << std::endl;
   }
 
-  CoralNPUMailbox m = simulator->ReadMailbox();
+  CoreIntNPUMailbox m = simulator->ReadMailbox();
   std::cout << "Mailbox value[0]=0x" << std::hex << m.message[0] << std::endl;
   std::cout << "Mailbox value[1]=0x" << std::hex << m.message[1] << std::endl;
 

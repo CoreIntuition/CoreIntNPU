@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -44,7 +45,7 @@ class Plic(p: TLULParameters, numInterrupts: Int = 31, priorityWidth: Int = 3) e
   // Offset 0x001000: Interrupt Pending
   val pending = RegInit(0.U((numInterrupts + 1).W))
   // Offset 0x001080: Level/Edge Configuration (0: level, 1: edge)
-  // Custom register for the CoralNPU PLIC gateway.
+  // Custom register for the CoreIntNPU PLIC gateway.
   val le = RegInit(0.U((numInterrupts + 1).W))
   // Offset 0x002000: Interrupt Enable
   val enable = RegInit(0.U((numInterrupts + 1).W))

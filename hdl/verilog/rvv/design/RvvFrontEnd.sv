@@ -1,4 +1,5 @@
 // Copyright 2024 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -521,7 +522,7 @@ module RvvFrontEnd#(parameter N = 4,
             inst_config_state[i+1].vill = 1'b1;
           end
           // Zvt §12.1.1.4: vill |= unsupported (SEW, TWIDEN) pair or
-          // SEW * TWIDEN > ELEN. With ELEN=32 and CoralNPU Zvt extensions:
+          // SEW * TWIDEN > ELEN. With ELEN=32 and CoreIntNPU Zvt extensions:
           // - SEW8  with mtwiden=2 (TWIDEN=2) -> no implemented extension
           // - SEW16 with mtwiden=3 (TWIDEN=4) -> TEW=64 > 32
           // - SEW32 with mtwiden>=2 (TWIDEN>=2) -> TEW>=64 > 32

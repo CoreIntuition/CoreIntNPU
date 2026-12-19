@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -25,7 +26,7 @@
 #include "tensorflow/lite/micro/kernels/kernel_util.h"
 #include "tensorflow/lite/micro/kernels/pooling.h"
 
-namespace coralnpu_v2::opt::litert_micro {
+namespace coreintnpu_v2::opt::litert_micro {
 
 void MaxPool(const tflite::PoolParams &params, const tflite::RuntimeShape &input_shape,
              const int8_t *input_data, const tflite::RuntimeShape &output_shape,
@@ -127,4 +128,4 @@ TFLMRegistration Register_MAX_POOL_2D() {
   return registration;
 }
 
-}  // namespace coralnpu_v2::opt::litert_micro
+}  // namespace coreintnpu_v2::opt::litert_micro

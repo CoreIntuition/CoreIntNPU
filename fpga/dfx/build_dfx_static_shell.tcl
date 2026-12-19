@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,7 +14,7 @@
 # limitations under the License.
 
 # ==============================================================================
-# CoralNPU Nexus VU13P DFX Static Shell + Abstract Shell Builder
+# CoreIntNPU Nexus VU13P DFX Static Shell + Abstract Shell Builder
 # ==============================================================================
 # Consumes a FuseSoC-staged synth-vivado/ directory (from `bazel build
 # //fpga:build_chip_nexus_elab_only_vector` or `build_chip_nexus_bitstream_*`),
@@ -54,7 +55,7 @@ if {![file isdirectory $::DFX_FUSESOC_DIR]} {
     exit 1
 }
 
-set fusesoc_tcl [file join $::DFX_FUSESOC_DIR "com.google.coralnpu_fpga_chip_nexus_0.1.tcl"]
+set fusesoc_tcl [file join $::DFX_FUSESOC_DIR "com.coreintuition.coreintnpu_fpga_chip_nexus_0.1.tcl"]
 if {![file exists $fusesoc_tcl]} {
     puts "ERROR: Expected FuseSoC project Tcl not found: ${fusesoc_tcl}"
     exit 1
@@ -65,7 +66,7 @@ set proj_dir [file join $::DFX_OUT_DIR "vivado_proj"]
 set saved_pwd [pwd]
 
 dfx_log "=================================================================="
-dfx_log "Building CoralNPU Nexus DFX Static Shell & Abstract Shell"
+dfx_log "Building CoreIntNPU Nexus DFX Static Shell & Abstract Shell"
 dfx_log "  FUSESOC_DIR : ${::DFX_FUSESOC_DIR}"
 dfx_log "  OUT_DIR     : ${::DFX_OUT_DIR}"
 dfx_log "  RP_CELL     : ${::DFX_RP_CELL}"
@@ -97,9 +98,9 @@ foreach helper [glob -nocomplain [file join $::DFX_FUSESOC_DIR "*.tcl"]] {
 }
 
 cd $stage_dir
-create_project -force coralnpu_nexus_dfx $proj_dir -part $::DFX_PART
+create_project -force coreintnpu_nexus_dfx $proj_dir -part $::DFX_PART
 set_property PR_FLOW 1 [current_project]
-dfx_log "Enabled PR_FLOW=1 on project coralnpu_nexus_dfx (MIG will auto-set PARTIAL_RECONFIG_FLOW_MIG=true)."
+dfx_log "Enabled PR_FLOW=1 on project coreintnpu_nexus_dfx (MIG will auto-set PARTIAL_RECONFIG_FLOW_MIG=true)."
 
 # Replay FuseSoC Tcl statements, skipping create_project / part / setup_hooks
 # (we control synth/impl directly in this DFX flow).
@@ -223,16 +224,16 @@ set_property HD.RECONFIGURABLE true $rp_cell
 # dynamically carving out EVERY clock region occupied by static IOBs, MMCM/PLLs,
 # or CONFIG_SITE_X0Y1 (i_startupe3 / BSCANE2 dbg_hub) so static routing corridors
 # are guaranteed unobstructed on Nexus VU13P.
-if {[llength [get_pblocks -quiet pblock_coralnpu_rp]] > 0} {
-    delete_pblocks [get_pblocks pblock_coralnpu_rp]
+if {[llength [get_pblocks -quiet pblock_coreintnpu_rp]] > 0} {
+    delete_pblocks [get_pblocks pblock_coreintnpu_rp]
 }
-create_pblock pblock_coralnpu_rp
-add_cells_to_pblock [get_pblocks pblock_coralnpu_rp] $rp_cell
+create_pblock pblock_coreintnpu_rp
+add_cells_to_pblock [get_pblocks pblock_coreintnpu_rp] $rp_cell
 
 if {[llength $::DFX_RP_RANGES] > 0} {
-    resize_pblock [get_pblocks pblock_coralnpu_rp] -add $::DFX_RP_RANGES
+    resize_pblock [get_pblocks pblock_coreintnpu_rp] -add $::DFX_RP_RANGES
 } else {
-    resize_pblock [get_pblocks pblock_coralnpu_rp] -add {CLOCKREGION_X0Y0:CLOCKREGION_X7Y3 CLOCKREGION_X0Y4:CLOCKREGION_X3Y7}
+    resize_pblock [get_pblocks pblock_coreintnpu_rp] -add {CLOCKREGION_X0Y0:CLOCKREGION_X7Y3 CLOCKREGION_X0Y4:CLOCKREGION_X3Y7}
 }
 
 # Dynamically carve out any clock region containing static top-level I/O ports
@@ -269,15 +270,15 @@ if {[llength $cfg_site] > 0} {
 }
 
 if {[llength $carved_crs] > 0} {
-    catch {resize_pblock [get_pblocks pblock_coralnpu_rp] -remove $carved_crs}
-    dfx_log "Carved [llength $carved_crs] static IOB/CONFIG clock region(s) from pblock_coralnpu_rp."
+    catch {resize_pblock [get_pblocks pblock_coreintnpu_rp] -remove $carved_crs}
+    dfx_log "Carved [llength $carved_crs] static IOB/CONFIG clock region(s) from pblock_coreintnpu_rp."
 }
 
-set_property RESET_AFTER_RECONFIG true [get_pblocks pblock_coralnpu_rp]
-set_property SNAPPING_MODE ON          [get_pblocks pblock_coralnpu_rp]
-set_property CONTAIN_ROUTING true      [get_pblocks pblock_coralnpu_rp]
+set_property RESET_AFTER_RECONFIG true [get_pblocks pblock_coreintnpu_rp]
+set_property SNAPPING_MODE ON          [get_pblocks pblock_coreintnpu_rp]
+set_property CONTAIN_ROUTING true      [get_pblocks pblock_coreintnpu_rp]
 
-dfx_log "Final pblock_coralnpu_rp GRID_RANGES: [get_property GRID_RANGES [get_pblocks pblock_coralnpu_rp]]"
+dfx_log "Final pblock_coreintnpu_rp GRID_RANGES: [get_property GRID_RANGES [get_pblocks pblock_coreintnpu_rp]]"
 dfx_log "Associated MIG MicroBlaze ELF files: [get_files -quiet -filter {FILE_TYPE == ELF}]"
 
 # ------------------------------------------------------------------------------
@@ -359,7 +360,7 @@ dfx_log "Exported static_locked.dcp and abstract_shell.dcp in [expr {[clock seco
 cd $saved_pwd
 set t_total [expr {[clock seconds] - $t_total_start}]
 dfx_log "=================================================================="
-dfx_log "SUCCESS: CoralNPU Nexus DFX Static & Abstract Shell Ready (${t_total}s)!"
+dfx_log "SUCCESS: CoreIntNPU Nexus DFX Static & Abstract Shell Ready (${t_total}s)!"
 dfx_log "  FULL_ROUTED    : [file join $::DFX_OUT_DIR full_routed.dcp]"
 dfx_log "  STATIC_LOCKED  : [file join $::DFX_OUT_DIR static_locked.dcp]"
 dfx_log "  ABSTRACT_SHELL : [file join $::DFX_OUT_DIR abstract_shell.dcp]"

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -70,12 +71,12 @@ TIMEOUT_WEIGHTS: dict[str, float] = {
 SHARD_OVERHEAD_FACTOR = 0.15
 DEFAULT_VERIFY_SHARD_COUNT = 5
 _DECORATED_DEF_RE = re.compile(
-    r"@(?:[\w.]*\.)?(?:coralflow_test|cocotb\.test)\b"
+    r"@(?:[\w.]*\.)?(?:coreintflow_test|cocotb\.test)\b"
     r"(?:\([^)]*\))?\s*(?:async\s+)?def\s+([A-Za-z_]\w*)",
     re.M,
 )
-_DYNAMIC_CORALFLOW_RE = re.compile(
-    r"(?<![@\w.])(?:[\w.]*\.)?coralflow_test\s*\(\s*[A-Za-z_]"
+_DYNAMIC_COREINTFLOW_RE = re.compile(
+    r"(?<![@\w.])(?:[\w.]*\.)?coreintflow_test\s*\(\s*[A-Za-z_]"
 )
 
 
@@ -468,9 +469,9 @@ def _extract_rule_env_map(rule: ET.Element) -> dict[str, str]:
 def _is_test_decorator(dec: ast.expr) -> bool:
     target = dec.func if isinstance(dec, ast.Call) else dec
     if isinstance(target, ast.Name):
-        return target.id == "coralflow_test"
+        return target.id == "coreintflow_test"
     if isinstance(target, ast.Attribute):
-        if target.attr == "coralflow_test":
+        if target.attr == "coreintflow_test":
             return True
         if (isinstance(target.value, ast.Name) and target.value.id == "cocotb"
                 and target.attr == "test"):
@@ -485,7 +486,7 @@ def _inspect_test_source(src_text: str) -> tuple[list[str], bool]:
     except SyntaxError:
         return (
             _DECORATED_DEF_RE.findall(src_text),
-            bool(_DYNAMIC_CORALFLOW_RE.search(src_text)),
+            bool(_DYNAMIC_COREINTFLOW_RE.search(src_text)),
         )
 
     names: list[str] = []
@@ -516,17 +517,17 @@ def _validate_sharded_rule(rule: ET.Element, repo_root: str) -> list[str]:
     for s_elem in rule.findall("string"):
         if s_elem.attrib.get("name") == "generator_function":
             gen_fn = s_elem.attrib.get("value", "")
-    if gen_fn != "coralflow_test":
+    if gen_fn != "coreintflow_test":
         return errors
 
     env_map = _extract_rule_env_map(rule)
-    if env_map.get("CORALFLOW_AXI_SWEEP") == "1":
+    if env_map.get("COREINTFLOW_AXI_SWEEP") == "1":
         return errors
 
-    tc_csv = env_map.get("CORALFLOW_TESTCASE", "").strip()
+    tc_csv = env_map.get("COREINTFLOW_TESTCASE", "").strip()
     excl = {
         t.strip()
-        for t in env_map.get("CORALFLOW_EXCLUDE_TESTCASE", "").split(",")
+        for t in env_map.get("COREINTFLOW_EXCLUDE_TESTCASE", "").split(",")
         if t.strip()
     }
     if tc_csv:
@@ -538,10 +539,10 @@ def _validate_sharded_rule(rule: ET.Element, repo_root: str) -> list[str]:
         if shard_count > len(enabled_tcs):
             errors.append(
                 f"{label}: shard_count={shard_count} exceeds enabled "
-                f"CORALFLOW_TESTCASE count ({len(enabled_tcs)})."
+                f"COREINTFLOW_TESTCASE count ({len(enabled_tcs)})."
             )
 
-    if env_map.get("CORALFLOW_UVM_BATCH") == "1":
+    if env_map.get("COREINTFLOW_UVM_BATCH") == "1":
         return errors
 
     src_labels: list[str] = []
@@ -571,7 +572,7 @@ def _validate_sharded_rule(rule: ET.Element, repo_root: str) -> list[str]:
             and len(enabled_decorators) < shard_count):
         errors.append(
             f"{label}: shard_count={shard_count} exceeds enabled "
-            f"@coralflow_test count ({len(enabled_decorators)}) in "
+            f"@coreintflow_test count ({len(enabled_decorators)}) in "
             f"{src_labels}."
         )
     return errors

@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -25,7 +26,7 @@
 
 #include "svdpi.h"
 
-namespace coralnpu {
+namespace coreintnpu {
 namespace {
 
 struct BackdoorSram {
@@ -129,10 +130,10 @@ bool LoadElfSegmentsTyped(FILE *f, const char *filename) {
   return true;
 }
 
-} // namespace coralnpu
+} // namespace coreintnpu
 
 extern "C" {
-using namespace coralnpu;
+using namespace coreintnpu;
 
 void *sram_init(uint64_t global_addr, uint64_t size_bytes,
                 uint32_t width_bytes) {

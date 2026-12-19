@@ -14,9 +14,9 @@
 # Ported to bazel_rules_hdl by Stephen Tridgell (@stridge-cruxml)
 
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
-load("@coralnpu_hw//third_party/verilator:flex.bzl", "genlex")
+load("@coreintnpu_hw//third_party/verilator:flex.bzl", "genlex")
 load(
-    "@coralnpu_hw//third_party/verilator:verilator_utils.bzl",
+    "@coreintnpu_hw//third_party/verilator:verilator_utils.bzl",
     "verilator_astgen",
     "verilator_bisonpre",
     "verilator_build_template",

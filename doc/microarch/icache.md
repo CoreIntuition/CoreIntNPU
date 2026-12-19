@@ -2,17 +2,17 @@
 
 ## Overview
 
-CoralNPU fetches 128-bit instruction packets (`fetchDataBits`) over TileLink-UL through `Fetcher` ([hdl/chisel/src/coralnpu/scalar/UncachedFetch.scala](../../hdl/chisel/src/coralnpu/scalar/UncachedFetch.scala)). By default, instructions live in an on-core Instruction TCM (`ITCM`) at `0x0000_0000`. For SoC integrations or workloads where code resides in external memory (`EXTMEM`), ITCM can be omitted (`--enableItcm=False`) and optionally replaced with a configurable direct-mapped instruction cache (`ICache`, [hdl/chisel/src/coralnpu/scalar/ICache.scala](../../hdl/chisel/src/coralnpu/scalar/ICache.scala)).
+CoreIntNPU fetches 128-bit instruction packets (`fetchDataBits`) over TileLink-UL through `Fetcher` ([hdl/chisel/src/coreintnpu/scalar/UncachedFetch.scala](../../hdl/chisel/src/coreintnpu/scalar/UncachedFetch.scala)). By default, instructions live in an on-core Instruction TCM (`ITCM`) at `0x0000_0000`. For SoC integrations or workloads where code resides in external memory (`EXTMEM`), ITCM can be omitted (`--enableItcm=False`) and optionally replaced with a configurable direct-mapped instruction cache (`ICache`, [hdl/chisel/src/coreintnpu/scalar/ICache.scala](../../hdl/chisel/src/coreintnpu/scalar/ICache.scala)).
 
 ## Configuration Parameters
 
-All memory-map, TCM, and I-Cache options are defined in `Parameters` ([hdl/chisel/src/coralnpu/Parameters.scala](../../hdl/chisel/src/coralnpu/Parameters.scala)) and parsed in `EmitCore` ([hdl/chisel/src/coralnpu/Core.scala](../../hdl/chisel/src/coralnpu/Core.scala)):
+All memory-map, TCM, and I-Cache options are defined in `Parameters` ([hdl/chisel/src/coreintnpu/Parameters.scala](../../hdl/chisel/src/coreintnpu/Parameters.scala)) and parsed in `EmitCore` ([hdl/chisel/src/coreintnpu/Core.scala](../../hdl/chisel/src/coreintnpu/Core.scala)):
 
 | Flag / Parameter | Default | Constraints & Description |
 | :--- | :--- | :--- |
 | `--memoryMap=<default\|highmem>` | `default` | Selects memory map bases and max TCM sizes: `default` places `ITCM` at `0x0000_0000` (max 64 KB), `DTCM` at `0x0001_0000` (max 128 KB), CSRs at `0x0003_0000`; `highmem` places `ITCM` at `0x0000_0000` (max 1024 KB), `DTCM` at `0x0010_0000` (max 1024 KB), CSRs at `0x0020_0000`. |
 | `--enableItcm=<True\|False>` (`enableItcm`) | `true` | Enables `BankedItcm` in `CoreAxi` (`p.enableItcm`) and includes ITCM in `MemoryRegions.forMap` (`includeItcm`). When `false`, `--enableAxiInstructionFetch=True` is required, `ITCM` is omitted without shifting `DTCM` or `CSR` bases, and `Fetcher` configures `FetchReorderBuffer(flowResponse = !p.enableItcm)`. |
-| `--enableICache=<True\|False>` (`enableICache`) | `false` | Instantiates `ICache` between `fetch.io.tlul` and `io.tlul_fetch` in `SCore` ([hdl/chisel/src/coralnpu/scalar/SCore.scala](../../hdl/chisel/src/coralnpu/scalar/SCore.scala)). Requires `--enableAxiInstructionFetch=True` and `--enableItcm=False`. |
+| `--enableICache=<True\|False>` (`enableICache`) | `false` | Instantiates `ICache` between `fetch.io.tlul` and `io.tlul_fetch` in `SCore` ([hdl/chisel/src/coreintnpu/scalar/SCore.scala](../../hdl/chisel/src/coreintnpu/scalar/SCore.scala)). Requires `--enableAxiInstructionFetch=True` and `--enableItcm=False`. |
 | `--icacheSizeKBytes=<N>` (`icacheSizeKBytes`) | `2` | Total cache capacity in KB (`nLines = cacheSizeBytes / lineBytes`, where `lineBytes = fetchDataBits / 8` is 16 bytes for `CoreMini`'s 128-bit fetch bus). Must be a positive power of two when `--enableICache=True`, holding at least 2 cache lines. |
 | `fetchMaxConcurrentTx` | `2` | Number of concurrent instruction fetch transactions (`[0, fetchMaxConcurrentTx)`), shared across `Fetcher`, `CoreDomainTlulBridge`, and `ICache` miss bookkeeping. Must be a positive power of two representable by TL-UL `source` width (`tlParams.o`). |
 
@@ -52,7 +52,7 @@ Executing `fence.i` triggers `lsu.io.flush.valid`, wired to `icache.io.invalidat
 
 ## Software and Linker Layout
 
-Without ITCM, executables use [toolchain/coralnpu_noitcm.ld.tpl](../../toolchain/coralnpu_noitcm.ld.tpl) (selected via `--//rules:enable_itcm=false` or `enable_itcm = False` on `coralnpu_v2_binary`):
+Without ITCM, executables use [toolchain/coreintnpu_noitcm.ld.tpl](../../toolchain/coreintnpu_noitcm.ld.tpl) (selected via `--//rules:enable_itcm=false` or `enable_itcm = False` on `coreintnpu_v2_binary`):
 
 - `.text`, `.init.array`, `.fini.array`, and `.rodata` are linked into `EXTMEM` (`0x2000_0000`, marked `(rwx)`).
 - `.tdata`, `.tbss`, `.data`, `.bss`, `.noinit`, `.heap` (by default), and `.stack` remain in `DTCM` (`0x0001_0000` for `default`, `0x0010_0000` for `highmem`).

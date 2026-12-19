@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -31,7 +32,7 @@ module rvv_backend_alu_addsub_p0_datapath (
   output logic [3:0]  cout8_out
 );
 
-`ifdef CORALNPU_STRUCTURAL_DATAPATH
+`ifdef COREINTNPU_STRUCTURAL_DATAPATH
   // ---------------------------------------------------------------------------
   // Structural OpenROAD Flow: SIMD Parallel-Prefix Adder (P0 Stage)
   // Logic Depth: 10-12 Gate Levels

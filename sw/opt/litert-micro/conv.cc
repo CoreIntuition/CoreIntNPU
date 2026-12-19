@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -59,7 +60,7 @@
         [fil1] "vr"(fil_for_acc1), [fil2] "vr"(fil_for_acc2)                      \
       : "v18", "v19", "v30", "v31", "vl", "vtype");
 
-namespace coralnpu_v2::opt::litert_micro {
+namespace coreintnpu_v2::opt::litert_micro {
 
 using tflite::ConvParams;
 using tflite::kConvBiasTensor;
@@ -103,7 +104,7 @@ const int8_t *PadInput(int8_t *dst_buffer, const int8_t *val_ptr, int input_heig
   for (int y = 0; y < input_height; ++y) {
     int8_t *dest_row      = buffer_start + y * stride_padded + pad_bytes;
     const int8_t *src_row = val_ptr + y * row_bytes;
-    coralnpu_v2::opt::Memcpy(dest_row, src_row, row_bytes);
+    coreintnpu_v2::opt::Memcpy(dest_row, src_row, row_bytes);
   }
 
   // Return pointer to (0,0) of the first row
@@ -112,7 +113,7 @@ const int8_t *PadInput(int8_t *dst_buffer, const int8_t *val_ptr, int input_heig
 
 // Specialized 4x4 Conv2D kernel with LMUL=4 for high channel counts (up to 64).
 void Conv2D_4x4(const tflite::ConvParams &params,
-                const coralnpu_v2::opt::litert_micro::OpDataConvCustom &data,
+                const coreintnpu_v2::opt::litert_micro::OpDataConvCustom &data,
                 const tflite::RuntimeShape &input_shape, const int8_t *input_data,
                 const tflite::RuntimeShape &filter_shape, const int8_t *filter_data,
                 const int32_t *bias_data, const tflite::RuntimeShape &output_shape,
@@ -1392,4 +1393,4 @@ TFLMRegistration Register_CONV_2D() {
   return registration;
 }
 
-}  // namespace coralnpu_v2::opt::litert_micro
+}  // namespace coreintnpu_v2::opt::litert_micro

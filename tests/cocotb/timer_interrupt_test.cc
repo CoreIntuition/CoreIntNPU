@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -13,7 +14,7 @@
 // limitations under the License.
 
 // Timer interrupt test: verifies CLINT mtime/mtimecmp and interrupt delivery
-// via mtvec. Runs on the CoralNPUChiselSubsystem which has the CLINT at
+// via mtvec. Runs on the CoreIntNPUChiselSubsystem which has the CLINT at
 // 0x02000000.
 
 #include <cstdint>

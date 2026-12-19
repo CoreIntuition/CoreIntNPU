@@ -1,4 +1,4 @@
-# CoralNPU Nexus VU13P DFX Static Shell & Abstract Shell Flow (`fpga/dfx/`)
+# CoreIntNPU Nexus VU13P DFX Static Shell & Abstract Shell Flow (`fpga/dfx/`)
 
 Provides a Xilinx Dynamic Function eXchange (DFX) Static Shell + Abstract Shell
 flow for rapid core/RVV/VME iterations on the Nexus VU13P board without
@@ -15,9 +15,9 @@ scrubber, ISP, crossbar, or 4 MB System SRAM.
     `spim_flash`, `uart1`.
   - `SLR1` (right half + `X4` IOBs + `X7Y4:X7Y7` `CONFIG_SITE_X0Y1` corridor):
     `i_startupe3`, `dbg_hub` (`BSCANE2`), 4 MB System SRAM (`128` URAM288s),
-    `CoralNPUXbar`, FTDI `spi2tlul`.
+    `CoreIntNPUXbar`, FTDI `spi2tlul`.
 - **Reconfigurable Partition (`HD.RECONFIGURABLE = true`):**
-  - Default RP cell: `i_coralnpu_soc/i_chisel_subsystem/rvv_core` (`rvv_coreTlul`,
+  - Default RP cell: `i_coreintnpu_soc/i_chisel_subsystem/rvv_core` (`rvv_coreTlul`,
     containing `SCore`, `RvvCore`, optional `Vme`, and ITCM/DTCM).
   - Placed across `SLR0` + left half of `SLR1` (`CLOCKREGION_X0Y0:X7Y3`,
     `CLOCKREGION_X0Y4:X3Y7`) with all static IOB clock regions (`X4Y2`, `X4Y3`,
@@ -27,7 +27,7 @@ scrubber, ISP, crossbar, or 4 MB System SRAM.
     internal edits to `SCore`, `LsuV3`, `RvvCore`, `Vme`, or `ICache` can change
     arbitrary internal module ports without rebuilding the static shell!
 
-## Comparison vs. Other CoralNPU Iteration Flows
+## Comparison vs. Other CoreIntNPU Iteration Flows
 
 | Flow | Port Changes Inside Core? | Hold Closure (`WHS >= 0`) | Typical Warm Turnaround |
 | :--- | :---: | :---: | :--- |
@@ -45,8 +45,8 @@ First ensure a FuseSoC `synth-vivado/` workspace exists (e.g. from
 
 ```bash
 bazel run //fpga/dfx:dfx_build -- shell \
-  --fusesoc-dir bazel-bin/fpga/build.build_chip_nexus_elab_only_vector/com.google.coralnpu_fpga_chip_nexus_0.1/synth-vivado \
-  --out-dir /tmp/coralnpu_dfx_shell \
+  --fusesoc-dir bazel-bin/fpga/build.build_chip_nexus_elab_only_vector/com.coreintuition.coreintnpu_fpga_chip_nexus_0.1/synth-vivado \
+  --out-dir /tmp/coreintnpu_dfx_shell \
   --profile fast --threads 8
 ```
 
@@ -54,13 +54,13 @@ bazel run //fpga/dfx:dfx_build -- shell \
 
 ```bash
 # Re-emit updated Chisel SV (~30s warm):
-bazel build //hdl/chisel/src/soc:CoralNPUChiselSubsystemHighmem.sv
+bazel build //hdl/chisel/src/soc:CoreIntNPUChiselSubsystemHighmem.sv
 
 # Rebuild ONLY rvv_core against abstract_shell.dcp, run pr_verify, emit full .bin:
 bazel run //fpga/dfx:dfx_build -- iter \
-  --shell-dir /tmp/coralnpu_dfx_shell \
-  --sv bazel-bin/hdl/chisel/src/soc/CoralNPUChiselSubsystemHighmem.sv \
-  --out-dir /tmp/coralnpu_dfx_iter1 \
-  --out-bin /tmp/coralnpu_dfx_iter1/chip_nexus_dfx_iter1.bin \
+  --shell-dir /tmp/coreintnpu_dfx_shell \
+  --sv bazel-bin/hdl/chisel/src/soc/CoreIntNPUChiselSubsystemHighmem.sv \
+  --out-dir /tmp/coreintnpu_dfx_iter1 \
+  --out-bin /tmp/coreintnpu_dfx_iter1/chip_nexus_dfx_iter1.bin \
   --preset vector --profile fast --threads 8
 ```

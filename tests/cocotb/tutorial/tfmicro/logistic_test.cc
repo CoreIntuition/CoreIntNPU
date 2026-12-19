@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -44,13 +45,13 @@ __attribute__((used, retain)) void run_ref() {
 
 __attribute__((used, retain)) void run_optimized() {
   uint64_t start = mcycle_read();
-  coralnpu_v2::opt::litert_micro::Logistic(input_zero_point, input_range_radius, input_multiplier,
+  coreintnpu_v2::opt::litert_micro::Logistic(input_zero_point, input_range_radius, input_multiplier,
                                            input_left_shift, input_size, input_data, output_data);
   opt_cycles = mcycle_read() - start;
 }
 
 __attribute__((used, retain)) void run_init() {
-  coralnpu_v2::opt::litert_micro::LogisticInit(input_zero_point, input_range_radius,
+  coreintnpu_v2::opt::litert_micro::LogisticInit(input_zero_point, input_range_radius,
                                                input_multiplier, input_left_shift);
 }
 

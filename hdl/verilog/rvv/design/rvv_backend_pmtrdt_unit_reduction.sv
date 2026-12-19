@@ -520,7 +520,7 @@ module rvv_backend_pmtrdt_unit_reduction
   assign vs2_m_t0 = vm_state==MSK0 ? vs2_m[`VLENB-1:0] : vs2_m_q[`VLENB-1:0];
   edff #(.T(logic[`VLENB-1:0])) rdt_vs2_m_t0_reg (.q(vs2_m_t1), .d(vs2_m_t0), .e(alu_t0_valid&alu_t0_ready), .clk(clk), .rst_n(rst_n));
 
-`ifdef CORALNPU_STRUCTURAL_DATAPATH
+`ifdef COREINTNPU_STRUCTURAL_DATAPATH
   // Structural Brent-Kung 16-element Parallel-Prefix Mask Adder
   // Replaces the 62 cascaded half-adders with balanced depth <= 7 gates
   logic [M_SUM_NUM/4-1:0][`VSTART_WIDTH-1:0] blk_total_sum;
@@ -850,7 +850,7 @@ endgenerate
     .dst    (dst_32b)
   );
 
-`ifdef CORALNPU_STRUCTURAL_DATAPATH
+`ifdef COREINTNPU_STRUCTURAL_DATAPATH
   // 16-bit Fast Structural Reduction Tree: 3:2 CSA Compressor
   logic [15:0] csa16_sum, csa16_carry;
   logic [15:0] rdt_sum_tree_16b;
@@ -916,7 +916,7 @@ endgenerate
   );
 `endif
 
-`ifdef CORALNPU_STRUCTURAL_DATAPATH
+`ifdef COREINTNPU_STRUCTURAL_DATAPATH
   // ---------------------------------------------------------------------------
   // Structural Reduction Tree: Fast Carry-Save Tree + Parallel Merge
   // ---------------------------------------------------------------------------

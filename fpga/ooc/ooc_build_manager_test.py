@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -54,7 +55,7 @@ module RvvCore(
   assign v_out = v_in;
 endmodule
 
-module CoralNPUChiselSubsystem(
+module CoreIntNPUChiselSubsystem(
   input  logic         clock,
   input  logic [31:0]  s_in,
   output logic [31:0]  s_out,

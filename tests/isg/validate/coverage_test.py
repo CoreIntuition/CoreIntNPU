@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -260,7 +261,7 @@ class DealtCoverageTest(unittest.TestCase):
         }
         text = format_coverage_report(mock_report)
         self.assertIn(
-            " CoralNPU Instruction Stream Generation (ISG) - Coverage Report",
+            " CoreIntNPU Instruction Stream Generation (ISG) - Coverage Report",
             text
         )
         self.assertIn("PASSED (100.0% COVERAGE)", text)

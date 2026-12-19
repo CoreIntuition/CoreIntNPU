@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -16,7 +17,7 @@
 import logging
 import os
 from bazel_tools.tools.python.runfiles import runfiles
-from coralnpu_test_utils.coralflow.runner import coralflow_main, coralflow_test
+from coreintnpu_test_utils.coreintflow.runner import coreintflow_main, coreintflow_test
 import numpy as np
 
 from sw.utils.metrics import log_matmul_metrics
@@ -27,7 +28,7 @@ async def _impl(fixture, shapes, test_label_prefix):
     r = runfiles.Create()
 
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/rvv/ml_ops/gemma_kernels/rvv_int8_matmul.elf"
+        "coreintnpu_hw/tests/cocotb/rvv/ml_ops/gemma_kernels/rvv_int8_matmul.elf"
     )
 
     await fixture.load_elf_and_lookup_symbols(
@@ -69,7 +70,7 @@ async def _impl(fixture, shapes, test_label_prefix):
         )
 
 
-@coralflow_test(
+@coreintflow_test(
     highmem=True,
     ext_mem_base_addr=0x80000000,
     ext_mem_size=32 * 1024 * 1024,
@@ -111,7 +112,7 @@ async def gemv(fixture):
     )
 
 
-@coralflow_test(
+@coreintflow_test(
     highmem=True,
     ext_mem_base_addr=0x80000000,
     ext_mem_size=32 * 1024 * 1024,
@@ -154,4 +155,4 @@ async def matmul(fixture):
 
 
 if __name__ == "__main__":
-    coralflow_main()
+    coreintflow_main()

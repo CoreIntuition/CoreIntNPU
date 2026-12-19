@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -39,7 +40,7 @@ if {[llength $ddr_cells] == 0} {
 
 set ddr_mem_cells [get_cells -quiet -hierarchical -filter {IS_PRIMITIVE == 0 && (NAME =~ *ddr_mem_buf* || NAME =~ *ddr_mem_bridge* || NAME =~ *ddr_mem_axi_conv*)}]
 if {[llength $ddr_mem_cells] == 0} {
-    return -code error "ERROR: pblock_ddr4 failed to match any ddr_mem_* bridge/FIFO cells (check CoralNPUChiselSubsystem hierarchy names)!"
+    return -code error "ERROR: pblock_ddr4 failed to match any ddr_mem_* bridge/FIFO cells (check CoreIntNPUChiselSubsystem hierarchy names)!"
 }
 
 create_pblock pblock_ddr4

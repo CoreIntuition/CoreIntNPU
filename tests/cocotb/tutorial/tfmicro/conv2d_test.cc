@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -96,7 +97,7 @@ __attribute__((used, retain)) void run_ref() {
 }
 // Dummy context and data for standalone test
 static TfLiteContext dummy_context;
-static coralnpu_v2::opt::litert_micro::OpDataConvCustom dummy_data;
+static coreintnpu_v2::opt::litert_micro::OpDataConvCustom dummy_data;
 
 // Simple scratch buffer for testing
 // Use kMaxOutDepth (48) to allow testing larger output depths without overflow
@@ -109,7 +110,7 @@ __attribute__((used, retain)) void run_opt() {
   if (dummy_context.GetScratchBuffer == nullptr) {
     dummy_context.GetScratchBuffer = GetScratchBuffer;
   }
-  coralnpu_v2::opt::litert_micro::ConvPerChannel(
+  coreintnpu_v2::opt::litert_micro::ConvPerChannel(
       params, dummy_data, output_multiplier, output_shift, &dummy_context, input_shape_, input_data,
       filter_shape_, filter_data, bias_shape_, bias_data, output_shape_, output_data);
 }

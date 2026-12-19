@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -12,7 +13,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""CLI driver for CoralNPU Nexus VU13P DFX Static Shell and Abstract Shell flows."""
+"""CLI driver for CoreIntNPU Nexus VU13P DFX Static Shell and Abstract Shell flows."""
 
 from __future__ import annotations
 
@@ -26,7 +27,7 @@ import sys
 from fpga.eco import swap_ooc_module
 
 DEFAULT_PART = swap_ooc_module.DEFAULT_PART
-DEFAULT_RP_CELL = "i_coralnpu_soc/i_chisel_subsystem/rvv_core"
+DEFAULT_RP_CELL = "i_coreintnpu_soc/i_chisel_subsystem/rvv_core"
 DEFAULT_RP_MODULE = "rvv_coreTlul"
 
 
@@ -107,7 +108,7 @@ def _write_iter_config(
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(
-        description="CoralNPU Nexus VU13P DFX Static Shell & Abstract Shell CLI."
+        description="CoreIntNPU Nexus VU13P DFX Static Shell & Abstract Shell CLI."
     )
     sub = p.add_subparsers(dest="command", required=True)
 
@@ -121,7 +122,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         type=Path,
         required=True,
         help=
-        "Path to FuseSoC synth-vivado directory containing com.google.coralnpu_fpga_chip_nexus_0.1.tcl.",
+        "Path to FuseSoC synth-vivado directory containing com.coreintuition.coreintnpu_fpga_chip_nexus_0.1.tcl.",
     )
     sp_shell.add_argument(
         "--out-dir",
@@ -147,7 +148,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="append",
         default=[],
         help=
-        "Optional custom CLOCKREGION range(s) for pblock_coralnpu_rp (repeatable).",
+        "Optional custom CLOCKREGION range(s) for pblock_coreintnpu_rp (repeatable).",
     )
     sp_shell.add_argument(
         "--ooc-link-tcl",

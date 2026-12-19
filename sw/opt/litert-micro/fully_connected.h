@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -17,7 +18,7 @@
 
 #include "tensorflow/lite/micro/kernels/fully_connected.h"
 
-namespace coralnpu_v2::opt::litert_micro {
+namespace coreintnpu_v2::opt::litert_micro {
 
 void FullyConnected(const tflite::FullyConnectedParams &params,
                     const tflite::RuntimeShape &input_shape, const int8_t *input_data,
@@ -27,6 +28,6 @@ void FullyConnected(const tflite::FullyConnectedParams &params,
 
 TFLMRegistration Register_FULLY_CONNECTED();
 
-}  // namespace coralnpu_v2::opt::litert_micro
+}  // namespace coreintnpu_v2::opt::litert_micro
 
 #endif  // SW_OPT_LITERT_MICRO_FULLY_CONNECTED_H_

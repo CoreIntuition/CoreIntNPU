@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -82,7 +83,7 @@ module LsuV3_Verification_Assert(
 );
 endmodule
 
-module CoralNPUChiselSubsystem(
+module CoreIntNPUChiselSubsystem(
   input  logic        clock,
   input  logic [31:0] req,
   output logic [31:0] resp,
@@ -106,7 +107,7 @@ class SwapOocModuleTest(unittest.TestCase):
         self.assertIn("module MidSlot", extracted)
         self.assertIn("module LsuV3", extracted)
         self.assertNotIn("module UnrelatedHeavyVme", extracted)
-        self.assertNotIn("module CoralNPUChiselSubsystem", extracted)
+        self.assertNotIn("module CoreIntNPUChiselSubsystem", extracted)
         self.assertNotIn("LsuV3_Verification_Assert", extracted)
 
     def test_extract_transitive_sv_raises_on_missing_module(self):

@@ -1,4 +1,5 @@
 // Copyright 2025 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -204,7 +205,7 @@ covergroup cvgrp_RV32_Zbb;
   }
 
   //shamt toggle bits
-  shamt_val: coverpoint unsigned'(rv32zbb_trans.shamt) iff(rv32zbb_trans.inst_name==coralnpu_rvvi_agent_pkg::RORI&&rv32zbb_trans.trap==0) {
+  shamt_val: coverpoint unsigned'(rv32zbb_trans.shamt) iff(rv32zbb_trans.inst_name==coreintnpu_rvvi_agent_pkg::RORI&&rv32zbb_trans.trap==0) {
     wildcard bins b_1_0_0 = (5'b????1 => 5'b????0);
     wildcard bins b_1_0_1 = (5'b???1? => 5'b???0?);
     wildcard bins b_1_0_2 = (5'b??1?? => 5'b??0??);
@@ -219,7 +220,7 @@ covergroup cvgrp_RV32_Zbb;
   }
 
   //shamt special values
-  shamt_sp_val: coverpoint unsigned'(rv32zbb_trans.shamt) iff(rv32zbb_trans.inst_name==coralnpu_rvvi_agent_pkg::RORI&&rv32zbb_trans.trap==0) {
+  shamt_sp_val: coverpoint unsigned'(rv32zbb_trans.shamt) iff(rv32zbb_trans.inst_name==coreintnpu_rvvi_agent_pkg::RORI&&rv32zbb_trans.trap==0) {
     bins b0 = {0};
     bins b1 = {1};
     bins b2 = {2};
@@ -340,7 +341,7 @@ covergroup cvgrp_RV32_Zbb;
     bins b0 = {[$ : -1]}; bins b1 = {[1 : $]}; option.weight = 1;
   }
 
-  zext_h_rd_val: coverpoint unsigned'(rv32zbb_trans.rd_val) iff(rv32zbb_trans.inst_name==coralnpu_rvvi_agent_pkg::ZEXT_H&&rv32zbb_trans.trap==0) {
+  zext_h_rd_val: coverpoint unsigned'(rv32zbb_trans.rd_val) iff(rv32zbb_trans.inst_name==coreintnpu_rvvi_agent_pkg::ZEXT_H&&rv32zbb_trans.trap==0) {
     wildcard bins b_1_0_0 = (16'b???????????????1 => 16'b???????????????0);
     wildcard bins b_1_0_1 = (16'b??????????????1? => 16'b??????????????0?);
     wildcard bins b_1_0_2 = (16'b?????????????1?? => 16'b?????????????0??);
@@ -376,7 +377,7 @@ covergroup cvgrp_RV32_Zbb;
     option.weight = 1;
   }
 
-  zext_h_rd_sp_val: coverpoint unsigned'(rv32zbb_trans.rd_val) iff(rv32zbb_trans.inst_name==coralnpu_rvvi_agent_pkg::ZEXT_H&&rv32zbb_trans.trap==0) {
+  zext_h_rd_sp_val: coverpoint unsigned'(rv32zbb_trans.rd_val) iff(rv32zbb_trans.inst_name==coreintnpu_rvvi_agent_pkg::ZEXT_H&&rv32zbb_trans.trap==0) {
     bins b0 = {32'b0};
     bins b1 = {32'b00000000000000000000000000000001};
     bins b2 = {32'b00000000000000001111111111111111};
@@ -386,7 +387,7 @@ covergroup cvgrp_RV32_Zbb;
     option.weight = 1;
   }
 
-  sext_b_rd_sp_val: coverpoint unsigned'(rv32zbb_trans.rd_val) iff(rv32zbb_trans.inst_name==coralnpu_rvvi_agent_pkg::SEXT_B&&rv32zbb_trans.trap==0) {
+  sext_b_rd_sp_val: coverpoint unsigned'(rv32zbb_trans.rd_val) iff(rv32zbb_trans.inst_name==coreintnpu_rvvi_agent_pkg::SEXT_B&&rv32zbb_trans.trap==0) {
     bins b0 = {32'b0};
     bins b1 = {32'b00000000000000000000000000000001};
     bins b2 = {32'b11111111111111111111111111111111};
@@ -396,7 +397,7 @@ covergroup cvgrp_RV32_Zbb;
     option.weight = 1;
   }
 
-  sext_h_rd_sp_val: coverpoint unsigned'(rv32zbb_trans.rd_val) iff(rv32zbb_trans.inst_name==coralnpu_rvvi_agent_pkg::SEXT_H&&rv32zbb_trans.trap==0) {
+  sext_h_rd_sp_val: coverpoint unsigned'(rv32zbb_trans.rd_val) iff(rv32zbb_trans.inst_name==coreintnpu_rvvi_agent_pkg::SEXT_H&&rv32zbb_trans.trap==0) {
     bins b0 = {32'b0};
     bins b1 = {32'b00000000000000000000000000000001};
     bins b2 = {32'b11111111111111111111111111111111};
@@ -406,7 +407,7 @@ covergroup cvgrp_RV32_Zbb;
     option.weight = 1;
   }
 
-  orc_b_rd_sp_val: coverpoint unsigned'(rv32zbb_trans.rd_val) iff(rv32zbb_trans.inst_name==coralnpu_rvvi_agent_pkg::ORC_B&&rv32zbb_trans.trap==0) {
+  orc_b_rd_sp_val: coverpoint unsigned'(rv32zbb_trans.rd_val) iff(rv32zbb_trans.inst_name==coreintnpu_rvvi_agent_pkg::ORC_B&&rv32zbb_trans.trap==0) {
     bins b0 = {32'b0};
     bins b1 = {32'b00000000000000000000000000001111};
     bins b2 = {32'b11111111111111111111111111111111};
@@ -501,7 +502,7 @@ covergroup cvgrp_RV32_Zbb;
     bins b0 = {[$ : -1]}; bins b1 = {[1 : $]}; option.weight = 1;
   }
 
-  sext_b_rs1_val: coverpoint rv32zbb_trans.rs1_val iff(rv32zbb_trans.inst_name==coralnpu_rvvi_agent_pkg::SEXT_B&&rv32zbb_trans.trap==0) {
+  sext_b_rs1_val: coverpoint rv32zbb_trans.rs1_val iff(rv32zbb_trans.inst_name==coreintnpu_rvvi_agent_pkg::SEXT_B&&rv32zbb_trans.trap==0) {
     wildcard bins b_1_0_0 = (8'b???????1 => 8'b???????0);
     wildcard bins b_1_0_1 = (8'b??????1? => 8'b??????0?);
     wildcard bins b_1_0_2 = (8'b?????1?? => 8'b?????0??);
@@ -522,7 +523,7 @@ covergroup cvgrp_RV32_Zbb;
   }
 
   //need to add wildcard
-  sext_b_rs1_sp_val: coverpoint rv32zbb_trans.rs1_val iff(rv32zbb_trans.inst_name==coralnpu_rvvi_agent_pkg::SEXT_B&&rv32zbb_trans.trap==0) {
+  sext_b_rs1_sp_val: coverpoint rv32zbb_trans.rs1_val iff(rv32zbb_trans.inst_name==coreintnpu_rvvi_agent_pkg::SEXT_B&&rv32zbb_trans.trap==0) {
     wildcard bins b0 = {32'b0};
     wildcard bins b1 = {32'b????????????????????????00000001};
     wildcard bins b2 = {32'b????????????????????????11111111};
@@ -532,7 +533,7 @@ covergroup cvgrp_RV32_Zbb;
     option.weight = 1;
   }
 
-  sext_h_zext_h_rs1_val: coverpoint rv32zbb_trans.rs1_val iff((rv32zbb_trans.inst_name==coralnpu_rvvi_agent_pkg::SEXT_H||rv32zbb_trans.inst_name==coralnpu_rvvi_agent_pkg::ZEXT_H)&&rv32zbb_trans.trap==0) {
+  sext_h_zext_h_rs1_val: coverpoint rv32zbb_trans.rs1_val iff((rv32zbb_trans.inst_name==coreintnpu_rvvi_agent_pkg::SEXT_H||rv32zbb_trans.inst_name==coreintnpu_rvvi_agent_pkg::ZEXT_H)&&rv32zbb_trans.trap==0) {
     wildcard bins b_1_0_0 = (16'b???????????????1 => 16'b???????????????0);
     wildcard bins b_1_0_1 = (16'b??????????????1? => 16'b??????????????0?);
     wildcard bins b_1_0_2 = (16'b?????????????1?? => 16'b?????????????0??);
@@ -569,7 +570,7 @@ covergroup cvgrp_RV32_Zbb;
   }
 
   //need to add wildcard
-  sext_h_zext_h_rs1_sp_val: coverpoint rv32zbb_trans.rs1_val iff((rv32zbb_trans.inst_name==coralnpu_rvvi_agent_pkg::SEXT_H||rv32zbb_trans.inst_name==coralnpu_rvvi_agent_pkg::ZEXT_H)&&rv32zbb_trans.trap==0) {
+  sext_h_zext_h_rs1_sp_val: coverpoint rv32zbb_trans.rs1_val iff((rv32zbb_trans.inst_name==coreintnpu_rvvi_agent_pkg::SEXT_H||rv32zbb_trans.inst_name==coreintnpu_rvvi_agent_pkg::ZEXT_H)&&rv32zbb_trans.trap==0) {
     wildcard bins b0 = {32'b0};
     wildcard bins b1 = {32'b????????????????0000000000000001};
     wildcard bins b2 = {32'b????????????????1111111111111111};
@@ -579,7 +580,7 @@ covergroup cvgrp_RV32_Zbb;
     option.weight = 1;
   }
 
-  rol_ror_rs1_val: coverpoint rv32zbb_trans.rs1_val iff((rv32zbb_trans.inst_name==coralnpu_rvvi_agent_pkg::ROL||rv32zbb_trans.inst_name==coralnpu_rvvi_agent_pkg::ROR)&&rv32zbb_trans.trap==0) {
+  rol_ror_rs1_val: coverpoint rv32zbb_trans.rs1_val iff((rv32zbb_trans.inst_name==coreintnpu_rvvi_agent_pkg::ROL||rv32zbb_trans.inst_name==coreintnpu_rvvi_agent_pkg::ROR)&&rv32zbb_trans.trap==0) {
     wildcard bins b_1_0_0 = (5'b????1 => 5'b????0);
     wildcard bins b_1_0_1 = (5'b???1? => 5'b???0?);
     wildcard bins b_1_0_2 = (5'b??1?? => 5'b??0??);
@@ -593,7 +594,7 @@ covergroup cvgrp_RV32_Zbb;
     option.weight = 1;
   }
 
-  rol_ror_rs1_sp_val: coverpoint rv32zbb_trans.rs1_val iff((rv32zbb_trans.inst_name==coralnpu_rvvi_agent_pkg::ROL||rv32zbb_trans.inst_name==coralnpu_rvvi_agent_pkg::ROR)&&rv32zbb_trans.trap==0) {
+  rol_ror_rs1_sp_val: coverpoint rv32zbb_trans.rs1_val iff((rv32zbb_trans.inst_name==coreintnpu_rvvi_agent_pkg::ROL||rv32zbb_trans.inst_name==coreintnpu_rvvi_agent_pkg::ROR)&&rv32zbb_trans.trap==0) {
     wildcard bins b0 = {32'b0};
     wildcard bins b1 = {32'b???????????????????????????00001};
     wildcard bins b2 = {32'b???????????????????????????11111};

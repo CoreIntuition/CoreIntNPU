@@ -25,6 +25,6 @@ cc_library(
         "portable/GCC/RISC-V",
     ],
     deps = [
-        "@coralnpu_hw//third_party/freertos:config",
+        "@coreintnpu_hw//third_party/freertos:config",
     ],
 )

@@ -1,4 +1,5 @@
 // Copyright 2025 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -20,7 +21,7 @@ int32_t iaf_count   = 0;
 int32_t other_count = 0;
 
 extern "C" {
-void coralnpu_exception_handler() {
+void coreintnpu_exception_handler() {
   uint32_t mcause;
   asm volatile("csrr %[mcause], mcause;" : [mcause] "=r"(mcause));
   if (mcause == 0x1) {

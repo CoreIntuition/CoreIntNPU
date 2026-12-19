@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -12,13 +13,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package coralnpu.soc
+package coreintnpu.soc
 
 import chisel3._
 import chisel3.util._
 import bus._
-import coralnpu.Parameters
-import coralnpu.Sram_Nx128
+import coreintnpu.Parameters
+import coreintnpu.Sram_Nx128
 
 class TlulSram(p: Parameters, sramSizeBytes: Int, globalBaseAddr: Int = 0) extends Module {
   val tlul_p = p.toTLUL()

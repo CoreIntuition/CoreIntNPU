@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 #include "sw/opt/litert-micro/conv.h"
 
 #include <cstdint>
@@ -8,7 +9,7 @@
 #include "tensorflow/lite/kernels/internal/reference/integer_ops/conv.h"
 #include "tensorflow/lite/micro/kernels/conv.h"
 
-using namespace coralnpu_v2::opt::litert_micro;
+using namespace coreintnpu_v2::opt::litert_micro;
 
 extern "C" {
 // Buffers

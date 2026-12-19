@@ -1,4 +1,5 @@
 # Copyright 2025 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,10 +14,10 @@
 # limitations under the License.
 
 from bazel_tools.tools.python.runfiles import runfiles
-from coralnpu_test_utils.coralflow.runner import (
-    coralflow_axi_sweep,
-    coralflow_main,
-    coralflow_test,
+from coreintnpu_test_utils.coreintflow.runner import (
+    coreintflow_axi_sweep,
+    coreintflow_main,
+    coreintflow_test,
 )
 import numpy as np
 
@@ -41,7 +42,7 @@ class DepthwiseConvTest:
 
         r = runfiles.Create()
         self.elf_file = r.Rlocation(
-            'coralnpu_hw/tests/cocotb/tutorial/tfmicro/depthwise_conv_test.elf'
+            'coreintnpu_hw/tests/cocotb/tutorial/tfmicro/depthwise_conv_test.elf'
         )
         self.fixture = None
 
@@ -121,49 +122,49 @@ class DepthwiseConvTest:
 # slower than `-c opt` because DCHECKs are enabled.
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_dwconv8to8stride1(fixture):
     t = DepthwiseConvTest(in_d=8)
     await t.load_and_populate_input(fixture)
     await t.test(ref_target=226_000, opt_target=26_600)
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_dwconv8to8stride2(fixture):
     t = DepthwiseConvTest(in_d=8, stride=2)
     await t.load_and_populate_input(fixture)
     await t.test(ref_target=257_000, opt_target=26_400)
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_dwconv32to32stride1(fixture):
     t = DepthwiseConvTest(in_d=32)
     await t.load_and_populate_input(fixture)
     await t.test(ref_target=899_000, opt_target=30_600)
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_dwconv32to32stride2(fixture):
     t = DepthwiseConvTest(in_d=32, stride=2)
     await t.load_and_populate_input(fixture)
     await t.test(ref_target=1_019_000, opt_target=28_500)
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_dwconv64to64stride1(fixture):
     t = DepthwiseConvTest(in_d=64)
     await t.load_and_populate_input(fixture)
     await t.test(ref_target=1_800_000, opt_target=49_300)
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_dwconv64to64stride2(fixture):
     t = DepthwiseConvTest(in_d=64, stride=2)
     await t.load_and_populate_input(fixture)
     await t.test(ref_target=2_040_000, opt_target=45_700)
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def test_dwconv16to32stride2(fixture):
     t = DepthwiseConvTest(in_d=16, dm=2, stride=2)
     await t.load_and_populate_input(fixture)
@@ -175,7 +176,7 @@ async def test_dwconv16to32stride2(fixture):
 # Cycle count targets here come from `-c opt` runs.
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def benchmark_dwconv8to8(fixture):
     t = DepthwiseConvTest(in_d=8, out_h=112, out_w=112)
     await t.load_and_populate_input(fixture)
@@ -183,28 +184,28 @@ async def benchmark_dwconv8to8(fixture):
     await t.benchmark(opt_target=2_600_000)
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def benchmark_dwconv32to32(fixture):
     t = DepthwiseConvTest(in_d=32, out_h=56, out_w=56)
     await t.load_and_populate_input(fixture)
     await t.benchmark(opt_target=974_000)
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def benchmark_dwconv64to64(fixture):
     t = DepthwiseConvTest(in_d=64, out_h=28, out_w=28)
     await t.load_and_populate_input(fixture)
     await t.benchmark(opt_target=528_000)
 
 
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def benchmark_dwconv128to128(fixture):
     t = DepthwiseConvTest(in_d=128, out_h=14, out_w=14)
     await t.load_and_populate_input(fixture)
     await t.benchmark(opt_target=301_000)
 
 
-@coralflow_axi_sweep(highmem=True)
+@coreintflow_axi_sweep(highmem=True)
 async def benchmark_dwconv256to256(fixture):
     t = DepthwiseConvTest(in_d=256, out_h=7, out_w=7)
     await t.load_and_populate_input(fixture)
@@ -214,4 +215,4 @@ async def benchmark_dwconv256to256(fixture):
 
 
 if __name__ == '__main__':
-    coralflow_main()
+    coreintflow_main()

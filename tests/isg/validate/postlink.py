@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -11,7 +12,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Post-link invariant checker for CoralNPU ISG ELFs.
+"""Post-link invariant checker for CoreIntNPU ISG ELFs.
 
 Reads the linked payload bytes between the `isg_payload_start` and
 `isg_payload_end` symbols, decodes every 32-bit word against the hardware
@@ -337,7 +338,7 @@ def read_payload_words(elf_path: str) -> List[int]:
 def main() -> None:
     """Parses command-line arguments and validates post-link ISG ELFs."""
     parser = argparse.ArgumentParser(
-        description="CoralNPU ISG post-link ELF invariant checker"
+        description="CoreIntNPU ISG post-link ELF invariant checker"
     )
     parser.add_argument(
         "--alphabet", required=True, help="Path to alphabet JSON file"

@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -11,7 +12,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""CoralFlow target parsing and failure-log triage helpers for ISG runners."""
+"""CoreIntFlow target parsing and failure-log triage helpers for ISG runners."""
 
 from __future__ import annotations
 
@@ -21,7 +22,7 @@ import zipfile
 from pathlib import Path
 from typing import List, Optional, Sequence, Tuple
 
-CORALFLOW_BACKEND_SUFFIXES: Tuple[str, ...] = (
+COREINTFLOW_BACKEND_SUFFIXES: Tuple[str, ...] = (
     "_uvm",
     "_verilator",
     "_vcs",
@@ -53,8 +54,8 @@ _BLOCK_FAILURE_MARKERS: Tuple[str, ...] = (
 )
 
 
-def parse_coralflow_target(target: str) -> Tuple[str, str, str]:
-    """Splits a Bazel CoralFlow target into (package, batch_stem, backend_suffix).
+def parse_coreintflow_target(target: str) -> Tuple[str, str, str]:
+    """Splits a Bazel CoreIntFlow target into (package, batch_stem, backend_suffix).
 
     For example, '//tests/isg:isg_ci_50_uvm' -> ('//tests/isg', 'isg_ci_50', '_uvm').
     """
@@ -66,7 +67,7 @@ def parse_coralflow_target(target: str) -> Tuple[str, str, str]:
         pkg = "//tests/isg"
         target_name = target
 
-    for suffix in CORALFLOW_BACKEND_SUFFIXES:
+    for suffix in COREINTFLOW_BACKEND_SUFFIXES:
         if target_name.endswith(suffix):
             return pkg, target_name[:-len(suffix)], suffix
 
@@ -78,8 +79,8 @@ def parse_coralflow_target(target: str) -> Tuple[str, str, str]:
 
 
 def format_single_program_target(target: str, prog_name: str) -> str:
-    """Builds the per-program CoralFlow Bazel target label for `prog_name`."""
-    pkg, _, suffix = parse_coralflow_target(target)
+    """Builds the per-program CoreIntFlow Bazel target label for `prog_name`."""
+    pkg, _, suffix = parse_coreintflow_target(target)
     clean_prog = prog_name.split(":")[-1].removesuffix(".elf")
     if clean_prog.endswith(suffix):
         clean_prog = clean_prog[:-len(suffix)]
@@ -98,7 +99,7 @@ def format_filtered_batch_command(
     ]
     if not cleaned:
         return None
-    _, _, suffix = parse_coralflow_target(target)
+    _, _, suffix = parse_coreintflow_target(target)
     joined = ",".join(cleaned)
     tail = f" {extra_flags.strip()}" if extra_flags.strip() else ""
     if suffix == "_uvm":
@@ -118,7 +119,7 @@ def extract_failed_binaries(
     log_text: str,
     echo_errors: bool = False,
 ) -> List[str]:
-    """Extracts failing ISG program stems from CoralFlow UVM or Cocotb logs."""
+    """Extracts failing ISG program stems from CoreIntFlow UVM or Cocotb logs."""
     failed: List[str] = []
 
     def _record(prog: Optional[str]) -> None:
@@ -194,7 +195,7 @@ def collect_target_failure_logs(
             except OSError:
                 pass
 
-    pkg, stem, suffix = parse_coralflow_target(target)
+    pkg, stem, suffix = parse_coreintflow_target(target)
     rel_pkg = pkg.lstrip("/")
     target_name = f"{stem}{suffix}"
     testlog_dir = Path(repo_root) / "bazel-testlogs" / rel_pkg / target_name

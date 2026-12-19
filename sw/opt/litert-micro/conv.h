@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -18,7 +19,7 @@
 #include "sw/opt/litert-micro/memory_util.h"
 #include "tensorflow/lite/micro/kernels/conv.h"
 
-namespace coralnpu_v2::opt::litert_micro {
+namespace coreintnpu_v2::opt::litert_micro {
 
 void ConvPerChannel(const tflite::ConvParams &params, const OpDataConvCustom &data,
                     const int32_t *output_multiplier, const int32_t *output_shift,
@@ -33,6 +34,6 @@ TFLMRegistration Register_CONV_2D();
 void RepackWeightsD48(const int8_t *__restrict src, int16_t *__restrict dst,
                       int32_t *__restrict weight_sums, int output_depth, int filter_height,
                       int filter_width, int input_depth);
-}  // namespace coralnpu_v2::opt::litert_micro
+}  // namespace coreintnpu_v2::opt::litert_micro
 
 #endif  // SW_OPT_LITERT_MICRO_CONV_H_

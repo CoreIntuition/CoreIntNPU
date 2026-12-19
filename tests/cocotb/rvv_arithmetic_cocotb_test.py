@@ -1,4 +1,5 @@
 # Copyright 2025 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -12,7 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from coralnpu_test_utils.coralflow.runner import coralflow_main, coralflow_test
+from coreintnpu_test_utils.coreintflow.runner import coreintflow_main, coreintflow_test
 import sys
 import tqdm
 import re
@@ -325,7 +326,7 @@ async def arithmetic_m1_vanilla_ops_test(
         for elf_name in t:
             t.set_postfix({"binary": os.path.basename(elf_name)})
             elf_path = r.Rlocation(
-                "coralnpu_hw/tests/cocotb/rvv/arithmetics/" + elf_name
+                "coreintnpu_hw/tests/cocotb/rvv/arithmetics/" + elf_name
             )
             await fixture.load_elf_and_lookup_symbols(
                 elf_path,
@@ -409,7 +410,7 @@ async def arithmetic_m1_vanilla_ops_test(
                 ), debug_msg
 
 
-@coralflow_test
+@coreintflow_test
 async def arithmetic_m1_vanilla_ops(fixture):
     await arithmetic_m1_vanilla_ops_test(
         fixture=fixture,
@@ -441,7 +442,7 @@ async def arithmetic_m1_vanilla_ops(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def float32_arithmetic_m1_vanilla_ops(fixture):
     await arithmetic_m1_vanilla_ops_test(
         fixture=fixture,
@@ -538,7 +539,7 @@ async def reduction_m1_vanilla_ops_test(
         for elf_name in t:
             t.set_postfix({"binary": os.path.basename(elf_name)})
             elf_path = r.Rlocation(
-                f"coralnpu_hw/tests/cocotb/rvv/arithmetics/{elf_name}"
+                f"coreintnpu_hw/tests/cocotb/rvv/arithmetics/{elf_name}"
             )
             resolved_symbols = await fixture.load_elf_and_lookup_symbols(
                 elf_path,
@@ -564,7 +565,7 @@ async def reduction_m1_vanilla_ops_test(
             )
 
 
-@coralflow_test
+@coreintflow_test
 async def reduction_m1_vanilla_ops(fixture):
     await reduction_m1_vanilla_ops_test(
         fixture=fixture,
@@ -574,7 +575,7 @@ async def reduction_m1_vanilla_ops(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def float32_reduction_m1_vanilla_ops(fixture):
     await reduction_m1_vanilla_ops_test(
         fixture=fixture,
@@ -584,7 +585,7 @@ async def float32_reduction_m1_vanilla_ops(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def float32_reduction_m1_directed_ops(fixture):
     """Tests directed float32 reduction edge cases for vfredusum and vfredosum."""
     directed_cases = [
@@ -615,7 +616,7 @@ async def float32_reduction_m1_directed_ops(fixture):
     r = runfiles.Create()
     for math_op in ["fredusum", "fredosum"]:
         elf_path = r.Rlocation(
-            f"coralnpu_hw/tests/cocotb/rvv/arithmetics/rvv_{math_op}_float_m1.elf"
+            f"coreintnpu_hw/tests/cocotb/rvv/arithmetics/rvv_{math_op}_float_m1.elf"
         )
         resolved_symbols = await fixture.load_elf_and_lookup_symbols(
             elf_path,
@@ -649,7 +650,7 @@ async def reduction_m1_failure_test(
         for elf_name in t:
             t.set_postfix({"binary": os.path.basename(elf_name)})
             elf_path = r.Rlocation(
-                f"coralnpu_hw/tests/cocotb/rvv/arithmetics/{elf_name}"
+                f"coreintnpu_hw/tests/cocotb/rvv/arithmetics/{elf_name}"
             )
             await fixture.load_elf_and_lookup_symbols(
                 elf_path,
@@ -686,7 +687,7 @@ async def reduction_m1_failure_test(
             assert (mcause == 0x2)  # Invalid instruction
 
 
-@coralflow_test
+@coreintflow_test
 async def reduction_m1_failure_ops(fixture):
     await reduction_m1_failure_test(
         fixture=fixture,
@@ -696,7 +697,7 @@ async def reduction_m1_failure_ops(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def float32_reduction_m1_failure_ops(fixture):
     await reduction_m1_failure_test(
         fixture=fixture,
@@ -729,7 +730,7 @@ async def _widen_math_ops_test_impl(
         for elf_name in t:
             t.set_postfix({"binary": os.path.basename(elf_name)})
             elf_path = r.Rlocation(
-                "coralnpu_hw/tests/cocotb/rvv/arithmetics/" + elf_name
+                "coreintnpu_hw/tests/cocotb/rvv/arithmetics/" + elf_name
             )
             await fixture.load_elf_and_lookup_symbols(
                 elf_path,
@@ -775,7 +776,7 @@ async def _widen_math_ops_test_impl(
             assert (actual_output == expected_output).all(), debug_msg
 
 
-@coralflow_test
+@coreintflow_test
 async def widen_math_ops_test_impl(fixture):
     await _widen_math_ops_test_impl(
         fixture=fixture,
@@ -799,7 +800,7 @@ async def test_narrowing_math_op(
     """
     r = runfiles.Create()
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation('coralnpu_hw/tests/cocotb/rvv/arithmetics/' + elf_name),
+        r.Rlocation('coreintnpu_hw/tests/cocotb/rvv/arithmetics/' + elf_name),
         [
             'impl', 'vl', 'shift_scalar', 'buf8', 'buf16', 'buf32',
             'buf_shift8', 'buf_shift16'
@@ -869,7 +870,7 @@ async def test_narrowing_math_op(
         assert (actual_outputs == expected_outputs).all(), debug_msg
 
 
-@coralflow_test
+@coreintflow_test
 async def vnsra_test(fixture):
     """Test vnsra usage accessible from intrinsics.
 
@@ -940,7 +941,7 @@ async def vnsra_test(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def vnsrl_test(fixture):
     """Test vnsrl usage accessible from intrinsics.
 
@@ -1011,7 +1012,7 @@ async def vnsrl_test(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def vnclip_test(fixture):
     """Test vnclip usage accessible from intrinsics."""
 
@@ -1080,7 +1081,7 @@ async def vnclip_test(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def vnclipu_test(fixture):
     """Test vnclipu usage accessible from intrinsics."""
 
@@ -1148,7 +1149,7 @@ async def vnclipu_test(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def vnclip_vxsat_test(fixture):
     """Test that vxsat CSR is set after a saturating vnclip operation.
 
@@ -1163,7 +1164,7 @@ async def vnclip_vxsat_test(fixture):
     r = runfiles.Create()
     await fixture.load_elf_and_lookup_symbols(
         r.
-        Rlocation('coralnpu_hw/tests/cocotb/rvv/arithmetics/vnclip_test.elf'),
+        Rlocation('coreintnpu_hw/tests/cocotb/rvv/arithmetics/vnclip_test.elf'),
         [
             'impl', 'vnclip_vxsat_check', 'vxsat_result', 'buf32', 'buf16',
             'buf_shift16'
@@ -1184,7 +1185,7 @@ async def vnclip_vxsat_test(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def ternary_op_vx(fixture):
     r = runfiles.Create()
     rng = _get_rng()
@@ -1223,7 +1224,7 @@ async def ternary_op_vx(fixture):
         for test_binary, test_cases, expected_fn, rm_str in pbar:
             pbar.set_postfix({"binary": test_binary})
             test_binary_path = r.Rlocation(
-                f"coralnpu_hw/tests/cocotb/rvv/arithmetics/{test_binary}"
+                f"coreintnpu_hw/tests/cocotb/rvv/arithmetics/{test_binary}"
             )
 
             fn_names = list(set([x[0] for x in test_cases]))
@@ -1310,7 +1311,7 @@ async def ternary_op_vx(fixture):
                     )
 
 
-@coralflow_test
+@coreintflow_test
 async def comparison_op_vx(fixture):
     r = runfiles.Create()
     rng = _get_rng()
@@ -1326,7 +1327,7 @@ async def comparison_op_vx(fixture):
         for test_binary, test_cases, expected_fn in pbar:
             pbar.set_postfix({"binary": test_binary})
             test_binary_path = r.Rlocation(
-                f"coralnpu_hw/tests/cocotb/rvv/arithmetics/{test_binary}"
+                f"coreintnpu_hw/tests/cocotb/rvv/arithmetics/{test_binary}"
             )
             fn_names = list(set([x[0] for x in test_cases]))
             await fixture.load_elf_and_lookup_symbols(
@@ -1371,7 +1372,7 @@ async def comparison_op_vx(fixture):
                         )
 
 
-@coralflow_test
+@coreintflow_test
 async def comparison_op_vv(fixture):
     r = runfiles.Create()
     rng = _get_rng()
@@ -1385,7 +1386,7 @@ async def comparison_op_vv(fixture):
         for test_binary, test_cases, expected_fn in pbar:
             pbar.set_postfix({"binary": test_binary})
             test_binary_path = r.Rlocation(
-                f"coralnpu_hw/tests/cocotb/rvv/arithmetics/{test_binary}"
+                f"coreintnpu_hw/tests/cocotb/rvv/arithmetics/{test_binary}"
             )
             fn_names = list(set([x[0] for x in test_cases]))
             await fixture.load_elf_and_lookup_symbols(
@@ -1427,7 +1428,7 @@ async def comparison_op_vv(fixture):
                         assert actual_bit == expected_bit, f"Bit {i} mismatch"
 
 
-@coralflow_test
+@coreintflow_test
 async def carry_op_vx(fixture):
     r = runfiles.Create()
     rng = _get_rng()
@@ -1439,7 +1440,7 @@ async def carry_op_vx(fixture):
         for test_binary, test_cases, expected_fn in pbar:
             pbar.set_postfix({"binary": test_binary})
             test_binary_path = r.Rlocation(
-                f"coralnpu_hw/tests/cocotb/rvv/arithmetics/{test_binary}"
+                f"coreintnpu_hw/tests/cocotb/rvv/arithmetics/{test_binary}"
             )
             fn_names = list(set([x[0] for x in test_cases]))
             await fixture.load_elf_and_lookup_symbols(
@@ -1486,13 +1487,13 @@ async def carry_op_vx(fixture):
                     assert (actual_vd_data == expected_vd_data).all()
 
 
-@coralflow_test
+@coreintflow_test
 async def merge_op_vv(fixture):
     r = runfiles.Create()
     rng = _get_rng()
     test_binary = "vmerge_vv_test.elf"
     test_binary_path = r.Rlocation(
-        f"coralnpu_hw/tests/cocotb/rvv/arithmetics/{test_binary}"
+        f"coreintnpu_hw/tests/cocotb/rvv/arithmetics/{test_binary}"
     )
     fn_names = list(set([x[0] for x in SAME_TYPE_TEST_CASES]))
     await fixture.load_elf_and_lookup_symbols(
@@ -1550,12 +1551,12 @@ async def _widen_wide_math_ops_test_impl(
         for in_dtype_str, out_dtype_str in dtypes:
             elf_name = f"vw{math_op}_wv_test.elf"
             test_binary_path = r.Rlocation(
-                f"coralnpu_hw/tests/cocotb/rvv/arithmetics/{elf_name}"
+                f"coreintnpu_hw/tests/cocotb/rvv/arithmetics/{elf_name}"
             )
             in_dtype = STR_TO_NP_TYPE[in_dtype_str]
             out_dtype = STR_TO_NP_TYPE[out_dtype_str]
 
-            # Since my BUILD used coralnpu_v2_binary with test_op templates, I need to lookup symbols
+            # Since my BUILD used coreintnpu_v2_binary with test_op templates, I need to lookup symbols
             ui = "i" if in_dtype_str.startswith("int") else "u"
             bits_match = re.search(r"\d+", in_dtype_str)
             if not bits_match:
@@ -1608,7 +1609,7 @@ async def _widen_wide_math_ops_test_impl(
             assert (actual_vd_data == expected_vd_data).all()
 
 
-@coralflow_test
+@coreintflow_test
 async def widen_wide_math_ops_test(fixture):
     await _widen_wide_math_ops_test_impl(
         fixture=fixture,
@@ -1622,7 +1623,7 @@ async def widen_wide_math_ops_test(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def extension_op_test(fixture):
     """Test vsext and vzext instructions."""
     r = runfiles.Create()
@@ -1636,7 +1637,7 @@ async def extension_op_test(fixture):
 
     for elf_name, factor, signed in test_binaries:
         elf_path = r.Rlocation(
-            f"coralnpu_hw/tests/cocotb/rvv/arithmetics/{elf_name}"
+            f"coreintnpu_hw/tests/cocotb/rvv/arithmetics/{elf_name}"
         )
         # Extension ops in rvv_vx_arithmetics.cc use NarrowType and Narrow(lmul, factor) for vs1.
         # We test types that result in 16-bit and 32-bit outputs.
@@ -1692,7 +1693,7 @@ async def extension_op_test(fixture):
             assert (actual_vd_data == expected_vd_data).all(), debug_msg
 
 
-@coralflow_test
+@coreintflow_test
 async def immediate_op_test(fixture):
     """Test instructions with immediate operands (.vi)."""
     r = runfiles.Create()
@@ -1714,7 +1715,7 @@ async def immediate_op_test(fixture):
 
     for elf_name, op in test_binaries:
         elf_path = r.Rlocation(
-            f"coralnpu_hw/tests/cocotb/rvv/arithmetics/{elf_name}"
+            f"coreintnpu_hw/tests/cocotb/rvv/arithmetics/{elf_name}"
         )
 
         # Test cases similar to binary_op_vx but with fixed immediate 5
@@ -2061,7 +2062,7 @@ FLOAT_CROSS_CONVERT_TEST_CASES = [
 ]
 
 
-@coralflow_test
+@coreintflow_test
 async def binary_op_vx(fixture):
     r = runfiles.Create()
     rng = _get_rng()
@@ -2127,7 +2128,7 @@ async def binary_op_vx(fixture):
         for test_binary_op_vx, test_cases, expected_fn, rm_str in pbar:
             pbar.set_postfix({"binary": test_binary_op_vx})
             test_binary_path = r.Rlocation(
-                f"coralnpu_hw/tests/cocotb/rvv/arithmetics/{test_binary_op_vx}"
+                f"coreintnpu_hw/tests/cocotb/rvv/arithmetics/{test_binary_op_vx}"
             )
 
             fn_names = list(set([x[0] for x in test_cases]))
@@ -2206,7 +2207,7 @@ async def binary_op_vx(fixture):
                         )
 
 
-@coralflow_test
+@coreintflow_test
 async def float_comparison_op(fixture):
     r = runfiles.Create()
     rng = _get_rng()
@@ -2276,7 +2277,7 @@ async def float_comparison_op(fixture):
         for test_binary, test_cases, expected_fn, is_vf in pbar:
             pbar.set_postfix({"binary": test_binary})
             test_binary_path = r.Rlocation(
-                f"coralnpu_hw/tests/cocotb/rvv/arithmetics/{test_binary}"
+                f"coreintnpu_hw/tests/cocotb/rvv/arithmetics/{test_binary}"
             )
 
             symbols = ["vl", "vs2", "vd", "impl"]
@@ -2318,7 +2319,7 @@ async def float_comparison_op(fixture):
                     np.testing.assert_array_equal(actual, expected)
 
 
-@coralflow_test
+@coreintflow_test
 async def float_misc_op(fixture):
     r = runfiles.Create()
     rng = _get_rng()
@@ -2389,7 +2390,7 @@ async def float_misc_op(fixture):
         for test_binary, test_cases, expected_fn, has_mask, is_vf, is_move, rm_str in pbar:
             pbar.set_postfix({"binary": test_binary})
             test_binary_path = r.Rlocation(
-                f"coralnpu_hw/tests/cocotb/rvv/arithmetics/{test_binary}"
+                f"coreintnpu_hw/tests/cocotb/rvv/arithmetics/{test_binary}"
             )
 
             symbols = ["vl", "vd", "impl"]
@@ -2500,7 +2501,7 @@ async def float_misc_op(fixture):
                 )
 
 
-@coralflow_test
+@coreintflow_test
 async def float_convert_op(fixture):
     r = runfiles.Create()
     rng = _get_rng()
@@ -2568,7 +2569,7 @@ async def float_convert_op(fixture):
         for test_binary, test_cases, expected_fn, in_dtype, out_dtype, rm_str in pbar:
             pbar.set_postfix({"binary": test_binary})
             test_binary_path = r.Rlocation(
-                f"coralnpu_hw/tests/cocotb/rvv/arithmetics/{test_binary}"
+                f"coreintnpu_hw/tests/cocotb/rvv/arithmetics/{test_binary}"
             )
             if not os.path.exists(test_binary_path):
                 continue
@@ -2626,4 +2627,4 @@ async def float_convert_op(fixture):
 
 
 if __name__ == "__main__":
-    coralflow_main()
+    coreintflow_main()

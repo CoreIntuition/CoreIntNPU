@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -24,12 +25,12 @@ module isp_wrapper_tb;
 
   import tlul_pkg::*;
   import top_pkg::*;
-  import coralnpu_tlul_pkg_32::*;
+  import coreintnpu_tlul_pkg_32::*;
 
   logic clk, rst_n;
   logic intr_mi;  // Interrupt from MI
-  coralnpu_tlul_pkg_32::tl_h2d_t tl_h2d;
-  coralnpu_tlul_pkg_32::tl_d2h_t tl_d2h;
+  coreintnpu_tlul_pkg_32::tl_h2d_t tl_h2d;
+  coreintnpu_tlul_pkg_32::tl_d2h_t tl_d2h;
 
   // BEGIN CAMERA MODEL USED FOR CAM MODEL TESTING
   // Simple RTL Camera Model (320x240)

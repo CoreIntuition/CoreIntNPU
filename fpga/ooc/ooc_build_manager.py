@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -12,9 +13,9 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Parallel content-addressed Out-of-Context (OOC) synthesizer for CoralNPU.
+"""Parallel content-addressed Out-of-Context (OOC) synthesizer for CoreIntNPU.
 
-Splits heavy, independently-evolving CoralNPU blocks (e.g., RvvCore, SCore,
+Splits heavy, independently-evolving CoreIntNPU blocks (e.g., RvvCore, SCore,
 Vme, LsuV3, CoreAxi, isp_wrapper) out of monolithic SystemVerilog sources,
 hashes each block's exact transitive RTL + defines + Vivado settings with
 SHA-256, hits a local OOC checkpoint cache for unchanged blocks, synthesizes
@@ -42,9 +43,9 @@ import time
 from fpga.eco import swap_ooc_module
 
 DEFAULT_PART = swap_ooc_module.DEFAULT_PART
-DEFAULT_CACHE_DIR = Path.home() / ".cache" / "coralnpu_ooc_dcp"
+DEFAULT_CACHE_DIR = Path.home() / ".cache" / "coreintnpu_ooc_dcp"
 
-# Heavy CoralNPU modules suitable for independent OOC caching when present in
+# Heavy CoreIntNPU modules suitable for independent OOC caching when present in
 # the supplied SystemVerilog inputs.
 RECOMMENDED_BLOCKS: tuple[str, ...] = (
     "RvvCore",
@@ -148,7 +149,7 @@ def compute_cache_key(
     """Computes a deterministic 16-hex-char SHA-256 key for an OOC block."""
     h = hashlib.sha256()
     meta = {
-        "schema": "coralnpu-ooc-v1",
+        "schema": "coreintnpu-ooc-v1",
         "module": module_name,
         "part": part,
         "profile": profile,
@@ -419,7 +420,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(
         description=(
             "Parallel SHA-256 content-addressed OOC synthesizer for heavy "
-            "CoralNPU blocks."
+            "CoreIntNPU blocks."
         )
     )
     p.add_argument(

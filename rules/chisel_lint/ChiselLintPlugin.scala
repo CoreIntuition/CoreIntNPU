@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -12,13 +13,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package coralnpu.lint
+package coreintnpu.lint
 
 import scala.collection.mutable
 import scala.tools.nsc.{Global, Phase}
 import scala.tools.nsc.plugins.{Plugin, PluginComponent}
 
-/** Scalac compiler plugin that enforces CoralNPU Chisel RTL lint rules on typed Scala ASTs.
+/** Scalac compiler plugin that enforces CoreIntNPU Chisel RTL lint rules on typed Scala ASTs.
   *
   * Rules:
   *   - `mux-up-to-1h-reg`: Passing a register as the default to `common.MuxUpTo1H`.
@@ -34,7 +35,7 @@ import scala.tools.nsc.plugins.{Plugin, PluginComponent}
 class ChiselLintPlugin(val global: Global) extends Plugin {
   val name: String        = "chisel-lint"
   val description: String =
-    "Checks Chisel RTL sources against CoralNPU lint rules."
+    "Checks Chisel RTL sources against CoreIntNPU lint rules."
 
   private var warnOnly: Boolean          = false
   private var enabledOnly: Set[String]   = Set.empty

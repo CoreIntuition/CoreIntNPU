@@ -1,4 +1,5 @@
 # Copyright 2025 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,14 +14,14 @@
 # limitations under the License.
 
 from bazel_tools.tools.python.runfiles import runfiles
-from coralnpu_test_utils.coralflow.runner import coralflow_main, coralflow_test
+from coreintnpu_test_utils.coreintflow.runner import coreintflow_main, coreintflow_test
 
 
-@coralflow_test
+@coreintflow_test
 async def inst_cycle_counter_test(fixture):
     r = runfiles.Create()
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/tutorial/counters/inst_cycle_counter_example.elf"
+        "coreintnpu_hw/tests/cocotb/tutorial/counters/inst_cycle_counter_example.elf"
     )
     await fixture.load_elf_and_lookup_symbols(
         elf_path,
@@ -40,4 +41,4 @@ async def inst_cycle_counter_test(fixture):
 
 
 if __name__ == "__main__":
-    coralflow_main()
+    coreintflow_main()

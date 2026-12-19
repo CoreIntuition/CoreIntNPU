@@ -1,13 +1,13 @@
 # NPUSim MobileNet Tutorial
 
-This tutorial explains the plumbing and mechanics of how `npusim_run_mobilenet.py` executes and interacts with the compiled C++ binary `run_full_mobilenet_v1.cc` using the CoralNPU Python simulator bindings.
+This tutorial explains the plumbing and mechanics of how `npusim_run_mobilenet.py` executes and interacts with the compiled C++ binary `run_full_mobilenet_v1.cc` using the CoreIntNPU Python simulator bindings.
 
 ## Overview
 
 Simulating a TFLite Micro model like MobileNet typically requires two components:
 
 1. **Host Python Script (`npusim_run_mobilenet.py`)**: Controls the NPU simulator, injects inputs, running the simulation, and extracting outputs.
-2. **Device C++ Binary (`run_full_mobilenet_v1.cc`)**: The C++ code sets up the TFLM interpreter to run inference. Building the target with the `coralnpu_v2_binary` Bazel rule packages it to run as an executable on the simulated CoralNPU.
+2. **Device C++ Binary (`run_full_mobilenet_v1.cc`)**: The C++ code sets up the TFLM interpreter to run inference. Building the target with the `coreintnpu_v2_binary` Bazel rule packages it to run as an executable on the simulated CoreIntNPU.
 
 ## 1. The C++ Device Code (`run_full_mobilenet_v1.cc`)
 
@@ -45,17 +45,17 @@ Inside `main()`, the script uses `memcpy` to bridge the exposed symbols and the 
 
 ## 2. The Python Host Script (`npusim_run_mobilenet.py`)
 
-The Python script uses CoralFlow (`@coralflow_test` and `coralflow_main`) to instantiate the target fixture, load the ELF binary, and interact with the C++ symbols in memory.
+The Python script uses CoreIntFlow (`@coreintflow_test` and `coreintflow_main`) to instantiate the target fixture, load the ELF binary, and interact with the C++ symbols in memory.
 
 ### Fixture Decorator, ELF Loading, and Symbol Resolution
 
 ```python
-@coralflow_test(highmem=True)
+@coreintflow_test(highmem=True)
 async def run_full_mobilenet(fixture):
     r = runfiles.Create()
     symbols = await fixture.load_elf_and_lookup_symbols(
         r.Rlocation(
-            "coralnpu_hw/tests/npusim_examples/run_full_mobilenet_v1_binary.elf"
+            "coreintnpu_hw/tests/npusim_examples/run_full_mobilenet_v1_binary.elf"
         ),
         symbols=["inference_status", "inference_input", "inference_output"],
         optional=True,

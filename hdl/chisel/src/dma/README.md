@@ -1,4 +1,4 @@
-# CoralNPU DMA
+# CoreIntNPU DMA
 
 [TOC]
 
@@ -65,9 +65,9 @@ for r in range(rows):
 
 ### 2.3 Register map
 
-All registers are 32 bits and are accessed at `CORALNPU_DMA_BASE + offset`.
+All registers are 32 bits and are accessed at `COREINTNPU_DMA_BASE + offset`.
 
-> `CORALNPU_DMA_BASE` is `0x0003_2000`.
+> `COREINTNPU_DMA_BASE` is `0x0003_2000`.
 
 | register | offset | access | purpose |
 |---|---|---|---|
@@ -131,10 +131,10 @@ being written.
 #define CFG_N_CHANNELS(n) ((n) << 5)
 
 static inline void dma_wr(uint32_t off, uint32_t v) {
-  *(volatile uint32_t *)(CORALNPU_DMA_BASE + off) = v;
+  *(volatile uint32_t *)(COREINTNPU_DMA_BASE + off) = v;
 }
 static inline uint32_t dma_rd(uint32_t off) {
-  return *(volatile uint32_t *)(CORALNPU_DMA_BASE + off);
+  return *(volatile uint32_t *)(COREINTNPU_DMA_BASE + off);
 }
 
 static void dma_prepare(void) {

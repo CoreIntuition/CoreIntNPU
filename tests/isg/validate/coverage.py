@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -11,7 +12,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Dealt coverage analyzer and verification engine for CoralNPU ISG.
+"""Dealt coverage analyzer and verification engine for CoreIntNPU ISG.
 
 This module provides tools to mathematically verify and empirically analyze
 that the dealt-based partitioning algorithm achieves 100% ISA opcode coverage
@@ -119,7 +120,7 @@ _FLOAT_OPS = (
     | c.FLOAT_MV_FROM_INT_OPS
 )
 
-# Functional category groupings for CoralNPU core_mini_axi (RV32I/M/Zbb/Zicsr/fence.i/F/V)
+# Functional category groupings for CoreIntNPU core_mini_axi (RV32I/M/Zbb/Zicsr/fence.i/F/V)
 OPCODE_CATEGORIES: Dict[str, List[str]] = {
     "ALU (Imm/Reg)": [
         "add", "addi", "sub", "and", "andi", "or", "ori", "xor", "xori", "slt",
@@ -551,7 +552,7 @@ def format_coverage_report(report: CoverageReport) -> str:
     """Formats a structured coverage report into a clean, human-readable ASCII summary."""
     lines: List[str] = [
         "=" * _BANNER_WIDTH,
-        " CoralNPU Instruction Stream Generation (ISG) - Coverage Report",
+        " CoreIntNPU Instruction Stream Generation (ISG) - Coverage Report",
         "=" * _BANNER_WIDTH,
     ]
 
@@ -612,8 +613,8 @@ def find_alphabet_path(
             return Path(env_rloc)
         rlocation_candidates.append(env_rloc)
     rlocation_candidates.extend((
-        f"_main/hdl/chisel/src/coralnpu/{target_filename}",
-        f"coralnpu_hw/hdl/chisel/src/coralnpu/{target_filename}",
+        f"_main/hdl/chisel/src/coreintnpu/{target_filename}",
+        f"coreintnpu_hw/hdl/chisel/src/coreintnpu/{target_filename}",
     ))
 
     try:
@@ -636,8 +637,8 @@ def find_alphabet_path(
         return None
 
     rel_candidates = (
-        Path(f"bazel-bin/hdl/chisel/src/coralnpu/{target_filename}"),
-        Path(f"hdl/chisel/src/coralnpu/{target_filename}"),
+        Path(f"bazel-bin/hdl/chisel/src/coreintnpu/{target_filename}"),
+        Path(f"hdl/chisel/src/coreintnpu/{target_filename}"),
     )
     roots: List[Path] = [Path(".")]
     ws_dir = os.environ.get("BUILD_WORKSPACE_DIRECTORY")
@@ -656,9 +657,9 @@ def find_alphabet_path(
 
 
 def main() -> int:
-    """Verifies ISG dealt coverage for CoralNPU core_mini_axi."""
+    """Verifies ISG dealt coverage for CoreIntNPU core_mini_axi."""
     parser = argparse.ArgumentParser(
-        description="Verify ISG dealt coverage for CoralNPU core_mini_axi"
+        description="Verify ISG dealt coverage for CoreIntNPU core_mini_axi"
     )
     parser.add_argument(
         "--alphabet",
@@ -716,7 +717,7 @@ def main() -> int:
     alphabet_path = find_alphabet_path(args.alphabet)
     if not alphabet_path:
         sys.stderr.write(
-            "Error: alphabet_core_mini_axi.json not found. Run bazel build //hdl/chisel/src/coralnpu:alphabet_core_mini_axi\n"
+            "Error: alphabet_core_mini_axi.json not found. Run bazel build //hdl/chisel/src/coreintnpu:alphabet_core_mini_axi\n"
         )
         return 1
 

@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -29,9 +30,9 @@ class ZvtEncodingTest(unittest.TestCase):
                 os.environ["ALPHABET_JSON"]
             )
         else:
-            alphabet_path = "bazel-bin/hdl/chisel/src/coralnpu/alphabet_vme_core_mini_axi.json"
+            alphabet_path = "bazel-bin/hdl/chisel/src/coreintnpu/alphabet_vme_core_mini_axi.json"
             if not os.path.exists(alphabet_path):
-                alphabet_path = "hdl/chisel/src/coralnpu/alphabet_vme_core_mini_axi.json"
+                alphabet_path = "hdl/chisel/src/coreintnpu/alphabet_vme_core_mini_axi.json"
         with open(alphabet_path, "r", encoding="utf-8") as f:
             data = json.load(f)
         cls.instructions = {

@@ -1,4 +1,5 @@
 // Copyright 2025 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -134,7 +135,7 @@ __attribute__((used, retain)) void run_ref() {
 static int32_t scratch_buf[32768] __attribute__((section(".extdata"), aligned(16)));
 
 __attribute__((used, retain)) void run_optimized() {
-  coralnpu_v2::opt::litert_micro::DepthwiseConvPerChannel(
+  coreintnpu_v2::opt::litert_micro::DepthwiseConvPerChannel(
       params, output_multiplier, output_shift, input_shape_, input_data, filter_shape_, filter_data,
       bias_shape_, bias_data, output_shape_, output_data, scratch_buf);
 }

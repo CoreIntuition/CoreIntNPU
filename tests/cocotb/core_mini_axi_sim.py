@@ -1,5 +1,6 @@
-from coralnpu_test_utils.coralflow.runner import coralflow_main, coralflow_test
+from coreintnpu_test_utils.coreintflow.runner import coreintflow_main, coreintflow_test
 # Copyright 2025 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -21,7 +22,7 @@ import os
 import tqdm
 import random
 
-from coralnpu_test_utils.core_mini_axi_interface import AxiBurst, AxiResp, CoreMiniAxiInterface
+from coreintnpu_test_utils.core_mini_axi_interface import AxiBurst, AxiResp, CoreMiniAxiInterface
 from bazel_tools.tools.python.runfiles import runfiles
 from cocotb.triggers import ClockCycles
 
@@ -33,7 +34,7 @@ def _is_rvv_core(fixture) -> bool:
     return True
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_basic_write_read_memory(fixture):
     """Basic test to check if TCM memory can be written and read back."""
     core_mini_axi = fixture.core_mini_axi
@@ -77,14 +78,14 @@ async def core_mini_axi_basic_write_read_memory(fixture):
             assert (rdata == wdata).all()
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_run_wfi_in_all_slots(fixture):
     """Tests the WFI instruction in each of the 4 issue slots."""
     r = runfiles.Create()
 
     for slot in range(0, 4):
         await fixture.load_elf_and_lookup_symbols(
-            r.Rlocation(f"coralnpu_hw/tests/cocotb/wfi_slot_{slot}.elf"), []
+            r.Rlocation(f"coreintnpu_hw/tests/cocotb/wfi_slot_{slot}.elf"), []
         )
         if hasattr(fixture, "core_mini_axi"):
             await fixture.run_to_wfi()
@@ -94,14 +95,14 @@ async def core_mini_axi_run_wfi_in_all_slots(fixture):
             await fixture.run_to_halt()
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_wfi_irq_test(fixture):
     """Tests that waking WFI with MIE=1 via a 1-cycle IRQ traps before after_wfi."""
     if not hasattr(fixture, "core_mini_axi"):
         return
     r = runfiles.Create()
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation("coralnpu_hw/tests/cocotb/wfi_irq_test.elf"),
+        r.Rlocation("coreintnpu_hw/tests/cocotb/wfi_irq_test.elf"),
         [
             "after_wfi", "trap_info", "isr_ran", "result_after_wfi",
             "mstatus_after_wfi"
@@ -141,14 +142,14 @@ async def core_mini_axi_wfi_irq_test(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_multi_irq_priority_test(fixture):
     """Tests MEI > MSI > MTI priority and straight-line interruptibility."""
     if not hasattr(fixture, "core_mini_axi"):
         return
     r = runfiles.Create()
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation("coralnpu_hw/tests/cocotb/multi_irq_priority_test.elf"),
+        r.Rlocation("coreintnpu_hw/tests/cocotb/multi_irq_priority_test.elf"),
         [
             "after_wfi", "after_csrs_start", "after_csrs", "irq_count",
             "count_at_after_wfi", "count_at_straight_line", "irq_causes",
@@ -211,7 +212,7 @@ async def core_mini_axi_multi_irq_priority_test(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_slow_bready(fixture):
     """Test that BVALID stays high until BREADY is presented"""
     core_mini_axi = fixture.core_mini_axi
@@ -226,13 +227,13 @@ async def core_mini_axi_slow_bready(fixture):
         assert (wdata == rdata).all()
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_write_read_memory_stress_test(fixture):
     """Stress test reading/writing from DTCM."""
     core_mini_axi = fixture.core_mini_axi
     r = runfiles.Create()
 
-    with open(r.Rlocation("coralnpu_hw/tests/cocotb/stress_test.elf"),
+    with open(r.Rlocation("coreintnpu_hw/tests/cocotb/stress_test.elf"),
               "rb") as f:
         halt = core_mini_axi.lookup_symbol(f, "halt")
         dtcm_vec = core_mini_axi.lookup_symbol(f, "dtcm_vec")
@@ -270,24 +271,24 @@ async def core_mini_axi_write_read_memory_stress_test(fixture):
         await core_mini_axi.halt()
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_master_write_alignment(fixture):
     """Test data alignment during AXI master writes"""
     r = runfiles.Create()
 
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation("coralnpu_hw/tests/cocotb/align_test.elf"), []
+        r.Rlocation("coreintnpu_hw/tests/cocotb/align_test.elf"), []
     )
     await fixture.run_to_halt()
     assert not fixture.fault()
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_finish_txn_before_halt_test(fixture):
     r = runfiles.Create()
 
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation("coralnpu_hw/tests/cocotb/finish_txn_before_halt.elf"), []
+        r.Rlocation("coreintnpu_hw/tests/cocotb/finish_txn_before_halt.elf"), []
     )
     await fixture.run_to_halt()
 
@@ -300,11 +301,11 @@ async def core_mini_axi_finish_txn_before_halt_test(fixture):
                 core_mini_axi.master_bfifo.qsize()) == 0
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_riscv_tests(fixture):
     r = runfiles.Create()
 
-    riscv_test_path_template = "coralnpu_hw/third_party/riscv-tests/copy_riscv_tests_rv32{suffix}/riscv_tests_rv32{suffix}/isa"
+    riscv_test_path_template = "coreintnpu_hw/third_party/riscv-tests/copy_riscv_tests_rv32{suffix}/riscv_tests_rv32{suffix}/isa"
     riscv_test_suites = ['ui', 'um', 'uzbb', 'uf']
     riscv_test_paths = [
         r.Rlocation(riscv_test_path_template.format(suffix=suffix))
@@ -324,12 +325,12 @@ async def core_mini_axi_riscv_tests(fixture):
             assert not fixture.fault()
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_riscv_dv(fixture):
     core_mini_axi = fixture.core_mini_axi
     r = runfiles.Create()
 
-    riscv_dv_path = r.Rlocation("coralnpu_hw/tests/cocotb/riscv-dv")
+    riscv_dv_path = r.Rlocation("coreintnpu_hw/tests/cocotb/riscv-dv")
     riscv_dv_elfs = [
         os.path.join(riscv_dv_path, f)
         for f in sorted(os.listdir(riscv_dv_path))
@@ -345,7 +346,7 @@ async def core_mini_axi_riscv_dv(fixture):
                 await core_mini_axi.wait_for_halted_semihost(f)
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_csr_test(fixture):
     """Exercises the CoreAxiCSR module."""
     core_mini_axi = fixture.core_mini_axi
@@ -388,11 +389,11 @@ async def core_mini_axi_csr_test(fixture):
         )
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_exceptions_test(fixture):
     r = runfiles.Create()
 
-    exceptions_path = r.Rlocation("coralnpu_hw/tests/cocotb/exceptions")
+    exceptions_path = r.Rlocation("coreintnpu_hw/tests/cocotb/exceptions")
     exceptions_elfs = [
         os.path.join(exceptions_path, f)
         for f in sorted(os.listdir(exceptions_path))
@@ -406,36 +407,36 @@ async def core_mini_axi_exceptions_test(fixture):
             assert not fixture.fault()
 
 
-@coralflow_test
+@coreintflow_test
 async def rvv_exceptions_test(fixture):
     if not _is_rvv_core(fixture):
         logging.info("Skipping rvv_exceptions_test on non-RVV core")
         return
     r = runfiles.Create()
 
-    elf = r.Rlocation("coralnpu_hw/tests/cocotb/vector_store_fault.elf")
+    elf = r.Rlocation("coreintnpu_hw/tests/cocotb/vector_store_fault.elf")
     await fixture.load_elf_and_lookup_symbols(elf, [])
     await fixture.run_to_halt(timeout_cycles=50000)
     assert not fixture.fault()
 
 
-@coralflow_test
-async def core_mini_axi_coralnpu_isa_test(fixture):
+@coreintflow_test
+async def core_mini_axi_coreintnpu_isa_test(fixture):
     r = runfiles.Create()
 
-    coralnpu_isa_path = r.Rlocation("coralnpu_hw/tests/cocotb/coralnpu_isa")
-    coralnpu_isa_elfs = [
-        os.path.join(coralnpu_isa_path, f)
-        for f in sorted(os.listdir(coralnpu_isa_path))
+    coreintnpu_isa_path = r.Rlocation("coreintnpu_hw/tests/cocotb/coreintnpu_isa")
+    coreintnpu_isa_elfs = [
+        os.path.join(coreintnpu_isa_path, f)
+        for f in sorted(os.listdir(coreintnpu_isa_path))
         if f.endswith(".elf")
     ]
-    for elf in tqdm.tqdm(coralnpu_isa_elfs):
+    for elf in tqdm.tqdm(coreintnpu_isa_elfs):
         await fixture.load_elf_and_lookup_symbols(elf, [])
         await fixture.run_to_halt()
         assert not fixture.fault()
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_rand_instr_test(fixture):
     core_mini_axi = fixture.core_mini_axi
 
@@ -458,7 +459,7 @@ async def core_mini_axi_rand_instr_test(fixture):
             await core_mini_axi.halt()
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_burst_types_test(fixture):
     core_mini_axi = fixture.core_mini_axi
 
@@ -493,30 +494,30 @@ async def core_mini_axi_burst_types_test(fixture):
         assert (expected_read == rdata).all()
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_float_csr_test(fixture):
     r = runfiles.Create()
 
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation("coralnpu_hw/tests/cocotb/float_csr_interlock_test.elf"),
+        r.Rlocation("coreintnpu_hw/tests/cocotb/float_csr_interlock_test.elf"),
         []
     )
     await fixture.run_to_halt()
     assert not fixture.fault()
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_float_hazard_test(fixture):
     r = runfiles.Create()
 
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation("coralnpu_hw/tests/cocotb/float_hazard_tests.elf"), []
+        r.Rlocation("coreintnpu_hw/tests/cocotb/float_hazard_tests.elf"), []
     )
     await fixture.run_to_halt()
     assert not fixture.fault()
 
 
-@coralflow_test
+@coreintflow_test
 async def unreachable_prefetch_fault(fixture):
     r = runfiles.Create()
     cases = [
@@ -536,7 +537,7 @@ async def unreachable_prefetch_fault(fixture):
         ('csrw', 0, 1),
     ]
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation('coralnpu_hw/tests/cocotb/unreachable_prefetch_fault.elf'),
+        r.Rlocation('coreintnpu_hw/tests/cocotb/unreachable_prefetch_fault.elf'),
         ['impl', 'iaf_count', 'other_count'] + [c for c, _, _ in cases] +
         ['wfi'],
     )
@@ -558,13 +559,13 @@ async def unreachable_prefetch_fault(fixture):
         assert other_count == 0
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_frm_test(fixture):
     """Tests the FRM CSR with valid and invalid values."""
     r = runfiles.Create()
 
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation("coralnpu_hw/tests/cocotb/frm_test.elf"),
+        r.Rlocation("coreintnpu_hw/tests/cocotb/frm_test.elf"),
         ['frm', 'result', 'faulted', 'mcause', 'mtval'],
     )
 
@@ -580,7 +581,7 @@ async def core_mini_axi_frm_test(fixture):
             assert (mcause == 0x2)
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_backdoor_load_test(fixture):
     """Compares front-door AXI load vs backdoor load for the same ELF."""
     if not hasattr(fixture, "core_mini_axi"):
@@ -589,7 +590,7 @@ async def core_mini_axi_backdoor_load_test(fixture):
     dut = core_mini_axi.dut
     r = runfiles.Create()
 
-    elf_path = r.Rlocation("coralnpu_hw/tests/cocotb/math.elf")
+    elf_path = r.Rlocation("coreintnpu_hw/tests/cocotb/math.elf")
 
     # 1. Load via AXI (front-door) and capture memory state
     await core_mini_axi.reset()
@@ -631,11 +632,11 @@ async def core_mini_axi_backdoor_load_test(fixture):
     logging.info("Backdoor load comparison test passed!")
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_minstret_test(fixture):
     """Runs minstret_test.elf and verifies the value of minstret_val."""
     r = runfiles.Create()
-    elf_path = r.Rlocation("coralnpu_hw/tests/cocotb/minstret_test.elf")
+    elf_path = r.Rlocation("coreintnpu_hw/tests/cocotb/minstret_test.elf")
 
     symbols = await fixture.load_elf_and_lookup_symbols(
         elf_path, symbols=['minstret_val', '__init_array_start__']
@@ -649,7 +650,7 @@ async def core_mini_axi_minstret_test(fixture):
     logging.info(f"minstret_val read from memory: {minstret_val}")
 
     # In ITCM (__init_array_start__ < 0x800), the linker relaxes both
-    # `la s0/s1, __init_array_{start,end}__` in coralnpu_start.S to single
+    # `la s0/s1, __init_array_{start,end}__` in coreintnpu_start.S to single
     # `li` instructions (118 retired). In no-ITCM/EXTMEM (0x20000000), each
     # remains a 2-instruction `auipc` + `addi` pair (+2 -> 120 retired).
     expected_minstret = (
@@ -660,13 +661,13 @@ async def core_mini_axi_minstret_test(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_fcsr_frm_hazard_test(fixture):
     """Tests the FCSR write to FRM RAW hazard for scalar float."""
     r = runfiles.Create()
 
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation("coralnpu_hw/tests/cocotb/fcsr_frm_hazard_test.elf"),
+        r.Rlocation("coreintnpu_hw/tests/cocotb/fcsr_frm_hazard_test.elf"),
         ['result', 'faulted', 'mcause', 'mtval'],
     )
 
@@ -678,7 +679,7 @@ async def core_mini_axi_fcsr_frm_hazard_test(fixture):
     assert result == 0x3f800003, f"Expected 0x3f800003 (RUP), got {hex(result)}"
 
 
-@coralflow_test
+@coreintflow_test
 async def rvv_frm_hazard_test(fixture):
     """Tests the FRM/FCSR write to FRM RAW hazard for vector float."""
     if not _is_rvv_core(fixture):
@@ -687,7 +688,7 @@ async def rvv_frm_hazard_test(fixture):
     r = runfiles.Create()
 
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation("coralnpu_hw/tests/cocotb/rvv_frm_hazard_test.elf"),
+        r.Rlocation("coreintnpu_hw/tests/cocotb/rvv_frm_hazard_test.elf"),
         ['result_frm', 'result_fcsr', 'faulted', 'mcause', 'mtval'],
     )
 
@@ -711,13 +712,13 @@ async def rvv_frm_hazard_test(fixture):
         ] == 0x3f800003, f"result_fcsr[{i}] expected 0x3f800003 (RUP), got {hex(result_fcsr[i])}"
 
 
-@coralflow_test
+@coreintflow_test
 async def fencei_test(fixture):
     """Tests the FENCE.I instruction by modifying code in external memory."""
     r = runfiles.Create()
 
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation("coralnpu_hw/tests/cocotb/fencei_test.elf"),
+        r.Rlocation("coreintnpu_hw/tests/cocotb/fencei_test.elf"),
         ["result_smc", "result1", "result2"],
     )
 
@@ -794,11 +795,11 @@ def check_misa_value(misa_val: int, is_rvv: bool, has_float: bool = True):
     assert misa_val == expected, f"Expected MISA=0x{expected:08x}, got 0x{misa_val:08x}"
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_misa_test(fixture):
     """Validates MISA CSR contents and WARL read/write behavior on CoreMiniAxi."""
     r = runfiles.Create()
-    elf_path = r.Rlocation("coralnpu_hw/tests/cocotb/misa_test.elf")
+    elf_path = r.Rlocation("coreintnpu_hw/tests/cocotb/misa_test.elf")
 
     await fixture.load_elf_and_lookup_symbols(
         elf_path,
@@ -851,10 +852,10 @@ async def core_mini_axi_misa_test(fixture):
     logging.info("CoreMiniAxi MISA contents and WARL test passed!")
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_dma_memcpy_test(fixture):
     r = runfiles.Create()
-    elf_path = r.Rlocation("coralnpu_hw/tests/cocotb/dma_memcpy_test.elf")
+    elf_path = r.Rlocation("coreintnpu_hw/tests/cocotb/dma_memcpy_test.elf")
 
     await fixture.load_elf_and_lookup_symbols(
         elf_path,
@@ -930,7 +931,7 @@ def golden_planes(src_bytes, n_areas, elem_size):
 
 async def run_strided_case(fixture, length, n_areas, elem_size):
     r = runfiles.Create()
-    elf_path = r.Rlocation("coralnpu_hw/tests/cocotb/dma_strided_test.elf")
+    elf_path = r.Rlocation("coreintnpu_hw/tests/cocotb/dma_strided_test.elf")
 
     await fixture.load_elf_and_lookup_symbols(
         elf_path,
@@ -1013,16 +1014,16 @@ async def run_strided_case(fixture, length, n_areas, elem_size):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_dma_strided_test(fixture):
     await run_strided_case(fixture, length=120, n_areas=3, elem_size=1)
     logging.info("CoreMiniAxi DMA strided test passed!")
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_dma_tile_test(fixture):
     r = runfiles.Create()
-    elf_path = r.Rlocation("coralnpu_hw/tests/cocotb/dma_tile_test.elf")
+    elf_path = r.Rlocation("coreintnpu_hw/tests/cocotb/dma_tile_test.elf")
 
     symbols = await fixture.load_elf_and_lookup_symbols(
         elf_path,
@@ -1085,10 +1086,10 @@ async def core_mini_axi_dma_tile_test(fixture):
     logging.info("CoreMiniAxi DMA tile test passed!")
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_dma_deint2d_test(fixture):
     r = runfiles.Create()
-    elf_path = r.Rlocation("coralnpu_hw/tests/cocotb/dma_deint2d_test.elf")
+    elf_path = r.Rlocation("coreintnpu_hw/tests/cocotb/dma_deint2d_test.elf")
 
     symbols = await fixture.load_elf_and_lookup_symbols(
         elf_path,
@@ -1158,14 +1159,14 @@ async def core_mini_axi_dma_deint2d_test(fixture):
     logging.info("CoreMiniAxi DMA 2-D de-interleave test passed!")
 
 
-@coralflow_test
+@coreintflow_test
 async def rvv_misa_test(fixture):
     """Validates MISA CSR contents and WARL read/write behavior on RvvCoreMiniAxi."""
     if not _is_rvv_core(fixture):
         logging.info("Skipping rvv_misa_test on non-RVV core")
         return
     r = runfiles.Create()
-    elf_path = r.Rlocation("coralnpu_hw/tests/cocotb/misa_test.elf")
+    elf_path = r.Rlocation("coreintnpu_hw/tests/cocotb/misa_test.elf")
 
     await fixture.load_elf_and_lookup_symbols(
         elf_path,
@@ -1215,7 +1216,7 @@ async def rvv_misa_test(fixture):
     logging.info("RvvCoreMiniAxi MISA contents and WARL test passed!")
 
 
-@coralflow_test(read_delay_cycles=50)
+@coreintflow_test(read_delay_cycles=50)
 async def core_mini_axi_retire_buffer_full_illegal_inst_test(fixture):
     """Verifies that an illegal instruction does not push into a full RetirementBuffer."""
     if not hasattr(fixture, "core_mini_axi"):
@@ -1224,7 +1225,7 @@ async def core_mini_axi_retire_buffer_full_illegal_inst_test(fixture):
     r = runfiles.Create()
 
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/retire_buffer_full_illegal_inst.elf"
+        "coreintnpu_hw/tests/cocotb/retire_buffer_full_illegal_inst.elf"
     )
     if not elf_path:
         raise ValueError("elf_path must consist a valid path")
@@ -1255,7 +1256,7 @@ async def core_mini_axi_retire_buffer_full_illegal_inst_test(fixture):
     assert mepc == illegal_inst_addr, f"Expected mepc={hex(illegal_inst_addr)}, got {hex(mepc)}"
 
 
-@coralflow_test(write_delay_cycles=50)
+@coreintflow_test(write_delay_cycles=50)
 async def core_mini_axi_retire_buffer_full_fetch_fault_test(fixture):
     """Verifies a fetch fault waits when RetirementBuffer is full (nSpace == 0)."""
     if not hasattr(fixture, "core_mini_axi"):
@@ -1264,7 +1265,7 @@ async def core_mini_axi_retire_buffer_full_fetch_fault_test(fixture):
     r = runfiles.Create()
 
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/retire_buffer_full_fetch_fault.elf"
+        "coreintnpu_hw/tests/cocotb/retire_buffer_full_fetch_fault.elf"
     )
     if not elf_path:
         raise ValueError("elf_path must consist a valid path")
@@ -1318,7 +1319,7 @@ async def core_mini_axi_retire_buffer_full_fetch_fault_test(fixture):
     )
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_cf_fault_retire_test(fixture):
     """Verifies that control flow instructions (jal, jalr, branch) retire cleanly
 
@@ -1327,7 +1328,7 @@ async def core_mini_axi_cf_fault_retire_test(fixture):
     """
     r = runfiles.Create()
 
-    elf_path = r.Rlocation("coralnpu_hw/tests/cocotb/cf_fault_retire_test.elf")
+    elf_path = r.Rlocation("coreintnpu_hw/tests/cocotb/cf_fault_retire_test.elf")
     if not elf_path:
         raise ValueError("elf_path must be a valid path")
 
@@ -1392,7 +1393,7 @@ async def core_mini_axi_cf_fault_retire_test(fixture):
     assert mtval2 == 0x7B, f"Expected mtval=0x7b, got {hex(mtval2)}"
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_wrap_burst_test(fixture):
     """Test for AXI slave WRAP boundary calculation."""
     if not hasattr(fixture, "core_mini_axi"):
@@ -1435,13 +1436,13 @@ async def core_mini_axi_wrap_burst_test(fixture):
     assert (rdata_wrap == wdata).all()
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_csr_illegal_write_test(fixture):
     """Verifies that writes to read-only CSRs (vl, vlenb, vtype) raise illegal-instruction exceptions."""
     r = runfiles.Create()
 
     elf_path = r.Rlocation(
-        "coralnpu_hw/tests/cocotb/csr_illegal_write_test.elf"
+        "coreintnpu_hw/tests/cocotb/csr_illegal_write_test.elf"
     )
     await fixture.load_elf_and_lookup_symbols(elf_path, ["trap_info"])
 
@@ -1478,13 +1479,13 @@ async def core_mini_axi_csr_illegal_write_test(fixture):
         )
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_csr_behavior_test(fixture):
     """Tests verify misc CSR behaviors (e.g. MIE fields, mtval on ECALL/EBREAK)."""
     r = runfiles.Create()
 
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation("coralnpu_hw/tests/cocotb/csr_behavior.elf"),
+        r.Rlocation("coreintnpu_hw/tests/cocotb/csr_behavior.elf"),
         ["ebreak_test"],
     )
     fixture.symbols["mie_result"] = 0x10000
@@ -1512,13 +1513,13 @@ async def core_mini_axi_csr_behavior_test(fixture):
         assert ebreak_mtval == 0, f"EBREAK mtval incorrect! Expecting 0x0, got {hex(ebreak_mtval)}"
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_axi_mem_sweep_test(fixture):
     """Toggle-coverage sweep of DTCM, external memory (AXI master) and ITCM."""
     r = runfiles.Create()
     itcm_base, itcm_size = 0x00000, 8 * 1024
 
-    elf_path = r.Rlocation("coralnpu_hw/tests/cocotb/mem_sweep.elf")
+    elf_path = r.Rlocation("coreintnpu_hw/tests/cocotb/mem_sweep.elf")
     await fixture.load_elf_and_lookup_symbols(
         elf_path, ["sweep_errors", "itcm_checksum"]
     )
@@ -1556,4 +1557,4 @@ async def core_mini_axi_mem_sweep_test(fixture):
 
 
 if __name__ == "__main__":
-    coralflow_main()
+    coreintflow_main()

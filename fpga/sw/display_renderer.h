@@ -1,4 +1,5 @@
 // Copyright 2026 Google LLC
+// Modifications Copyright 2026 CoreIntuition
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -21,7 +22,7 @@
 #include "fpga/sw/dma.h"
 #include "third_party/waveshare_display/LCD_Driver.h"
 
-namespace coralnpu {
+namespace coreintnpu {
 
 struct DisplayCmd {
   uint8_t cmd_2a = 0x2a;
@@ -57,6 +58,6 @@ class DisplayRenderer {
   uint32_t dc_1_val_ = 3;  // RST=1, DC=1
 };
 
-}  // namespace coralnpu
+}  // namespace coreintnpu
 
 #endif  // FPGA_SW_DISPLAY_RENDERER_H_

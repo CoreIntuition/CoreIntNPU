@@ -1,4 +1,5 @@
 # Copyright 2025 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -52,14 +53,14 @@ if {$changed} {
 
 # Apply optional Out-of-Context (OOC) module boundary preservation when
 # --//fpga:ooc_modules=<ModuleName> is specified. Canonical builds leave
-# ::CORALNPU_OOC_MODULES empty so Vivado optimizes across all boundaries.
+# ::COREINTNPU_OOC_MODULES empty so Vivado optimizes across all boundaries.
 if {[file exists "${workroot}/vivado_ooc_modules.tcl"]} {
     source "${workroot}/vivado_ooc_modules.tcl"
 }
-if {[info exists ::CORALNPU_OOC_MODULES] && [llength $::CORALNPU_OOC_MODULES] > 0} {
+if {[info exists ::COREINTNPU_OOC_MODULES] && [llength $::COREINTNPU_OOC_MODULES] > 0} {
     set norm_workroot_prefix "[string trimright [file normalize $workroot] /]/"
     array set found_ooc_mod {}
-    foreach mod_name $::CORALNPU_OOC_MODULES {
+    foreach mod_name $::COREINTNPU_OOC_MODULES {
         set found_ooc_mod($mod_name) 0
     }
 
@@ -74,7 +75,7 @@ if {[info exists ::CORALNPU_OOC_MODULES] && [llength $::CORALNPU_OOC_MODULES] > 
         close $fp
 
         set file_modified 0
-        foreach mod_name $::CORALNPU_OOC_MODULES {
+        foreach mod_name $::COREINTNPU_OOC_MODULES {
             # Escape regex metacharacters (such as '$' in Verilog identifiers)
             # and enforce a Verilog-identifier boundary rather than \M so
             # trailing '$' characters match reliably. Also preserve any
@@ -97,7 +98,7 @@ if {[info exists ::CORALNPU_OOC_MODULES] && [llength $::CORALNPU_OOC_MODULES] > 
         }
     }
 
-    foreach mod_name $::CORALNPU_OOC_MODULES {
+    foreach mod_name $::COREINTNPU_OOC_MODULES {
         if {!$found_ooc_mod($mod_name)} {
             return -code error "Requested OOC module '${mod_name}' (--//fpga:ooc_modules) was not found in sources_1."
         }
@@ -105,14 +106,14 @@ if {[info exists ::CORALNPU_OOC_MODULES] && [llength $::CORALNPU_OOC_MODULES] > 
 }
 
 # Load generated build profile and incremental P&R settings (fast vs signoff)
-set ::CORALNPU_BUILD_PROFILE "signoff"
-set ::CORALNPU_INCREMENTAL_DCP ""
-set ::CORALNPU_UNPLACE_PBLOCKS [list]
-set ::CORALNPU_EXPECT_DDR4 0
+set ::COREINTNPU_BUILD_PROFILE "signoff"
+set ::COREINTNPU_INCREMENTAL_DCP ""
+set ::COREINTNPU_UNPLACE_PBLOCKS [list]
+set ::COREINTNPU_EXPECT_DDR4 0
 if {[file exists "${workroot}/vivado_build_config.tcl"]} {
     source "${workroot}/vivado_build_config.tcl"
 }
-if {$::CORALNPU_EXPECT_DDR4 == 1} {
+if {$::COREINTNPU_EXPECT_DDR4 == 1} {
     set _stub_files [get_files -quiet -filter {NAME =~ *ddr4_stub.sv}]
     set _bd_files   [get_files -quiet -filter {NAME =~ *ddr4_subsys.bd}]
     if {[llength $_stub_files] > 0 || [llength $_bd_files] == 0} {
@@ -120,14 +121,14 @@ if {$::CORALNPU_EXPECT_DDR4 == 1} {
     }
     puts "INFO: \[BuildProfile\] Verified real managed DDR4 BD (ddr4_subsys.bd) is loaded."
 }
-if {[info exists ::env(CORALNPU_BUILD_PROFILE)] && $::env(CORALNPU_BUILD_PROFILE) ne ""} {
-    set ::CORALNPU_BUILD_PROFILE [string tolower $::env(CORALNPU_BUILD_PROFILE)]
+if {[info exists ::env(COREINTNPU_BUILD_PROFILE)] && $::env(COREINTNPU_BUILD_PROFILE) ne ""} {
+    set ::COREINTNPU_BUILD_PROFILE [string tolower $::env(COREINTNPU_BUILD_PROFILE)]
 }
-if {[info exists ::env(CORALNPU_INCREMENTAL_DCP)] && $::env(CORALNPU_INCREMENTAL_DCP) ne ""} {
-    set ::CORALNPU_INCREMENTAL_DCP $::env(CORALNPU_INCREMENTAL_DCP)
+if {[info exists ::env(COREINTNPU_INCREMENTAL_DCP)] && $::env(COREINTNPU_INCREMENTAL_DCP) ne ""} {
+    set ::COREINTNPU_INCREMENTAL_DCP $::env(COREINTNPU_INCREMENTAL_DCP)
 }
-if {[info exists ::env(CORALNPU_UNPLACE_PBLOCKS)] && $::env(CORALNPU_UNPLACE_PBLOCKS) ne ""} {
-    set ::CORALNPU_UNPLACE_PBLOCKS [split [string map {"," " "} $::env(CORALNPU_UNPLACE_PBLOCKS)]]
+if {[info exists ::env(COREINTNPU_UNPLACE_PBLOCKS)] && $::env(COREINTNPU_UNPLACE_PBLOCKS) ne ""} {
+    set ::COREINTNPU_UNPLACE_PBLOCKS [split [string map {"," " "} $::env(COREINTNPU_UNPLACE_PBLOCKS)]]
 }
 
 if {[info exists ::env(VIVADO_THREADS)] && [string is integer -strict $::env(VIVADO_THREADS)]} {
@@ -138,24 +139,24 @@ if {[info exists ::env(VIVADO_THREADS)] && [string is integer -strict $::env(VIV
 
 # Configure native incremental P&R when --//fpga:incremental_dcp is supplied
 set incr_active 0
-if {$::CORALNPU_INCREMENTAL_DCP ne ""} {
-    set incr_dcp [file normalize $::CORALNPU_INCREMENTAL_DCP]
+if {$::COREINTNPU_INCREMENTAL_DCP ne ""} {
+    set incr_dcp [file normalize $::COREINTNPU_INCREMENTAL_DCP]
     if {![file exists $incr_dcp]} {
         return -code error "Requested --//fpga:incremental_dcp checkpoint does not exist: ${incr_dcp}"
     }
     set incr_active 1
     set_property AUTO_INCREMENTAL_CHECKPOINT 0 [get_runs impl_1]
     set_property INCREMENTAL_CHECKPOINT $incr_dcp [get_runs impl_1]
-    set_property INCREMENTAL_CHECKPOINT.DIRECTIVE [expr {$::CORALNPU_BUILD_PROFILE eq "fast" ? "RuntimeOptimized" : "TimingClosure"}] [get_runs impl_1]
+    set_property INCREMENTAL_CHECKPOINT.DIRECTIVE [expr {$::COREINTNPU_BUILD_PROFILE eq "fast" ? "RuntimeOptimized" : "TimingClosure"}] [get_runs impl_1]
     # In fast developer mode, pass -force_incr so Vivado 2024.2 still reuses the
     # reference checkpoint even when the baseline fast DCP has WNS < -1.0 ns.
-    if {$::CORALNPU_BUILD_PROFILE eq "fast"} {
+    if {$::COREINTNPU_BUILD_PROFILE eq "fast"} {
         set_property -name {INCREMENTAL_CHECKPOINT.MORE_OPTIONS} -value {-force_incr} -objects [get_runs impl_1]
     } else {
         set_property -name {INCREMENTAL_CHECKPOINT.MORE_OPTIONS} -value {} -objects [get_runs impl_1]
     }
     set_property STEPS.PLACE_DESIGN.TCL.PRE "${workroot}/vivado_pre_place_hooks.tcl" [get_runs impl_1]
-    puts "INFO: \[BuildProfile\] Enabled incremental P&R against ${incr_dcp} (profile=${::CORALNPU_BUILD_PROFILE}, unplace_pblocks=[list $::CORALNPU_UNPLACE_PBLOCKS])"
+    puts "INFO: \[BuildProfile\] Enabled incremental P&R against ${incr_dcp} (profile=${::COREINTNPU_BUILD_PROFILE}, unplace_pblocks=[list $::COREINTNPU_UNPLACE_PBLOCKS])"
 } else {
     set_property INCREMENTAL_CHECKPOINT {} [get_runs impl_1]
     set_property -name {INCREMENTAL_CHECKPOINT.MORE_OPTIONS} -value {} -objects [get_runs impl_1]
@@ -175,7 +176,7 @@ set_property STEPS.WRITE_BITSTREAM.TCL.PRE "${workroot}/vivado_report_telemetry.
 # depth does not regress; `fast` cuts P&R runtime ~2x by using SSI_SpreadSLLs +
 # AggressiveFanoutOpt + Default routing + no post-route phys_opt (proven to
 # close Matrix 30 MHz timing at WNS=+0.108 ns / WHS=+0.010 ns in ~4h 25m P&R).
-if {$::CORALNPU_BUILD_PROFILE eq "fast"} {
+if {$::COREINTNPU_BUILD_PROFILE eq "fast"} {
     puts "INFO: \[BuildProfile\] Applying FAST timing-closing developer build profile (incr=${incr_active})."
     set_property STEPS.SYNTH_DESIGN.ARGS.DIRECTIVE Default [get_runs synth_1]
     set_property STEPS.OPT_DESIGN.ARGS.DIRECTIVE Default [get_runs impl_1]
@@ -186,7 +187,7 @@ if {$::CORALNPU_BUILD_PROFILE eq "fast"} {
     set_property STEPS.ROUTE_DESIGN.ARGS.DIRECTIVE Default [get_runs impl_1]
     set_property STEPS.POST_ROUTE_PHYS_OPT_DESIGN.IS_ENABLED false [get_runs impl_1]
     set_param route.enableGlobalHoldIter 0
-} elseif {$::CORALNPU_BUILD_PROFILE eq "signoff"} {
+} elseif {$::COREINTNPU_BUILD_PROFILE eq "signoff"} {
     puts "INFO: \[BuildProfile\] Applying SIGNOFF high-effort build profile (incr=${incr_active})."
     set_property STEPS.SYNTH_DESIGN.ARGS.DIRECTIVE Default [get_runs synth_1]
     set_property -name {STEPS.OPT_DESIGN.ARGS.MORE OPTIONS} -value {-muxf_remap} -objects [get_runs impl_1]
@@ -199,7 +200,7 @@ if {$::CORALNPU_BUILD_PROFILE eq "fast"} {
     set_param place.sliceLegEffortLimit 2000
     set_param route.enableGlobalHoldIter 1
 } else {
-    return -code error "Unsupported build profile '${::CORALNPU_BUILD_PROFILE}'; expected 'fast' or 'signoff'."
+    return -code error "Unsupported build profile '${::COREINTNPU_BUILD_PROFILE}'; expected 'fast' or 'signoff'."
 }
 
 # Register the post-bitstream hook to stitch DDR4 calibration firmware when

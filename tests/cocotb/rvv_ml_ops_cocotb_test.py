@@ -1,4 +1,5 @@
 # Copyright 2026 Google LLC
+# Modifications Copyright 2026 CoreIntuition
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -14,7 +15,7 @@
 """Test suite for RVV ML operations using Cocotb.
 
 This file contains testbenches to verify matrix multiplication operations
-accelerated by RISC-V Vector (RVV) instructions on the Coral NPU.
+accelerated by RISC-V Vector (RVV) instructions on the CoreInt NPU.
 It tests both integer (int8) and floating-point (float32) variants,
 using both C intrinsics and raw assembly implementations.
 
@@ -28,7 +29,7 @@ import sys
 
 sys.set_int_max_str_digits(100000)
 
-from coralnpu_test_utils.coralflow.runner import coralflow_main, coralflow_test
+from coreintnpu_test_utils.coreintflow.runner import coreintflow_main, coreintflow_test
 import ml_dtypes
 import numpy as np
 from bazel_tools.tools.python.runfiles import runfiles
@@ -45,13 +46,13 @@ _MATMUL_SYMBOLS = [
 ]
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_matmul_c_test(fixture):
     """Test integer matmul with RVV C intrinsics."""
     r = runfiles.Create()
     elf_file = 'rvv_matmul.elf'
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation('coralnpu_hw/tests/cocotb/rvv/ml_ops/' + elf_file),
+        r.Rlocation('coreintnpu_hw/tests/cocotb/rvv/ml_ops/' + elf_file),
         _MATMUL_SYMBOLS,
     )
 
@@ -92,13 +93,13 @@ async def core_mini_rvv_matmul_c_test(fixture):
         assert ((result_data == output_matmul_result).all())
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_matmul_asm_test(fixture):
     """Test integer matmul with RVV assembly."""
     r = runfiles.Create()
     elf_file = 'rvv_matmul_assembly.elf'
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation('coralnpu_hw/tests/cocotb/rvv/ml_ops/' + elf_file),
+        r.Rlocation('coreintnpu_hw/tests/cocotb/rvv/ml_ops/' + elf_file),
         _MATMUL_SYMBOLS,
     )
 
@@ -139,13 +140,13 @@ async def core_mini_rvv_matmul_asm_test(fixture):
         assert ((result_data == output_matmul_result).all())
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_float_matmul_c_test(fixture):
     """Test FP32 matmul with RVV C intrinsics."""
     r = runfiles.Create()
     elf_file = 'rvv_float_matmul.elf'
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation('coralnpu_hw/tests/cocotb/rvv/ml_ops/' + elf_file),
+        r.Rlocation('coreintnpu_hw/tests/cocotb/rvv/ml_ops/' + elf_file),
         _MATMUL_SYMBOLS,
     )
 
@@ -185,13 +186,13 @@ async def core_mini_rvv_float_matmul_c_test(fixture):
         )
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_bf16_matmul_c_test(fixture):
     """Test BFloat16 matmul with RVV C intrinsics (Zvfbfwma)."""
     r = runfiles.Create()
     elf_file = 'rvv_bf16_matmul.elf'
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation('coralnpu_hw/tests/cocotb/rvv/ml_ops/' + elf_file),
+        r.Rlocation('coreintnpu_hw/tests/cocotb/rvv/ml_ops/' + elf_file),
         _MATMUL_SYMBOLS,
     )
 
@@ -244,13 +245,13 @@ async def core_mini_rvv_bf16_matmul_c_test(fixture):
         )
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_float_matmul_asm_test(fixture):
     """Test FP32 matmul with RVV assembly."""
     r = runfiles.Create()
     elf_file = 'rvv_float_matmul_assembly.elf'
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation('coralnpu_hw/tests/cocotb/rvv/ml_ops/' + elf_file),
+        r.Rlocation('coreintnpu_hw/tests/cocotb/rvv/ml_ops/' + elf_file),
         _MATMUL_SYMBOLS,
     )
 
@@ -290,13 +291,13 @@ async def core_mini_rvv_float_matmul_asm_test(fixture):
         )
 
 
-@coralflow_test
+@coreintflow_test
 async def core_mini_rvv_float_matmul_optimized_c_test(fixture):
     """Test FP32 matmul with optimized RVV C intrinsics."""
     r = runfiles.Create()
     elf_file = 'rvv_float_matmul_optimized.elf'
     await fixture.load_elf_and_lookup_symbols(
-        r.Rlocation('coralnpu_hw/tests/cocotb/rvv/ml_ops/' + elf_file),
+        r.Rlocation('coreintnpu_hw/tests/cocotb/rvv/ml_ops/' + elf_file),
         _MATMUL_SYMBOLS,
     )
 
@@ -337,4 +338,4 @@ async def core_mini_rvv_float_matmul_optimized_c_test(fixture):
 
 
 if __name__ == "__main__":
-    coralflow_main()
+    coreintflow_main()
