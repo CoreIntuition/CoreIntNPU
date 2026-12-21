@@ -178,7 +178,7 @@ class Parameters(var m: Seq[MemoryRegion] = Seq(), val hartId: Int = 0, var xlen
 
   // Enable RVV. This conforms to the RVV1.0 specification.
   var enableRvv     = false
-  val rvvVlen       = 128
+  var rvvVlen       = 128
   def rvvVlenb: Int = { rvvVlen / 8 }
   // indexing a single byte within one vector register
   def rvvByteIndexWidth: Int = log2Ceil(rvvVlenb)
@@ -301,6 +301,8 @@ class Parameters(var m: Seq[MemoryRegion] = Seq(), val hartId: Int = 0, var xlen
     newP.enableVerification = this.enableVerification
     newP.rawExposeDebugPorts = this.rawExposeDebugPorts
     newP.enableRvv = this.enableRvv
+    newP.rvvVlen = this.rvvVlen
+    newP.enableVme = this.enableVme
     newP.enableFloat = this.enableFloat
     newP.enableZfbfmin = this.enableZfbfmin
     newP.enableVectorBf16 = this.enableVectorBf16

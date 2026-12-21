@@ -72,7 +72,11 @@ function(coreintnpu_fetch_mpact)
   if(_ARG_OUT_SO_VAR)
     set(_has_so "1")
   endif()
-  set(_fp_data "coreintnpu-mpact=${_mpact_head}|${_ARG_MPACT_SIM_COMMIT}|${_ARG_MPACT_RISCV_COMMIT}|${CMAKE_CXX_COMPILER}|pybind=${_has_pybind}|so=${_has_so}")
+  set(COREINTNPU_MPACT_VLEN "128" CACHE STRING "MPACT vector register width in bits")
+  if(NOT COREINTNPU_MPACT_VLEN MATCHES "^(128|256)$")
+    message(FATAL_ERROR "COREINTNPU_MPACT_VLEN must be 128 or 256")
+  endif()
+  set(_fp_data "coreintnpu-mpact=${_mpact_head}|${_ARG_MPACT_SIM_COMMIT}|${_ARG_MPACT_RISCV_COMMIT}|${CMAKE_CXX_COMPILER}|vlen=${COREINTNPU_MPACT_VLEN}|pybind=${_has_pybind}|so=${_has_so}")
   foreach(_p IN LISTS _ARG_MPACT_SIM_PATCHES _ARG_MPACT_RISCV_PATCHES _ARG_COREINTNPU_MPACT_PATCHES)
     if(EXISTS "${_p}")
       file(SHA256 "${_p}" _ph)
@@ -137,6 +141,7 @@ function(coreintnpu_fetch_mpact)
         CMAKE_GENERATOR "Ninja"
         CMAKE_ARGS
           -DCMAKE_BUILD_TYPE=Release
+          -DCOREINTNPU_MPACT_VLEN=${COREINTNPU_MPACT_VLEN}
           -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}
           -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}
           -DCMAKE_INSTALL_PREFIX=<INSTALL_DIR>

@@ -14,7 +14,8 @@
 
 module Sram #(
     parameter NUM_ENTRIES = 128,
-    parameter GLOBAL_BASE_ADDR = 0
+    parameter GLOBAL_BASE_ADDR = 0,
+    parameter STRIDE_BYTES = 16
 ) (
     input                            clock,
     input                            enable,
@@ -324,7 +325,8 @@ module Sram #(
   import "DPI-C" function chandle sram_init(
     input longint global_addr,
     input longint size_bytes,
-    input int width_bytes
+    input int width_bytes,
+    input int stride_bytes
   );
   import "DPI-C" function void sram_read(
     input chandle handle,
@@ -344,7 +346,8 @@ module Sram #(
   assign rdata = rdata_reg;
 
   initial begin
-    backdoor_handle = sram_init(GLOBAL_BASE_ADDR, NUM_ENTRIES * SRAM_WIDTH_BYTES, SRAM_WIDTH_BYTES);
+    backdoor_handle =
+        sram_init(GLOBAL_BASE_ADDR, NUM_ENTRIES * SRAM_WIDTH_BYTES, SRAM_WIDTH_BYTES, STRIDE_BYTES);
   end
 
   final begin

@@ -17,13 +17,13 @@ package bus
 import chisel3._
 import chisel3.util._
 
-class Sram128IO(val addrWidth: Int) extends Bundle {
+class SramIO(val addrWidth: Int, val dataBits: Int = 128) extends Bundle {
   val enable = Input(Bool())
   val write  = Input(Bool())
   val addr   = Input(UInt(addrWidth.W))
-  val wdata  = Input(UInt(128.W))
-  val wmask  = Input(UInt(16.W))
-  val rdata  = Output(UInt(128.W))
+  val wdata  = Input(UInt(dataBits.W))
+  val wmask  = Input(UInt((dataBits / 8).W))
+  val rdata  = Output(UInt(dataBits.W))
   val rvalid = Output(Bool())
 }
 
@@ -31,7 +31,7 @@ class TlulToSram(p: TLULParameters, sramAddressWidth: Int) extends Module {
   val tlul_p = p
   val io     = IO(new Bundle {
     val tl   = Flipped(new OpenTitanTileLink.Host2Device(tlul_p))
-    val sram = Flipped(new Sram128IO(sramAddressWidth))
+    val sram = Flipped(new SramIO(sramAddressWidth))
   })
 
   // Output Skid Buffer (1-entry queue with flow-through)

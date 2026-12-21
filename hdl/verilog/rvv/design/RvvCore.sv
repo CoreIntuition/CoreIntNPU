@@ -15,9 +15,9 @@
 module RvvCore #(parameter N = 4,
                  parameter CMD_BUFFER_MAX_CAPACITY = 16,
                  type RegDataT=logic [31:0],
-                 type VRegDataT=logic [127:0],
+                 type VRegDataT=logic [`VLEN-1:0],
                  type RegAddrT=logic [4:0],
-                 type MaskT=logic [15:0]
+                 type MaskT=logic [`VLENB-1:0]
                  )
 (
   input clk,

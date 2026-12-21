@@ -45,6 +45,12 @@ function(coreintnpu_setup_chisel)
   set(_TEST_CP_FILE "${CMAKE_BINARY_DIR}/chisel_test_classpath.txt")
   set(_HERM_CP_FILE "${CMAKE_BINARY_DIR}/chisel_hermeticity_test_stamp.txt")
 
+  # The emitter embeds these resources in the generated SystemVerilog.
+  file(GLOB_RECURSE _CHISEL_RTL_SRCS CONFIGURE_DEPENDS
+    "${CMAKE_SOURCE_DIR}/hdl/verilog/rvv/*.sv"
+    "${CMAKE_SOURCE_DIR}/hdl/verilog/rvv/*.svh"
+    "${CMAKE_SOURCE_DIR}/hdl/verilog/Sram.v"
+  )
   file(GLOB_RECURSE _CHISEL_SCALA_SRCS CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/hdl/chisel/src/*.scala"
     "${CMAKE_SOURCE_DIR}/rules/chisel_hermeticity/*.scala"
@@ -70,6 +76,7 @@ function(coreintnpu_setup_chisel)
       "${CMAKE_SOURCE_DIR}/build.mill"
       "${CMAKE_SOURCE_DIR}/mill"
       ${_CHISEL_SCALA_SRCS}
+      ${_CHISEL_RTL_SRCS}
     COMMENT "[Mill/Chisel] Compiling Chisel RTL and exporting run classpath"
     VERBATIM
   )
@@ -92,6 +99,7 @@ function(coreintnpu_setup_chisel)
       "${CMAKE_SOURCE_DIR}/build.mill"
       "${CMAKE_SOURCE_DIR}/mill"
       ${_CHISEL_SCALA_SRCS}
+      ${_CHISEL_RTL_SRCS}
     COMMENT "[Mill/Chisel] Compiling ChiselSim ScalaTest suite"
     VERBATIM
   )

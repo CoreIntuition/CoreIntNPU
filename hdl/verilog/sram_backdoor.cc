@@ -33,6 +33,7 @@ struct BackdoorSram {
   std::vector<uint8_t> data;
   uint64_t global_addr;
   uint32_t width_bytes;
+  uint32_t stride_bytes;
 };
 
 std::map<uint64_t, BackdoorSram *> registered_srams;
@@ -40,6 +41,25 @@ std::map<uint64_t, BackdoorSram *> registered_srams;
 bool ApplyLoadToSram(BackdoorSram &sram, uint64_t load_addr,
                      const uint8_t *data, size_t len) {
   uint64_t load_end = load_addr + len;
+  // Each macro holds a contiguous slice of each interleaved TCM row.
+  if (sram.stride_bytes != sram.width_bytes) {
+    bool copied          = false;
+    const size_t rows    = sram.data.size() / sram.width_bytes;
+    const uint64_t first = std::max(load_addr, sram.global_addr);
+    for (size_t row = (first - sram.global_addr) / sram.stride_bytes; row < rows; ++row) {
+      const uint64_t base = sram.global_addr + row * sram.stride_bytes;
+      if (base >= load_end)
+        break;
+      const uint64_t start = std::max(load_addr, base);
+      const uint64_t end   = std::min(load_end, base + sram.width_bytes);
+      if (start >= end)
+        continue;
+      std::memcpy(sram.data.data() + row * sram.width_bytes + (start - base),
+                  data + (start - load_addr), end - start);
+      copied = true;
+    }
+    return copied;
+  }
   uint64_t sram_end = sram.global_addr + sram.data.size();
 
   if (load_end <= sram.global_addr || load_addr >= sram_end) {
@@ -56,12 +76,13 @@ bool ApplyLoadToSram(BackdoorSram &sram, uint64_t load_addr,
   return true;
 }
 
-void *RegisterSram(uint64_t global_addr, size_t size_bytes,
-                   uint32_t width_bytes) {
+void *RegisterSram(uint64_t global_addr, size_t size_bytes, uint32_t width_bytes,
+                   uint32_t stride_bytes) {
   BackdoorSram *sram = new BackdoorSram;
   sram->global_addr = global_addr;
   sram->data.resize(size_bytes);
   sram->width_bytes = width_bytes;
+  sram->stride_bytes = stride_bytes;
 
   // Randomize memory content for simulation.
   std::random_device rd;
@@ -135,9 +156,9 @@ bool LoadElfSegmentsTyped(FILE *f, const char *filename) {
 extern "C" {
 using namespace coreintnpu;
 
-void *sram_init(uint64_t global_addr, uint64_t size_bytes,
-                uint32_t width_bytes) {
-  return RegisterSram(global_addr, size_bytes, width_bytes);
+void *sram_init(uint64_t global_addr, uint64_t size_bytes, uint32_t width_bytes,
+                uint32_t stride_bytes) {
+  return RegisterSram(global_addr, size_bytes, width_bytes, stride_bytes);
 }
 
 void sram_read(void *handle, uint32_t addr, svBitVecVal *data) {
@@ -278,12 +299,27 @@ int sram_backdoor_dump_memory(const char *filename) {
     return -1;
   }
 
+  // Emit records in address order so readers can join adjacent lanes.
+  struct Block {
+    const uint8_t *data;
+    uint32_t size;
+  };
+  std::map<uint64_t, Block> blocks;
   for (const auto &[base, sram] : registered_srams) {
-    uint64_t base_addr  = base;
-    uint32_t size_bytes = static_cast<uint32_t>(sram->data.size());
+    if (sram->width_bytes == sram->stride_bytes) {
+      blocks[base] = {sram->data.data(), static_cast<uint32_t>(sram->data.size())};
+      continue;
+    }
+    const size_t rows = sram->data.size() / sram->width_bytes;
+    for (size_t row = 0; row < rows; ++row) {
+      blocks[base + row * sram->stride_bytes] = {sram->data.data() + row * sram->width_bytes,
+                                                 sram->width_bytes};
+    }
+  }
+  for (const auto &[base_addr, block] : blocks) {
     if (std::fwrite(&base_addr, sizeof(base_addr), 1, f) != 1 ||
-        std::fwrite(&size_bytes, sizeof(size_bytes), 1, f) != 1 ||
-        std::fwrite(sram->data.data(), 1, size_bytes, f) != size_bytes) {
+        std::fwrite(&block.size, sizeof(block.size), 1, f) != 1 ||
+        std::fwrite(block.data, 1, block.size, f) != block.size) {
       std::fprintf(stderr, "[SRAM Backdoor] Failed to write dump block at 0x%lx\n", base_addr);
       std::fclose(f);
       return -1;

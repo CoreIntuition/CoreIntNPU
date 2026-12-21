@@ -698,6 +698,9 @@ class CoreMiniAxiInterface:
         )
 
         self.dut = dut
+        self.slave_bytes = len(self.dut.io_axi_slave_write_data_bits_strb)
+        self.slave_size = self.slave_bytes.bit_length() - 1
+        self.master_bytes = len(self.dut.io_axi_master_write_data_bits_strb)
         self.dut.io_aclk.value = 0
         self.dut.io_irq.value = 0
         self.dut.io_timer_irq.value = 0
@@ -740,11 +743,14 @@ class CoreMiniAxiInterface:
         self.ext_bus_width_bits = ext_bus_width_bits
         self.check_hazards = check_hazards
         self._inflight = _AxiInFlightTracker(self.max_tx)
-        self._hazard_tracker = _AxiHazardTracker(enabled=self.check_hazards)
+        self._hazard_tracker = _AxiHazardTracker(
+            enabled=self.check_hazards, bus_bytes=self.master_bytes
+        )
         self._bus_scheduler = _HalfDuplexBusScheduler(
             read_delay_cycles=self.read_delay_cycles,
             write_delay_cycles=self.write_delay_cycles,
             ext_bus_width_bits=self.ext_bus_width_bits,
+            native_bus_bytes=self.master_bytes,
         )
         self._reset_inflight_state()
         self.master_arfifo = Queue()
@@ -1427,8 +1433,8 @@ class CoreMiniAxiInterface:
 
     async def _write_data_beat(self, data, mask, last):
         """Writes one beat to the write data line."""
-        assert len(data) % 16 == 0
-        assert len(mask) % 16 == 0
+        assert len(data) == self.slave_bytes
+        assert len(mask) == self.slave_bytes
         wdata = dict()
         wdata["data"] = convert_to_binary_value(data)
         wdata["strb"] = get_strb(mask)
@@ -1439,23 +1445,23 @@ class CoreMiniAxiInterface:
         # Transactions cannot cross 4k boundary
         offset4096 = addr % 4096
         remainder4096 = 4096 - offset4096
-        # Max transaction size is 256 beats * 16 bytes, but cannot cross 4kB boundary
+        # Both supported widths fit a 4 KiB page in at most 256 beats.
         max_transaction_size_bytes = min(4096, remainder4096)
         return min(data_len, max_transaction_size_bytes)
 
     async def _write_data(self, addr, data, masks, beats):
         beats_sent = 0
         while len(data) > 0:
-            base_addr = (addr // 16) * 16
+            base_addr = (addr // self.slave_bytes) * self.slave_bytes
             sub_addr = addr - base_addr
-            bytes_to_write = 16 - sub_addr
+            bytes_to_write = self.slave_bytes - sub_addr
             bytes_to_write = min(len(data), bytes_to_write)
             local_data = data[0:bytes_to_write]
             local_data = np.pad(local_data, (sub_addr, 0))
-            local_data = pad_to_multiple(local_data, 16)
+            local_data = pad_to_multiple(local_data, self.slave_bytes)
             local_masks = masks[0:bytes_to_write]
             local_masks = np.pad(local_masks, (sub_addr, 0))
-            local_masks = pad_to_multiple(local_masks, 16)
+            local_masks = pad_to_multiple(local_masks, self.slave_bytes)
             data = data[bytes_to_write:]
             masks = masks[bytes_to_write:]
             last = (len(data) == 0)
@@ -1477,13 +1483,13 @@ class CoreMiniAxiInterface:
         # Compute number of beats
         start_addr = addr
         end_addr = addr + len(data) - 1  # Last address written
-        start_line = start_addr // 16
-        end_line = end_addr // 16
+        start_line = start_addr // self.slave_bytes
+        end_line = end_addr // self.slave_bytes
         beats = (end_line - start_line) + 1
         # Compute size of transaction
         # TODO(derekjchow): Fuzz element size?
         write_addr_size = math.ceil(math.log2(len(data)))
-        write_addr_size = min(write_addr_size, 4)  # Size of 16 for increment
+        write_addr_size = min(write_addr_size, self.slave_size)
         write_addr_task = self._write_addr(
             addr, write_addr_size, beats, axi_id, burst
         )
@@ -1574,14 +1580,17 @@ class CoreMiniAxiInterface:
         # Compute number of beats
         start_addr = addr
         end_addr = addr + bytes_to_read - 1  # Last address written
-        start_line = start_addr // 16
-        end_line = end_addr // 16
+        start_line = start_addr // self.slave_bytes
+        end_line = end_addr // self.slave_bytes
         beats = (end_line - start_line) + 1
-        await self._read_addr(start_line * 16, 4, beats, axi_id, burst)
+        await self._read_addr(
+            start_line * self.slave_bytes, self.slave_size, beats, axi_id,
+            burst
+        )
         data = []
         bytes_remaining = bytes_to_read
         for beat in range(beats):
-            base_addr = (addr // 16) * 16
+            base_addr = (addr // self.slave_bytes) * self.slave_bytes
             sub_addr = addr - base_addr
             (last, beat_data) = await self._read_data(expected_resp, axi_id)
             beat_data = beat_data[sub_addr:]
@@ -1620,8 +1629,8 @@ class CoreMiniAxiInterface:
     async def read_word(self, addr, expected_resp=AxiResp.OKAY):
         axi_id = random.randint(0, 63)
         data = []
-        offset = addr % 16
-        await self._read_addr(addr, 4, 1, axi_id)
+        offset = addr % self.slave_bytes
+        await self._read_addr(addr, self.slave_size, 1, axi_id)
         (last, beat_data) = await self._read_data(expected_resp, axi_id)
         assert (last == True)
         data.append(beat_data[offset:offset + 4])
@@ -1723,8 +1732,8 @@ class CoreMiniAxiInterface:
             return None
         offset = (addr - self.memory_base_addr)
         data = self.memory[offset:offset + size]
-        padded_data = pad_to_multiple(data, 16)
-        line_shift = addr % 16
+        padded_data = pad_to_multiple(data, self.master_bytes)
+        line_shift = addr % self.master_bytes
         return np.roll(padded_data.view(np.uint8), line_shift)
 
     async def execute_from(self, start_pc):

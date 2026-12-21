@@ -164,7 +164,7 @@ function(coreintnpu_add_firmware_binary)
     _RULE
     "SEMIHOSTING;EXCLUDE_FROM_ALL"
     "NAME;OUT_DIR;ITCM_KB;DTCM_KB;STACK_BYTES;HEAP_SIZE;HEAP_LOCATION;OUT_ELF_VAR"
-    "SRCS;COPTS;INCLUDES;DEPENDS"
+    "SRCS;COPTS;INCLUDES;DEPENDS;OBJECTS"
     ${ARGN}
   )
 
@@ -252,13 +252,13 @@ function(coreintnpu_add_firmware_binary)
       -nostdlib
       -Wl,--gc-sections
       "-Wl,-T,${_LD_FILE}"
-      ${_OBJS}
+      ${_OBJS} ${_RULE_OBJECTS}
       -Wl,--whole-archive "${_CRT_LIB}" -Wl,--no-whole-archive
       ${_SPEC_FLAGS}
       -Wl,--start-group -lstdc++ -lm -lc -lgcc -Wl,--end-group
       -o "${_ELF}"
     COMMAND "${COREINTNPU_RV32_OBJCOPY}" -O binary "${_ELF}" "${_BIN}"
-    DEPENDS ${_OBJS} "${_CRT_TARGET}" "${_CRT_LIB}" "${_LD_FILE}"
+    DEPENDS ${_OBJS} ${_RULE_OBJECTS} "${_CRT_TARGET}" "${_CRT_LIB}" "${_LD_FILE}"
     COMMENT "[RV32 FW] Linking ${_RULE_NAME}.elf"
     VERBATIM
   )

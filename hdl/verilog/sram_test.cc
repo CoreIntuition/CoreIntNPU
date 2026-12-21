@@ -15,10 +15,12 @@
 
 #include <array>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <memory>
 
 #include "VSramTestHarness.h"
+#include "VSramTestHarness__Dpi.h"
 #include "gtest/gtest.h"
 #include "hdl/verilog/sram_backdoor.h"
 #include "verilated.h"
@@ -79,6 +81,44 @@ class SramTest : public ::testing::Test {
   std::unique_ptr<VerilatedContext> context_;
   std::unique_ptr<VSramTestHarness> top_;
 };
+
+TEST(SramBackdoorTest, UnalignedLoadAcrossTwoInterleavedRows) {
+  // Two 128-bit macros serve one 256-bit TL-UL beat.
+  using Handle = std::unique_ptr<void, decltype(&sram_cleanup)>;
+  Handle low(sram_init(0, 32, 16, 32), sram_cleanup);
+  Handle high(sram_init(16, 32, 16, 32), sram_cleanup);
+  sram_clear();
+  std::array<uint8_t, 64> expected{};
+  for (unsigned i = 14; i < 51; ++i)
+    expected[i] = i;
+  ASSERT_TRUE(coreintnpu::SramBackdoorLoad(14, expected.data() + 14, 37));
+  EXPECT_FALSE(coreintnpu::SramBackdoorLoad(64, expected.data(), 1));
+
+  for (int row = 0; row < 2; ++row) {
+    Word128 data;
+    sram_read(low.get(), row, data.data());
+    EXPECT_EQ(std::memcmp(data.data(), expected.data() + row * 32, 16), 0);
+    sram_read(high.get(), row, data.data());
+    EXPECT_EQ(std::memcmp(data.data(), expected.data() + row * 32 + 16, 16), 0);
+  }
+
+  const auto path = ::testing::TempDir() + "coreintnpu_interleaved_sram.bin";
+  ASSERT_EQ(sram_backdoor_dump_memory(path.c_str()), 0);
+  std::unique_ptr<FILE, decltype(&std::fclose)> file(std::fopen(path.c_str(), "rb"), std::fclose);
+  ASSERT_NE(file, nullptr);
+  std::remove(path.c_str());
+  for (uint64_t addr = 0; addr < expected.size(); addr += 16) {
+    uint64_t base;
+    uint32_t len;
+    Word128 data;
+    ASSERT_EQ(std::fread(&base, sizeof(base), 1, file.get()), 1);
+    ASSERT_EQ(std::fread(&len, sizeof(len), 1, file.get()), 1);
+    EXPECT_EQ(base, addr);
+    ASSERT_EQ(len, 16);
+    ASSERT_EQ(std::fread(data.data(), 1, len, file.get()), len);
+    EXPECT_EQ(std::memcmp(data.data(), expected.data() + addr, len), 0);
+  }
+}
 
 TEST_F(SramTest, ReadDoesNotShootThroughAcrossClockGate) {
   const Word128 kWord0 = {0x11111110u, 0x11111111u, 0x11111112u, 0x11111113u};

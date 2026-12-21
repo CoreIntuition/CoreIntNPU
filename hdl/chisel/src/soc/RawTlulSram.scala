@@ -25,20 +25,25 @@ class RawTlulSram(p: TLULParameters, sramSizeBytes: Int, globalBaseAddr: Int = 0
     val tl = Flipped(new TLULHost2Device[NoUser, NoUser](p))
   })
 
-  val tcmEntries    = sramSizeBytes / 16
-  val sramAddrWidth = log2Ceil(tcmEntries)
-
-  val adapter = Module(new RawTlulToSram(p, sramAddrWidth))
-  val sram    = Module(new Sram_Nx128(tcmEntries, globalBaseAddr))
-
+  require(p.w == 16 || p.w == 32)
+  require(sramSizeBytes % p.w == 0)
+  val tcmEntries = sramSizeBytes / p.w
+  val adapter    = Module(new RawTlulToSram(p, log2Ceil(tcmEntries)))
   adapter.io.tl <> io.tl
 
-  sram.io.addr   := adapter.io.sram.addr
-  sram.io.enable := adapter.io.sram.enable
-  sram.io.write  := adapter.io.sram.write
-  sram.io.wdata  := adapter.io.sram.wdata
-  sram.io.wmask  := adapter.io.sram.wmask
-
-  adapter.io.sram.rdata  := sram.io.rdata
-  adapter.io.sram.rvalid := sram.io.rvalid
+  // A wide beat accesses two 128-bit macros in parallel at the same row.
+  val port  = adapter.io.sram
+  val lanes = (0 until p.w / 16).map { lane =>
+    val mem = Module(
+      new Sram_Nx128(tcmEntries, globalBaseAddr + lane * 16, strideBytes = p.w)
+    )
+    mem.io.addr   := port.addr
+    mem.io.enable := port.enable
+    mem.io.write  := port.write
+    mem.io.wdata  := port.wdata(128 * lane + 127, 128 * lane)
+    mem.io.wmask  := port.wmask(16 * lane + 15, 16 * lane)
+    mem
+  }
+  port.rdata  := Cat(lanes.reverse.map(_.io.rdata))
+  port.rvalid := lanes.head.io.rvalid
 }

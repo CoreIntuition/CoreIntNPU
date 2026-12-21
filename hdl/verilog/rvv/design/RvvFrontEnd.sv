@@ -153,8 +153,8 @@ module RvvFrontEnd#(parameter N = 4,
   logic vconfig_change [N-1:0];
   logic setvl_reserved_bits [N-1:0];
 `ifdef ZVT_ON
-  // tm = min(tm, LMUL*EVE, ETE) = min(tm, 16)
-  localparam logic [13:0] TILE_EDGE_DIM = 14'd16;
+  // tm = min(tm, LMUL*EVE, ETE) = min(tm, TE)
+  localparam logic [13:0] TILE_EDGE_DIM = `TE;
   // VME (Zvt) msettm / msettk write rd with the new field value (and do not
   // set vl). msettn falls through the vconfig_change path which already writes
   // vl-to-rd.
@@ -383,7 +383,7 @@ module RvvFrontEnd#(parameter N = 4,
                 inst_config_state[i+1].tk = 3'd0;
               end
             endcase
-            // tm = min(tm, LMUL*EVE, ETE) = min(tm, 16)
+            // tm = min(tm, LMUL*EVE, ETE) = min(tm, TE)
             inst_config_state[i+1].tm = (reg_read_data_i[2*i][23:10] > TILE_EDGE_DIM)
                                         ? TILE_EDGE_DIM : reg_read_data_i[2*i][23:10];
           end else begin
@@ -431,7 +431,7 @@ module RvvFrontEnd#(parameter N = 4,
             2'b00: begin  // msettn rd, rs1
               // Zvt §12.1.1.4: msettn is not special-cased when rd and/or rs1
               // is x0; always read x[rs1] (x[x0] == 0). vconfig_change clamps
-              // avl to VLMAX (which equals min(LMUL*EVE, ETE) = 16 when
+              // avl to VLMAX (which equals min(LMUL*EVE, ETE) = TE when
               // mtwiden != 0).
               avl[i] = reg_read_data_i[2*i];
               vconfig_change[i] = 1;
