@@ -69,11 +69,12 @@ abstract class FetchUnit(p: Parameters) extends Module {
   })
 }
 
-abstract class SRAM128(numEntries: Int, globalBaseAddr: Int = 0)
+abstract class SRAM128(numEntries: Int, globalBaseAddr: Int = 0, strideBytes: Int = 16)
     extends BlackBox(
       Map(
         "NUM_ENTRIES"      -> chisel3.experimental.IntParam(numEntries),
-        "GLOBAL_BASE_ADDR" -> chisel3.experimental.IntParam(globalBaseAddr)
+        "GLOBAL_BASE_ADDR" -> chisel3.experimental.IntParam(globalBaseAddr),
+        "STRIDE_BYTES"     -> chisel3.experimental.IntParam(strideBytes)
       )
     ) {
   val addrWidth = log2Ceil(numEntries)

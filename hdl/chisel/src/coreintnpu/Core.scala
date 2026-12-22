@@ -98,6 +98,9 @@ object EmitCore extends App {
       moduleName = arg.split("=")(1)
     } else if (arg.startsWith("--fetchDataBits")) {
       p.fetchDataBits = arg.split("=")(1).toInt
+    } else if (arg.startsWith("--rvvVlen=")) {
+      p.rvvVlen = arg.split("=")(1).toInt
+      require(p.rvvVlen == 128 || p.rvvVlen == 256, "Supported RVV widths are 128 and 256")
     } else if (arg.startsWith("--enableRvv")) {
       p.enableRvv = arg.split("=")(1).toBoolean
     } else if (arg.startsWith("--enableDma")) {
@@ -135,6 +138,10 @@ object EmitCore extends App {
   }
   require(!(useAxi && useTlul))
   require(!p.enableVme || p.enableRvv, "--enableVme requires --enableRvv=True")
+  require(
+    !p.enableRvv || p.rvvVlen <= p.lsuDataBits,
+    "The vector register width must fit in one LSU beat"
+  )
   require(
     p.enableItcm || p.enableAxiInstructionFetch,
     "At least one of --enableItcm=True or --enableAxiInstructionFetch=True is required"
@@ -208,6 +215,7 @@ object EmitCore extends App {
   }
   if (p.enableVme) {
     defines += "+define+ZVT_ON"
+    if (p.rvvVlen == 256) defines += "+define+ZVT_MAXCOMPUTING"
     defines += "+define+ZVTBF16FMM_ON"
     defines += "+define+ZVTI16I32MM_ON"
   }

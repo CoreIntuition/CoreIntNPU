@@ -65,3 +65,26 @@ python3 tests/cocotb/dump_gemma_tensors.py --out_dir tests/cocotb/rvv/ml_ops/gem
 ```
 
 When present in `test_data/`, these `.npy` tensors are automatically loaded by [`rvv_flashattention_cocotb_test.py`](rvv/ml_ops/gemma_kernels/cocotb_tests/rvv_flashattention_cocotb_test.py).
+
+## Compare 256-PE RTL and MPACT with Zvt v0.5 firmware
+
+The CMake suite uses a separate build directory and the pinned MPACT submodule.
+Use a matching CoreIntNPU-Compiler checkout with the LLVM Zvt v0.5 patch and
+a built `build/dev/third_party/iree/tools/iree-compile`. Run from the hardware
+repository root with the compiler checkout available as a sibling directory.
+
+```bash
+CC=clang CXX=clang++ cmake --preset dev -B build/pe256 \
+  -DCOREINTNPU_MPACT_VLEN=256 \
+  -DCOREINTNPU_PE256_COMPILER_DIR="$(realpath ../coreintnpu-compiler)"
+cmake --build build/pe256 --target pe256_check_deps
+ctest --test-dir build/pe256 -L pe256 -V
+COCOTB_USE_FRONTDOOR=1 ctest --test-dir build/pe256 -L pe256 -R _rtl -V
+```
+
+The first run pairs each RTL test with an MPACT run of the same ELF. The
+second run loads the RTL firmware over AXI instead of the SRAM DPI interface.
+Both use 256-bit vector registers, a 32-element tile edge and a fixed input
+seed. Each test checks every result bit against a host reference and prints
+the firmware and output SHA-256 hashes. The RTL model contains four blocks
+of 4 × 16 PEs. Its cycle count includes the CRT and dispatch overhead.

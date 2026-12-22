@@ -69,6 +69,18 @@ coreintnpu_add_cocotb_verilator_model(
   EXCLUDE_FROM_ALL
 )
 
+coreintnpu_add_cocotb_verilator_model(
+  NAME vme_pe256_cocotb_model
+  HDL_TOPLEVEL VmeCoreMiniAxi
+  VERILOG_SRCS "${COREINTNPU_VME_PE256_DIR}/VmeCoreMiniAxi.sv"
+  VLT_TPL "${CMAKE_SOURCE_DIR}/rules/default.vlt.tpl"
+  VOPTS ${_COCOTB_COMMON_VERILATOR_OPTS} -DTB_SUPPORT -DZVE32F_ON
+        -DVLEN_256 -DZVT_ON -DZVT_MAXCOMPUTING -DZVTBF16FMM_ON -DZVTI16I32MM_ON
+        -Wno-WIDTHCONCAT
+  DEPENDS vme_pe256_sim_sv
+  EXCLUDE_FROM_ALL
+)
+
 coreintnpu_add_chisel_verilog(
   NAME dma_core_sim_sv
   EMIT_CLASS dma.DmaCoreEmitter
@@ -288,3 +300,5 @@ foreach(_vme_tc
     TIMEOUT 300
   )
 endforeach()
+
+include(vme_test/pe256.cmake)

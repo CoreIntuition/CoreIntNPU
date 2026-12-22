@@ -21,7 +21,8 @@ import chisel3.util._
 class Sram_Nx128(
   tcmEntries: Int,
   globalBaseAddr: Int = 0,
-  availableBlockSizes: Seq[Int] = Seq(4096, 512, 128)
+  availableBlockSizes: Seq[Int] = Seq(4096, 512, 128),
+  strideBytes: Int = 16
 ) extends Module {
   override val desiredName = "SRAM_" + tcmEntries + "x128"
   val addrBits             = log2Ceil(tcmEntries)
@@ -52,8 +53,8 @@ class Sram_Nx128(
   require(sramSelectBits >= 0)
 
   val sramModules = (0 until nSramModules).map(x => {
-    val subModuleAddr = globalBaseAddr + x * blockSize * 16
-    Module(new SramBlock(blockSize, subModuleAddr))
+    val subModuleAddr = globalBaseAddr + x * blockSize * strideBytes
+    Module(new SramBlock(blockSize, subModuleAddr, strideBytes))
   })
 
   // Hook in inputs and Mux read output

@@ -21,7 +21,7 @@ class RawTlulToSram(p: TLULParameters, sramAddressWidth: Int) extends Module {
   val tlul_p = p
   val io     = IO(new Bundle {
     val tl   = Flipped(new TLULHost2Device[NoUser, NoUser](tlul_p))
-    val sram = Flipped(new Sram128IO(sramAddressWidth))
+    val sram = Flipped(new SramIO(sramAddressWidth, p.dataBits))
   })
 
   // Output Skid Buffer (1-entry queue with flow-through)
@@ -52,7 +52,7 @@ class RawTlulToSram(p: TLULParameters, sramAddressWidth: Int) extends Module {
 
   io.sram.enable := can_issue
   io.sram.write := io.tl.a.bits.opcode === TLULOpcodesA.PutFullData.asUInt || io.tl.a.bits.opcode === TLULOpcodesA.PutPartialData.asUInt
-  // SRAM is word-addressed (128-bit / 16-byte words)
+  // SRAM is word-addressed with one word per TL-UL beat
   io.sram.addr  := io.tl.a.bits.address >> log2Ceil(tlul_p.w)
   io.sram.wdata := io.tl.a.bits.data
   io.sram.wmask := io.tl.a.bits.mask

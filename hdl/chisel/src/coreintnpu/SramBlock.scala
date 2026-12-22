@@ -17,8 +17,8 @@ package coreintnpu
 
 import chisel3.util._
 
-class SramBlock(numEntries: Int, globalBaseAddr: Int = 0)
-    extends SRAM128(numEntries, globalBaseAddr)
+class SramBlock(numEntries: Int, globalBaseAddr: Int = 0, strideBytes: Int = 16)
+    extends SRAM128(numEntries, globalBaseAddr, strideBytes)
     with HasBlackBoxResource {
   override val desiredName = "Sram"
   addResource("Sram.v")
