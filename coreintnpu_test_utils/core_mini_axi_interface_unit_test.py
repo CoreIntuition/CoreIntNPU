@@ -61,6 +61,26 @@ def _make_w(accept_cycle, strb_mask=0xFFFF, last=1):
     }
 
 
+class ExternalMemoryTest(unittest.TestCase):
+
+    def test_upper_half_narrow_write(self):
+        bus = CoreMiniAxiInterface.__new__(CoreMiniAxiInterface)
+        bus.master_bytes = 32
+        bus.memory_base_addr = 0x20000000
+        bus.memory = bytearray(64)
+        self.assertTrue(
+            bus.write_memory({
+                "addr": bus.memory_base_addr + 28,
+                "data": [list(range(32))],
+                "strb": [[0] * 28 + [1] * 4],
+            })
+        )
+        self.assertEqual(
+            bus.memory,
+            bytes(28) + bytes(range(28, 32)) + bytes(32)
+        )
+
+
 class AxiBusConfigTest(unittest.TestCase):
     """Tests AXI bus parameter defaults and validation."""
 

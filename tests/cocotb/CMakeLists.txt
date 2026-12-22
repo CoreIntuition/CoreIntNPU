@@ -179,6 +179,8 @@ add_custom_target(coreintnpu_nightly_cocotb_deps
 
 # --- DMA descriptor queue and CSR window ---
 foreach(_dma_tc
+    test_dma_failed_first_read_no_put
+    test_dma_bypass_bus_error
     test_dma_submit_backpressure
     test_dma_queue_back_to_back
     test_dma_queue_error_flush

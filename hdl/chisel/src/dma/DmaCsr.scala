@@ -234,7 +234,7 @@ class DmaCsr(p: TLULParameters) extends Module {
   // ==========================================
   // MODE TABLE — one whole descriptor per mode
   // ==========================================
-  val stStride = head.cfg.nChannels(sWidth - 1, 0)
+  val stStride = head.cfg.nChannels.pad(sWidth)(sWidth - 1, 0)
 
   // COPY streams through the bypass buffer; its pass fields are unused.
   val fillMc = Wire(new FillDescriptor(p))

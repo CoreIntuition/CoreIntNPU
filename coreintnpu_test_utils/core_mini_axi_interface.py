@@ -1716,7 +1716,7 @@ class CoreMiniAxiInterface:
         if addr < self.memory_base_addr or addr >= (self.memory_base_addr +
                                                     len(self.memory)):
             return False
-        line_start = (addr - self.memory_base_addr) & 0xFFFFFFF0
+        line_start = (addr - self.memory_base_addr) & ~(self.master_bytes - 1)
         flat_data = list(itertools.chain(*data))
         flat_strb = list(itertools.chain(*strb))
         for i in range(0, len(flat_data)):
