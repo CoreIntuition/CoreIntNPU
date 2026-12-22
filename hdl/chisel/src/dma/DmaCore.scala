@@ -91,8 +91,10 @@ class DmaCore(deviceP: TLULParameters, hostP: TLULParameters) extends Module {
   csr.io.passRemaining := fill.io.passRemaining
   csr.io.rowRemaining  := fill.io.rowRemaining
 
-  fill.io.abort    := csr.io.abort
-  drain.io.abort   := csr.io.abort
+  fill.io.abort := csr.io.abort
+  // The fill error and the failed COPY beat reach the drain together. Waiting
+  // for the registered CSR abort permits one Put of invalid response data.
+  drain.io.abort   := csr.io.abort || fill.io.error
   drain.io.bufIdle := buffer.io.drainDone
 
   io.busy  := csr.io.busy

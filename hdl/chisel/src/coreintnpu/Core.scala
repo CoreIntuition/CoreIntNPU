@@ -136,6 +136,10 @@ object EmitCore extends App {
       chiselArgs = chiselArgs :+ arg
     }
   }
+  // The DMA fill engine tags each row and the fill/drain arbiter adds one bit.
+  if (p.enableDma) {
+    p.axi2IdBits = math.max(p.axi2IdBits, dma.DmaGeometry.sWidth(p.toTLUL()) + 1)
+  }
   require(!(useAxi && useTlul))
   require(!p.enableVme || p.enableRvv, "--enableVme requires --enableRvv=True")
   require(

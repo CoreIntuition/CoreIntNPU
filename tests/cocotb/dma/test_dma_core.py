@@ -1832,3 +1832,23 @@ async def test_dma_pass_row_rem(dut):
     ) >= 2, (f"ROW_REM did not count down in COPY: {row_rem}")
     await assert_rem_idle(dut)
     dut._log.info("PASS_REM / ROW_REM PASSED")
+
+
+@cocotb.test()
+async def test_dma_failed_first_read_no_put(dut):
+    """A failed first COPY read must leave the destination untouched."""
+    agent = await setup(dut, min_latency=2, max_latency=2, p_a_ready=1.0)
+    agent.preload(SRC_BASE, bytes([0x3c]) * N)
+    marker = bytes([0xa5]) * N
+    agent.preload(DST_BASE, marker)
+    agent.error_addrs.add(SRC_BASE)
+    await submit(dut, copy_descriptor(SRC_BASE, DST_BASE, N))
+    status = await wait_done(dut, 200)
+    assert status & STATUS_XFER_ERR
+    await wait_not_busy(dut, 200)
+    await ClockCycles(dut.clock, 2)
+    agent.assert_quiescent()
+    assert agent.puts == 0
+    assert agent.read(DST_BASE, N).tobytes() == marker
+    agent.error_addrs.clear()
+    await run_and_check(dut, agent, length=N)
