@@ -521,6 +521,7 @@ class LsuCell(p: Parameters) extends Bundle {
     vectorMask: Option[ValidIO[Bool]],
     start: Bool,
     respData: ValidIO[Vec[UInt]],
+    forwarded: Bool,
     wb: Bool
   ): LsuCell = {
     // Fundamentally we have these 5 mutually exclusive actions to do
@@ -547,10 +548,11 @@ class LsuCell(p: Parameters) extends Bundle {
     val noBadData       = !doData || (state === LsuCellState.W_DATA)
     val noBadStart      = !doStart || (state === LsuCellState.W_START)
     val noBadResp       = !doResp || state.isOneOf(LsuCellState.W_START, LsuCellState.W_RESP)
-    val noBadWb = !doWb || state.isOneOf(LsuCellState.W_WB, LsuCellState.DONE) || (write && state
-      .isOneOf(LsuCellState.W_START, LsuCellState.W_RESP))
-    // Wb must not be skipped when reading
-    val noBadSkipWb      = write || !respData.valid || !wb
+    val bypass          = forwarded && respData.valid && state === LsuCellState.W_RESP
+    val noBadWb         =
+      !doWb || bypass || state.isOneOf(LsuCellState.W_WB, LsuCellState.DONE) || (write && state
+        .isOneOf(LsuCellState.W_START, LsuCellState.W_RESP))
+    val noBadSkipWb      = write || !respData.valid || !wb || bypass
     val noBadInit        = !initData.valid || (state === LsuCellState.DONE) || doWb
     val noBadTransitions =
       noBadInvalidate && noBadData && noBadStart && noBadResp && noBadWb && noBadSkipWb && noBadInit
@@ -1109,6 +1111,7 @@ class LsuSuperSlot(p: Parameters) extends Module {
       respRowAddr: UInt,
       respData: Vec[UInt],
       respMask: UInt,
+      forwarded: Bool,
       writebacks: UInt,
       leadWindow: Vec[LsuCell],
       vectorData: Option[ValidIO[Rvv2Lsu]],
@@ -1300,6 +1303,7 @@ class LsuSuperSlot(p: Parameters) extends Module {
           vectorMask = cellVectorMask,
           start = starts(i),
           respData = MakeValid(cellAcceptResp(i), respData),
+          forwarded = forwarded,
           wb = cellWriteback(i)
         )
       }
@@ -1978,8 +1982,25 @@ class LsuSuperSlot(p: Parameters) extends Module {
     x.bits.data := writebackReq.float.get.bits
   }
 
+  // Forward one aligned register from the response bus. Only full, unmasked
+  // unit-stride groups have the same byte order as the bus. An out-of-order
+  // response or backpressure leaves the data in the normal cell buffer.
+  val forward = if (p.enableRvv && p.rvvVlen == 256 && p.lsuDataBits == p.rvvVlen) {
+    val uop       = io.uop.bits
+    val fullGroup = RegEnable(
+      uop.op === LsuOp.VLOAD_UNIT && !uop.store && !uop.masked.get &&
+        !uop.faultOnlyFirst.get && uop.nfields.get === 0.U &&
+        uop.startCell.get === 0.U && uop.endCell.get === nCells.U &&
+        uop.addr(p.dbusOffsetBits - 1, 0) === 0.U,
+      false.B,
+      io.uop.fire
+    )
+    fullGroup && state.vector.get.writebackActiveCells.valid &&
+    io.busResp.valid && !newFault && !state.faulted && busRespMask === writebacks
+  } else false.B
+
   io.vectorWriteback.foreach { x =>
-    x.valid := writebackReq.vector.get.valid && !state.vector
+    x.valid := (forward || writebackReq.vector.get.valid) && !state.vector
       .map(_.isVme.getOrElse(false.B))
       .getOrElse(false.B)
     val faultLimit  = Mux(state.faulted, state.vector.get.faultingCell, faultCurrCell.get)
@@ -1989,6 +2010,7 @@ class LsuSuperSlot(p: Parameters) extends Module {
       state.vector.get.writebackActiveCells.bits(i) < validLimit
     })
     x.bits               := writebackReq.vector.get.bits
+    x.bits.data          := Mux(forward, io.busResp.bits.rdata, writebackReq.vector.get.bits.data)
     x.bits.ff_tail_index := ffTailIndex
   }
 
@@ -2014,6 +2036,7 @@ class LsuSuperSlot(p: Parameters) extends Module {
     respRowAddr = busRespRowAddr,
     respData = respData,
     respMask = busRespMask,
+    forwarded = forward && io.vectorWriteback.map(_.fire).getOrElse(false.B),
     writebacks = Mux(
       (
         io.intWriteback.valid ||

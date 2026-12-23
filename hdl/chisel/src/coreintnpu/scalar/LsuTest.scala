@@ -103,6 +103,87 @@ class LsuSpec extends AnyFreeSpec with ChiselSim {
     result.get
   }
 
+  "LsuSuperSlot forwards an aligned group and buffers stalled or reordered beats" in {
+    val p = new Parameters()
+    p.enableRvv = true
+    p.rvvVlen = 256
+    p.lsuDataBits = 256
+    simulate(new LsuSuperSlot(p)) { dut =>
+      val io = dut.io
+      val wb = io.vectorWriteback.get
+      val u  = io.uop.bits
+      io.busReq.ready.poke(true.B)
+      io.vectorData.get.valid.poke(false.B)
+      io.busResp.valid.poke(false.B)
+      io.busResp.bits.fault.poke(false.B)
+      wb.ready.poke(true.B)
+      io.uop.valid.poke(false.B)
+      dut.reset.poke(true.B)
+      dut.clock.step()
+      dut.reset.poke(false.B)
+      u.op.poke(LsuOp.VLOAD_UNIT)
+      u.addr.poke(0x1000.U)
+      u.rd.poke(8.U)
+      u.store.poke(false.B)
+      u.data.poke(0.U)
+      u.pc.poke(0x100.U)
+      u.initAsConstStride.poke(false.B)
+      u.bytesPerSegment.get.poke(1.U)
+      u.masked.get.poke(false.B)
+      u.faultOnlyFirst.get.poke(false.B)
+      u.nfields.get.poke(0.U)
+      u.elemWidth.get.poke(0.U)
+      u.sew.get.poke(0.U)
+      u.strict.get.poke(false.B)
+      u.emul_data.get.poke(3.U)
+      u.emul_data_orig.get.poke(3.U)
+      u.vl.get.poke(256.U)
+      u.vstart.get.poke(0.U)
+      u.startCell.get.poke(0.U)
+      u.endCell.get.poke(256.U)
+      u.unreachableCell.poke(256.U)
+      io.uop.valid.poke(true.B)
+      io.uop.ready.expect(true.B)
+      dut.clock.step()
+      io.uop.valid.poke(false.B)
+      val ids = (0 until 8).map { _ =>
+        io.busReq.valid.expect(true.B)
+        val id = io.busReq.bits.txid.peek().litValue
+        dut.clock.step()
+        id
+      }
+      def data(i: Int)          = (BigInt(i + 1) << 248) + i
+      def respond(i: Int): Unit = {
+        io.busResp.valid.poke(true.B)
+        io.busResp.bits.txid.poke(ids(i).U)
+        io.busResp.bits.rdata.poke(data(i).U)
+      }
+      def expectBeat(i: Int): Unit = {
+        wb.valid.expect(true.B)
+        wb.bits.addr.expect((8 + i).U)
+        wb.bits.data.expect(data(i).U)
+        dut.clock.step()
+      }
+      respond(1)
+      wb.valid.expect(false.B)
+      dut.clock.step()
+      respond(0)
+      wb.ready.poke(false.B)
+      expectBeat(0)
+      io.busResp.valid.poke(false.B)
+      wb.ready.poke(true.B)
+      expectBeat(0)
+      expectBeat(1)
+      for (i <- 2 until 8) {
+        respond(i)
+        expectBeat(i)
+      }
+      io.busResp.valid.poke(false.B)
+      wb.valid.expect(false.B)
+      io.active.expect(false.B)
+    }
+  }
+
   "LsuV3" - {
     "handles aligned and cross-row unaligned loads on a 32-bit bus" in {
       val p = new Parameters()
