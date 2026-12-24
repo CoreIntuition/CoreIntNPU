@@ -179,13 +179,19 @@ async def tl_device_access(dut, opcode, addr, size, mask, data=0):
     return d_data, d_error, stall_cycles
 
 
+def bus_bytes_of(dut):
+    """Detect DLENB (bytes per beat) from the elaborated DmaCore host port."""
+    return len(dut.io_tl_host_a_bits_data) // 8
+
+
 async def csr_write(dut, addr, value):
     """32-bit register write. One PutPartialData beat with a 4-byte mask.
 
     The byte offset inside the aligned N-byte beat selects the lane that
     carries the data, the same way CoreTlulCSR does.
     """
-    byte_off = addr % N
+    n = bus_bytes_of(dut)
+    byte_off = addr % n
     _, err, _ = await tl_device_access(
         dut, OP_A_PUT_PARTIAL, addr, 2, 0xF << byte_off,
         (value & 0xFFFFFFFF) << (8 * byte_off)
@@ -195,7 +201,8 @@ async def csr_write(dut, addr, value):
 
 async def csr_read(dut, addr):
     """32-bit register read. One Get beat."""
-    byte_off = addr % N
+    n = bus_bytes_of(dut)
+    byte_off = addr % n
     data, err, _ = await tl_device_access(
         dut, OP_A_GET, addr, 2, 0xF << byte_off
     )
@@ -207,8 +214,9 @@ async def csr_read(dut, addr):
 
 async def csr_read_error(dut, addr):
     """Read addr and return only the D-channel error bit."""
+    n = bus_bytes_of(dut)
     _, err, _ = await tl_device_access(
-        dut, OP_A_GET, addr, 2, 0xF << (addr % N)
+        dut, OP_A_GET, addr, 2, 0xF << (addr % n)
     )
     return err
 
@@ -220,21 +228,29 @@ async def push_scalar(dut, words):
 
 
 async def push_vector(dut, words):
-    """Push W0..W7 as two full 128-bit Puts, like a vector segmented store.
+    """Push W0..W7 as full-width beat(s) over the device port.
 
-    Beat A carries W0..W3 at 0x20, beat B carries W4..W7 at 0x30 and submits.
-    Returns the stall cycles of (beat A, beat B).
+    For 128-bit (N=16): two beats (W0..W3 at 0x20, W4..W7 at 0x30).
+    For 256-bit (N=32): one 32-byte beat (W0..W7 at 0x20).
+    Returns a 2-tuple of stall cycles (0, stall) for N=32 or (stall_a, stall_b) for N=16.
     """
+    n = bus_bytes_of(dut)
+    gmax = n.bit_length() - 1
+    words_per_beat = n // 4
+    n_beats = (len(words) + words_per_beat - 1) // words_per_beat
     stalls = []
-    for beat in range(2):
+    for beat in range(n_beats):
         data = 0
-        for i, word in enumerate(words[4 * beat:4 * beat + 4]):
+        chunk = words[words_per_beat * beat:words_per_beat * (beat + 1)]
+        for i, word in enumerate(chunk):
             data |= (word & 0xFFFFFFFF) << (32 * i)
         _, err, stall = await tl_device_access(
-            dut, OP_A_PUT_FULL, DESC_BASE + N * beat, GMAX, (1 << N) - 1, data
+            dut, OP_A_PUT_FULL, DESC_BASE + n * beat, gmax, (1 << n) - 1, data
         )
         assert err == 0, f"descriptor beat {beat} returned error"
         stalls.append(stall)
+    if len(stalls) == 1:
+        return (0, stalls[0])
     return tuple(stalls)
 
 
@@ -264,32 +280,41 @@ class TlulMemoryAgent:
         self,
         dut,
         prefix="io_tl_host",
-        data_bytes=N,
+        data_bytes=None,
         min_latency=1,
         max_latency=1,
+        read_latency=None,
+        write_latency=None,
         reorder=False,
         p_a_ready=1.0,
         max_outstanding=64,
     ):
         self.dut = dut
         self.prefix = prefix
-        self.data_bytes = data_bytes
+        self.data_bytes = bus_bytes_of(dut) if data_bytes is None else data_bytes
         self.min_latency = min_latency
         self.max_latency = max_latency
+        self.read_latency = read_latency
+        self.write_latency = write_latency
         self.reorder = reorder
         self.p_a_ready = p_a_ready
         self.max_outstanding = max_outstanding
 
         self.mem = {}  # addr -> byte
         self.pending = []  # queued responses
+        self.hung = []  # accepted requests whose D response is permanently withheld
         self.cycle = 0
         self.gets = 0
         self.puts = 0
         self.puts_with_gets_pending = 0  # Puts accepted while a Get response was still owed
         self.error_addrs = set()
+        self.drop_get_addrs = set()  # Get addrs that never return AccessAckData
+        self.drop_put_addrs = set()  # Put addrs that never return AccessAck
         self.accesses = [
         ]  # (opcode, addr, mask, cycle) of every accepted A beat
+        self.d_handshakes = []  # (opcode, source, cycle) of every accepted D beat
         self.read_region = None  # (lo, hi): when set, every Get must lie inside
+        self._offered = None
 
     # ------------------------------------------------------------- signals
 
@@ -351,10 +376,13 @@ class TlulMemoryAgent:
         )
 
         error = addr in self.error_addrs
-        latency = random.randint(self.min_latency, self.max_latency)
         self.accesses.append((opcode, addr, mask, self.cycle))
 
         if opcode == OP_A_GET:
+            latency = (
+                self.read_latency if self.read_latency is not None else
+                random.randint(self.min_latency, self.max_latency)
+            )
             if self.read_region is not None:
                 lo, hi = self.read_region
                 assert lo <= addr and addr + self.data_bytes <= hi, (
@@ -362,15 +390,23 @@ class TlulMemoryAgent:
                     f"[0x{lo:08x}, 0x{hi:08x})"
                 )
             self.gets += 1
-            self.pending.append({
+            resp = {
                 "source": source,
                 "opcode": OP_D_ACCESS_ACK_DATA,
                 "size": size,
                 "data": self._read_word(addr),
                 "error": error,
                 "ready_at": self.cycle + latency,
-            })
+            }
+            if addr in self.drop_get_addrs:
+                self.hung.append(resp)
+            else:
+                self.pending.append(resp)
         elif opcode in (OP_A_PUT_FULL, OP_A_PUT_PARTIAL):
+            latency = (
+                self.write_latency if self.write_latency is not None else
+                random.randint(self.min_latency, self.max_latency)
+            )
             self.puts += 1
             if any(r["opcode"] == OP_D_ACCESS_ACK_DATA for r in self.pending):
                 self.puts_with_gets_pending += 1
@@ -387,14 +423,18 @@ class TlulMemoryAgent:
                 )
             if not error:
                 self._write_word(addr, data, mask)
-            self.pending.append({
+            resp = {
                 "source": source,
                 "opcode": OP_D_ACCESS_ACK,
                 "size": size,
                 "data": 0,
                 "error": error,
                 "ready_at": self.cycle + latency,
-            })
+            }
+            if addr in self.drop_put_addrs:
+                self.hung.append(resp)
+            else:
+                self.pending.append(resp)
         else:
             raise AssertionError(f"unsupported A opcode {opcode}")
 
@@ -404,6 +444,8 @@ class TlulMemoryAgent:
             return None
         if self.reorder:
             return random.choice(eligible)
+        if self.read_latency is not None or self.write_latency is not None:
+            return eligible[0]
         oldest = self.pending[0]
         return oldest if oldest in eligible else None
 
@@ -421,43 +463,69 @@ class TlulMemoryAgent:
         if self._has("d_bits_sink"):
             self._sig("d_bits_sink").value = 0
 
+    def reset_bus(self):
+        """Quiesce the responder during a synchronous reset recovery."""
+        self.pending.clear()
+        self.hung.clear()
+        self._offered = None
+        self._drive_d(None)
+        self.gets = 0
+        self.puts = 0
+        self.puts_with_gets_pending = 0
+        self.accesses.clear()
+        self.d_handshakes.clear()
+
     # ---------------------------------------------------------------- main
 
     async def run(self):
         self._sig("a_ready").value = 0
         self._drive_d(None)
-        offered = None
+        self._offered = None
 
         while True:
             await FallingEdge(self.dut.clock)
 
-            if (int(self._sig("a_valid").value) == 1
-                    and int(self._sig("a_ready").value) == 1):
-                self._accept()
+            in_reset = int(self.dut.reset.value) == 1
+            if not in_reset:
+                if (int(self._sig("a_valid").value) == 1
+                        and int(self._sig("a_ready").value) == 1):
+                    self._accept()
 
-            if (int(self._sig("d_valid").value) == 1
-                    and int(self._sig("d_ready").value) == 1):
-                assert offered is not None, "d fired with no offer"
-                self.pending.remove(offered)
-                offered = None
+                if (int(self._sig("d_valid").value) == 1
+                        and int(self._sig("d_ready").value) == 1):
+                    assert self._offered is not None, "d fired with no offer"
+                    self.d_handshakes.append((
+                        self._offered["opcode"],
+                        self._offered["source"],
+                        self.cycle,
+                    ))
+                    self.pending.remove(self._offered)
+                    self._offered = None
 
             await RisingEdge(self.dut.clock)
             self.cycle += 1
 
-            room = len(self.pending) < self.max_outstanding
+            if int(self.dut.reset.value) == 1:
+                self._sig("a_ready").value = 0
+                self._offered = None
+                self._drive_d(None)
+                continue
+
+            room = (len(self.pending) + len(self.hung)) < self.max_outstanding
             self._sig("a_ready").value = (
                 1 if (room and random.random() < self.p_a_ready) else 0
             )
 
-            offered = self._pick()
-            self._drive_d(offered)
+            self._offered = self._pick()
+            self._drive_d(self._offered)
 
     # ----------------------------------------------------------- diagnostics
 
     def assert_quiescent(self):
-        assert not self.pending, (
-            f"{len(self.pending)} responses still pending: "
-            f"{[r['source'] for r in self.pending]}"
+        assert not self.pending and not self.hung, (
+            f"{len(self.pending)} pending and {len(self.hung)} hung responses: "
+            f"pending={[r['source'] for r in self.pending]}, "
+            f"hung={[r['source'] for r in self.hung]}"
         )
 
 
@@ -1852,3 +1920,385 @@ async def test_dma_failed_first_read_no_put(dut):
     assert agent.read(DST_BASE, N).tobytes() == marker
     agent.error_addrs.clear()
     await run_and_check(dut, agent, length=N)
+
+
+async def _reset_and_verify_quiescent(dut, agent):
+    """Apply synchronous reset to DmaCore + bus responder and assert clean idle."""
+    dut.reset.value = 1
+    dut.io_tl_device_a_valid.value = 0
+    dut.io_tl_device_d_ready.value = 0
+    await ClockCycles(dut.clock, 5)
+    agent.reset_bus()
+    dut.reset.value = 0
+    await ClockCycles(dut.clock, 20)
+
+    assert int(dut.io_busy.value) == 0, "io_busy still high after reset recovery"
+    assert int(dut.io_error.value) == 0, "io_error still high after reset recovery"
+    assert agent.gets == 0 and agent.puts == 0, (
+        f"spurious/ghost bus traffic after reset: gets={agent.gets}, puts={agent.puts}"
+    )
+    status = await csr_read(dut, STATUS)
+    assert status == STATUS_QUEUE_EMPTY, (
+        f"unexpected post-reset STATUS 0x{status:02x} (expected 0x{STATUS_QUEUE_EMPTY:02x})"
+    )
+    assert await csr_read(dut, DONE_COUNT) == 0, "DONE_COUNT not 0 after reset"
+    assert await csr_read(dut, PASS_REM) == 0, "PASS_REM not 0 after reset"
+    assert await csr_read(dut, ROW_REM) == 0, "ROW_REM not 0 after reset"
+
+
+async def _verify_first_copy_after_recovery(dut, agent, src, dst, length, expected_done_count):
+    """Run a clean legal COPY immediately after recovery and verify bit-exact output."""
+    n = bus_bytes_of(dut)
+    assert length % n == 0
+    beats = length // n
+    guard = n
+    src_bytes = agent.preload_random(src, length)
+    before_guard = agent.fill_pattern(dst - guard, guard)
+    after_guard = agent.fill_pattern(dst + length, guard)
+    agent.fill_pattern(dst, length)
+
+    gets_before, puts_before = agent.gets, agent.puts
+    await submit(dut, copy_descriptor(src, dst, length))
+    status = await wait_done(dut, beats * (agent.max_latency + 16) + 2000)
+
+    assert status & STATUS_DONE, f"post-recovery COPY did not set DONE: 0x{status:02x}"
+    assert not (status & STATUS_ERROR), f"post-recovery COPY errored: 0x{status:02x}"
+    await wait_not_busy(dut, 200)
+    await ClockCycles(dut.clock, 2)
+    agent.assert_quiescent()
+
+    assert agent.gets - gets_before == beats, (
+        f"expected {beats} Gets, observed {agent.gets - gets_before}"
+    )
+    assert agent.puts - puts_before == beats, (
+        f"expected {beats} Puts, observed {agent.puts - puts_before}"
+    )
+    assert np.array_equal(agent.read(dst, length), src_bytes), (
+        "post-recovery COPY output data mismatch"
+    )
+    assert np.array_equal(agent.read(dst - guard, guard), before_guard), (
+        "post-recovery COPY overwrote leading guard bytes"
+    )
+    assert np.array_equal(agent.read(dst + length, guard), after_guard), (
+        "post-recovery COPY overwrote trailing guard bytes"
+    )
+    assert await csr_read(dut, DONE_COUNT) == expected_done_count, (
+        f"DONE_COUNT expected {expected_done_count}, got {await csr_read(dut, DONE_COUNT)}"
+    )
+
+
+@cocotb.test()
+async def test_dma_nonresponse_read_hang_recovery(dut):
+    """Permanent Get (R-channel) non-response hang -> SW timeout -> reset -> first COPY exact.
+
+    DmaCore implements no hardware watchdog timer CSR (CTRL[2] abort and timeout CSRs are
+    intentionally unimplemented in the current spec). When a bus read response never returns,
+    DmaCore holds STATUS.busy=1 without writing invalid data to destination memory, and
+    synchronous reset cleanly discards all in-flight and queued state so the next COPY succeeds.
+    """
+    agent = await setup(dut, min_latency=4, max_latency=4, p_a_ready=1.0)
+    n = bus_bytes_of(dut)
+    hung_len = 8 * n
+    queued_len = 4 * n
+
+    hung_src, hung_dst = SRC_BASE, DST_BASE
+    queued_src, queued_dst = SRC_BASE + 0x10000, DST_BASE + 0x10000
+    rec_src, rec_dst = SRC_BASE + 0x20000, DST_BASE + 0x20000
+
+    agent.preload_random(hung_src, hung_len)
+    agent.preload_random(queued_src, queued_len)
+    hung_marker = agent.fill_pattern(hung_dst, hung_len)
+    queued_marker = agent.fill_pattern(queued_dst, queued_len)
+
+    # Beat 0 of job 1 never receives a D-channel AccessAckData response.
+    agent.drop_get_addrs.add(hung_src)
+    await csr_write(dut, CTRL, CTRL_ENABLE | CTRL_CLEAR_ERR)
+    await push_vector(dut, copy_descriptor(hung_src, hung_dst, hung_len))
+    await push_vector(dut, copy_descriptor(queued_src, queued_dst, queued_len))
+
+    # Poll across a bounded software timeout window: must stay busy, never done/error.
+    for _ in range(32):
+        status = await csr_read(dut, STATUS)
+        assert status & STATUS_BUSY, f"expected BUSY during read hang, got 0x{status:02x}"
+        assert not (status & STATUS_DONE), f"DONE set during read hang: 0x{status:02x}"
+        assert not (status & STATUS_ERROR), f"unexpected ERROR during read hang: 0x{status:02x}"
+        assert not (status & STATUS_QUEUE_EMPTY), (
+            f"queued descriptor vanished during read hang: 0x{status:02x}"
+        )
+    assert int(dut.io_busy.value) == 1
+    assert len(agent.hung) == 1, f"expected 1 hung Get, got {len(agent.hung)}"
+
+    # Beat 0 never returned, so bypass head is never full: zero unauthorized Puts!
+    assert agent.puts == 0, f"unauthorized Puts during beat-0 read hang: {agent.puts}"
+    assert np.array_equal(agent.read(hung_dst, hung_len), hung_marker), (
+        "hung job destination memory was modified despite beat-0 read non-response"
+    )
+    assert np.array_equal(agent.read(queued_dst, queued_len), queued_marker), (
+        "queued job destination memory was modified while job 1 was hung"
+    )
+
+    # Recover via synchronous reset + bus quiesce; clear fault injection.
+    agent.drop_get_addrs.clear()
+    await _reset_and_verify_quiescent(dut, agent)
+
+    # Very next legal COPY must be bit-exact with zero ghost transactions.
+    await _verify_first_copy_after_recovery(
+        dut, agent, rec_src, rec_dst, 16 * n, expected_done_count=1
+    )
+    assert np.array_equal(agent.read(hung_dst, hung_len), hung_marker), (
+        "old hung destination touched after recovery"
+    )
+    assert np.array_equal(agent.read(queued_dst, queued_len), queued_marker), (
+        "old queued destination touched after recovery"
+    )
+    dut._log.info(f"non-response read hang recovery PASSED (N={n}B)")
+
+
+@cocotb.test()
+async def test_dma_nonresponse_write_hang_recovery(dut):
+    """Permanent Put (B-channel) non-response hang -> SW timeout -> reset -> first COPY exact."""
+    agent = await setup(dut, min_latency=4, max_latency=4, p_a_ready=1.0)
+    n = bus_bytes_of(dut)
+    hung_len = 8 * n
+    queued_len = 4 * n
+
+    hung_src, hung_dst = SRC_BASE, DST_BASE
+    queued_src, queued_dst = SRC_BASE + 0x10000, DST_BASE + 0x10000
+    rec_src, rec_dst = SRC_BASE + 0x20000, DST_BASE + 0x20000
+
+    agent.preload_random(hung_src, hung_len)
+    agent.preload_random(queued_src, queued_len)
+    agent.fill_pattern(hung_dst, hung_len)
+    queued_marker = agent.fill_pattern(queued_dst, queued_len)
+
+    # First Put write-response (AccessAck / AXI B) never returns.
+    agent.drop_put_addrs.add(hung_dst)
+    await csr_write(dut, CTRL, CTRL_ENABLE | CTRL_CLEAR_ERR)
+    await push_vector(dut, copy_descriptor(hung_src, hung_dst, hung_len))
+    await push_vector(dut, copy_descriptor(queued_src, queued_dst, queued_len))
+
+    for _ in range(40):
+        status = await csr_read(dut, STATUS)
+        assert status & STATUS_BUSY, f"expected BUSY during write-ack hang, got 0x{status:02x}"
+        assert not (status & STATUS_DONE), f"DONE set during write-ack hang: 0x{status:02x}"
+        assert not (status & STATUS_ERROR), f"unexpected ERROR during write-ack hang: 0x{status:02x}"
+    assert int(dut.io_busy.value) == 1
+    assert len(agent.hung) == 1, f"expected 1 hung Put ack, got {len(agent.hung)}"
+    assert not bus_accesses(agent, False, queued_src, queued_src + queued_len), (
+        "queued job issued Gets while job 1 was hung on write ack"
+    )
+    assert not bus_accesses(agent, True, queued_dst, queued_dst + queued_len), (
+        "queued job issued Puts while job 1 was hung on write ack"
+    )
+    assert np.array_equal(agent.read(queued_dst, queued_len), queued_marker)
+
+    agent.drop_put_addrs.clear()
+    await _reset_and_verify_quiescent(dut, agent)
+
+    await _verify_first_copy_after_recovery(
+        dut, agent, rec_src, rec_dst, 16 * n, expected_done_count=1
+    )
+    assert np.array_equal(agent.read(queued_dst, queued_len), queued_marker), (
+        "flushed queued job destination changed after recovery"
+    )
+    dut._log.info(f"non-response write hang recovery PASSED (N={n}B)")
+
+
+@cocotb.test()
+async def test_dma_nonresponse_deint_hang_recovery(dut):
+    """Permanent Get hang mid-TransposeBuffer fill -> reset -> legal COPY & DE-INTERLEAVE exact."""
+    agent = await setup(dut, min_latency=4, max_latency=4, p_a_ready=1.0)
+    n = bus_bytes_of(dut)
+    n_channels = 3
+    row_bytes = 2 * n
+    plane_stride = round_up(row_bytes, n)
+    src_span = n_channels * plane_stride
+
+    hung_src, hung_dst = SRC_BASE, DST_BASE
+    agent.preload_random(hung_src, src_span)
+    hung_marker = agent.fill_pattern(hung_dst, n_channels * plane_stride)
+
+    # Hang beat 1 of pass 0 while TransposeBuffer is mid-fill (scoreboard != 0).
+    agent.drop_get_addrs.add(hung_src + n)
+    deint_words = [
+        hung_src, hung_dst, 0, 0, row_bytes, 1, plane_stride,
+        make_cfg(MODE_DEINT, 0, n_channels),
+    ]
+    await csr_write(dut, CTRL, CTRL_ENABLE | CTRL_CLEAR_ERR)
+    await push_vector(dut, deint_words)
+
+    for _ in range(32):
+        status = await csr_read(dut, STATUS)
+        assert status & STATUS_BUSY
+        assert not (status & (STATUS_DONE | STATUS_ERROR))
+    assert len(agent.hung) == 1
+    assert agent.puts == 0, (
+        f"TransposeBuffer drained despite incomplete fill: puts={agent.puts}"
+    )
+    assert np.array_equal(agent.read(hung_dst, len(hung_marker)), hung_marker)
+
+    agent.drop_get_addrs.clear()
+    await _reset_and_verify_quiescent(dut, agent)
+
+    # First legal COPY after recovery.
+    await _verify_first_copy_after_recovery(
+        dut, agent, SRC_BASE + 0x10000, DST_BASE + 0x10000, 8 * n, expected_done_count=1
+    )
+
+    # Followed by a legal DE-INTERLEAVE verifying TransposeBuffer state is completely clean.
+    deint_src, deint_dst = SRC_BASE + 0x20000, DST_BASE + 0x20000
+    src_bytes = agent.preload_random(deint_src, src_span)
+    before = agent.fill_pattern(deint_dst, n_channels * plane_stride)
+    words = [
+        deint_src, deint_dst, 0, 0, row_bytes, 1, plane_stride,
+        make_cfg(MODE_DEINT, 0, n_channels),
+    ]
+    await submit(dut, words)
+    status = await wait_done(dut, 2000)
+    assert status & STATUS_DONE and not (status & STATUS_ERROR), (
+        f"post-recovery DE-INTERLEAVE failed: 0x{status:02x}"
+    )
+    await wait_not_busy(dut, 200)
+    agent.assert_quiescent()
+    planes = golden_tile_planes(src_bytes, words)
+    expected = expected_dst_image(before, planes, words)
+    assert_dst_image(dut, agent, words, expected, n_channels)
+    assert await csr_read(dut, DONE_COUNT) == 2
+    dut._log.info(f"non-response deint hang recovery PASSED (N={n}B)")
+
+
+@cocotb.test()
+async def test_dma_put_bus_error_recovery(dut):
+    """Explicit Put (B-channel) bus error aborts cleanly without reset; next COPY succeeds."""
+    agent = await setup(dut, min_latency=4, max_latency=8, p_a_ready=1.0)
+    n = bus_bytes_of(dut)
+    length = 16 * n
+
+    src1, dst1 = SRC_BASE, DST_BASE
+    src2, dst2 = SRC_BASE + 0x10000, DST_BASE + 0x10000
+    rec_src, rec_dst = SRC_BASE + 0x20000, DST_BASE + 0x20000
+
+    agent.preload_random(src1, length)
+    agent.preload_random(src2, 4 * n)
+    agent.fill_pattern(dst1, length)
+    queued_marker = agent.fill_pattern(dst2, 4 * n)
+
+    # Inject D-channel error on the 4th Put write-response.
+    agent.error_addrs.add(dst1 + 3 * n)
+    await csr_write(dut, CTRL, CTRL_ENABLE | CTRL_CLEAR_ERR)
+    await push_vector(dut, copy_descriptor(src1, dst1, length))
+    await push_vector(dut, copy_descriptor(src2, dst2, 4 * n))
+
+    status = await wait_done(dut, 4000)
+    assert status & STATUS_ERROR and status & STATUS_XFER_ERR, (
+        f"expected XFER_ERR on Put bus error, got 0x{status:02x}"
+    )
+    assert not (status & STATUS_DONE), f"DONE set on Put bus error: 0x{status:02x}"
+
+    await wait_not_busy(dut, 400)
+    await ClockCycles(dut.clock, 2)
+    agent.assert_quiescent()
+    assert await csr_read(dut, STATUS) & STATUS_QUEUE_EMPTY
+    assert np.array_equal(agent.read(dst2, 4 * n), queued_marker), (
+        "queued job ran despite Put bus error in job 1"
+    )
+    assert await csr_read(dut, DONE_COUNT) == 0
+
+    # No hardware reset needed: CLEAR_ERROR via submit() recovers cleanly.
+    agent.error_addrs.clear()
+    await _verify_first_copy_after_recovery(
+        dut, agent, rec_src, rec_dst, length, expected_done_count=1
+    )
+    dut._log.info(f"put bus error recovery PASSED (N={n}B)")
+
+
+@cocotb.test()
+async def test_dma_axi_latency_4k_copy(dut):
+    """Characterize 4 KiB COPY throughput and integrity across non-ideal bus latencies."""
+    agent = await setup(dut, min_latency=1, max_latency=1, p_a_ready=1.0)
+    n = bus_bytes_of(dut)
+    length = 4096
+    assert length % n == 0
+    beats = length // n
+
+    # (label, read_latency, write_latency)
+    # latency=0 models 0 extra wait cycles (1-cycle registered TL-UL response turnaround).
+    profiles = [
+        ("lat=0 (1-cyc min)", 0, 0),
+        ("lat=8", 8, 8),
+        ("lat=16", 16, 16),
+        ("lat=32", 32, 32),
+        ("R=32/W=8", 32, 8),
+    ]
+
+    results = []
+    for idx, (label, r_lat, w_lat) in enumerate(profiles):
+        agent.read_latency = r_lat
+        agent.write_latency = w_lat
+        agent.min_latency = min(r_lat, w_lat)
+        agent.max_latency = max(r_lat, w_lat)
+
+        src = SRC_BASE + idx * 0x4000
+        dst = DST_BASE + idx * 0x4000
+        guard = n
+        src_bytes = agent.preload_random(src, length)
+        before_guard = agent.fill_pattern(dst - guard, guard)
+        after_guard = agent.fill_pattern(dst + length, guard)
+        agent.fill_pattern(dst, length)
+
+        agent.accesses.clear()
+        agent.d_handshakes.clear()
+        agent.gets = 0
+        agent.puts = 0
+
+        async def _count_busy():
+            while int(dut.io_busy.value) == 0:
+                await RisingEdge(dut.clock)
+            c = 0
+            while int(dut.io_busy.value) == 1:
+                c += 1
+                await RisingEdge(dut.clock)
+            return c
+
+        busy_task = cocotb.start_soon(_count_busy())
+        await submit(dut, copy_descriptor(src, dst, length))
+        status = await wait_done(dut, beats * (max(r_lat, w_lat) + 16) + 4000)
+        busy_cycles = await busy_task
+
+        assert status & STATUS_DONE and not (status & STATUS_ERROR), (
+            f"{label}: unexpected status 0x{status:02x}"
+        )
+        await ClockCycles(dut.clock, 2)
+        agent.assert_quiescent()
+        assert agent.gets == beats and agent.puts == beats, (
+            f"{label}: expected {beats} Gets/Puts, got {agent.gets}/{agent.puts}"
+        )
+        assert np.array_equal(agent.read(dst, length), src_bytes), (
+            f"{label}: 4 KiB COPY data mismatch"
+        )
+        assert np.array_equal(agent.read(dst - guard, guard), before_guard), (
+            f"{label}: leading guard bytes corrupted"
+        )
+        assert np.array_equal(agent.read(dst + length, guard), after_guard), (
+            f"{label}: trailing guard bytes corrupted"
+        )
+
+        first_a_cycle = agent.accesses[0][3]
+        last_d_cycle = agent.d_handshakes[-1][2]
+        bus_cycles = last_d_cycle - first_a_cycle + 1
+        bus_bw = length / bus_cycles
+        busy_bw = length / busy_cycles
+        results.append((label, r_lat, w_lat, bus_cycles, bus_bw, busy_cycles, busy_bw))
+        dut._log.info(
+            f"[DMA {n * 8}-bit 4KiB COPY | {label}] "
+            f"bus_cycles={bus_cycles} ({bus_bw:.3f} B/cyc), "
+            f"busy_cycles={busy_cycles} ({busy_bw:.3f} B/cyc), "
+            f"gets={agent.gets}, puts={agent.puts}"
+        )
+
+    # Symmetric latency sweep must be monotonically non-decreasing in cycle count.
+    sym_cycles = [r[3] for r in results[:4]]
+    assert sym_cycles == sorted(sym_cycles), (
+        f"non-monotonic symmetric latency cycles: {sym_cycles}"
+    )
+    dut._log.info(f"AXI latency 4 KiB COPY characterization PASSED (N={n}B)")

@@ -147,7 +147,9 @@ module zvt_pe_adder_fp_lane#(
   wire [31:0] fp32_inf = {inf_sign, 8'hff, 23'b0};
 
   logic [WIDTH-1:0] overflow_result;
-  assign overflow_result = round_of_to_max_norm ?
+  // Zvt v0.5 / RVBNA: ROD (widening Zvt FP matmul accumulation) overflows to
+  // +/-Inf, not max-normal. Preserve IEEE RTZ/RDN/RUP saturation for non-ROD.
+  assign overflow_result = (round_of_to_max_norm && (rnd_mode_q != fpnew_pkg::ROD)) ?
     {mid_pipe[NUM_MID_REGS].sign, 8'hFE, 23'h7FFFFF} : fp32_inf;
 
    // special mux

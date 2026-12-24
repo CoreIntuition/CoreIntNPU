@@ -214,13 +214,24 @@ def random_tensor(dtype, shape) -> np.ndarray:
     return raw.view(dtype).reshape(shape)
 
 
+def detect_bus_bytes(dut) -> int:
+    """Detect N (bytes per beat) from the elaborated TransposeBuffer ports."""
+    if hasattr(dut, "io_in_bits_data"):
+        return len(dut.io_in_bits_data)
+    n = 0
+    while hasattr(dut, f"io_in_bits_data_{n}"):
+        n += 1
+    assert n > 0, "Could not detect TransposeBuffer width from DUT ports"
+    return n
+
+
 @cocotb.test()
 async def test_transpose_buffer_randomized(dut):
     """Verifies randomized (dtype, stride) sweeps with backpressure."""
     cocotb.start_soon(Clock(dut.clock, 10, unit="ns").start())
     await reset_dut(dut)
 
-    N = 16
+    N = detect_bus_bytes(dut)
     dtypes = get_valid_dtypes(N)
     num_iterations = 40
 
@@ -262,7 +273,7 @@ async def test_transpose_buffer_out_of_order(dut):
     cocotb.start_soon(Clock(dut.clock, 10, unit="ns").start())
     await reset_dut(dut)
 
-    N = 16
+    N = detect_bus_bytes(dut)
     dtypes = get_valid_dtypes(N)
     num_iterations = 40
 
@@ -310,7 +321,7 @@ async def test_transpose_buffer_memcopy(dut):
     cocotb.start_soon(Clock(dut.clock, 10, unit="ns").start())
     await reset_dut(dut)
 
-    N = 16
+    N = detect_bus_bytes(dut)
     for s in [1, 2, N // 2, N]:
         orders = [list(range(s))]  # in-order
         if s > 1:
@@ -320,17 +331,17 @@ async def test_transpose_buffer_memcopy(dut):
             random.shuffle(shuf)
             orders.append(shuf)  # random on top
 
-    for order in orders:
-        x = np.random.randint(0, 256, size=(1, s, N), dtype=np.uint8)
-        expected = x.transpose(1, 0, 2)
+        for order in orders:
+            x = np.random.randint(0, 256, size=(1, s, N), dtype=np.uint8)
+            expected = x.transpose(1, 0, 2)
 
-        dut._log.info(f"[s={s:2d}] write order={order}")
-        result = await transpose_raw(dut, x, N, elem_size=N, order=order)
+            dut._log.info(f"[s={s:2d}] write order={order}")
+            result = await transpose_raw(dut, x, N, elem_size=N, order=order)
 
-        np.testing.assert_array_equal(
-            result,
-            expected,
-            err_msg=f"memcopy mismatch at s={s}, order={order}",
-        )
+            np.testing.assert_array_equal(
+                result,
+                expected,
+                err_msg=f"memcopy mismatch at s={s}, order={order}",
+            )
 
     dut._log.info("=== test_transpose_buffer_memcopy PASSED ===")

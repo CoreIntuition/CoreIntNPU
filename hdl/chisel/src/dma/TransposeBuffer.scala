@@ -99,10 +99,14 @@ class TransposeBuffer(p: TLULParameters) extends Module {
     0.U,
     Mux(draining && io.out.fire, drainBeatCount + 1.U, drainBeatCount)
   )
+  // Incoming row is asserted < reg_cfg.s <= N, so the low gMax = log2Ceil(N)
+  // bits address all N entries without dynamic-index width mismatch warnings.
+  val rowIdx = io.in.bits.row(gMax - 1, 0)
+
   scoreboard := Mux(
     io.cfg.fire,
     0.U,
-    Mux(io.in.fire, scoreboard | UIntToOH(io.in.bits.row, N), scoreboard)
+    Mux(io.in.fire, scoreboard | UIntToOH(rowIdx, N), scoreboard)
   )
 
   assert(
@@ -118,7 +122,7 @@ class TransposeBuffer(p: TLULParameters) extends Module {
     "Incoming row must be less than stride s"
   )
   assert(
-    !io.in.fire || !scoreboard(io.in.bits.row),
+    !io.in.fire || !scoreboard(rowIdx),
     "Duplicate row index received at write port"
   )
 
@@ -175,7 +179,7 @@ class TransposeBuffer(p: TLULParameters) extends Module {
     ((srcCandidate(reg_cfg.j)(b) << reg_cfg.E) | t_rt(b))(gMax - 1, 0)
   }
 
-  val memAddr = io.in.bits.row
+  val memAddr = rowIdx
 
   for (b <- 0 until N) {
     banks(b)(memAddr) := Mux(io.in.fire, io.in.bits.data(src_b(b)), banks(b)(memAddr))
@@ -268,5 +272,10 @@ import common.ChiselEmitter
 
 object TransposeBufferEmitter extends App {
   val tlul_p = new TLULParameters(dataBits = 128, addrBits = 32, idBits = 6)
+  ChiselEmitter.emit(new TransposeBuffer(tlul_p), args)
+}
+
+object TransposeBuffer256Emitter extends App {
+  val tlul_p = new TLULParameters(dataBits = 256, addrBits = 32, idBits = 7)
   ChiselEmitter.emit(new TransposeBuffer(tlul_p), args)
 }
