@@ -116,3 +116,9 @@ object DmaCoreEmitter extends App {
   val tlul_p = new TLULParameters(dataBits = 128, addrBits = 32, idBits = 6)
   ChiselEmitter.emit(new DmaCore(deviceP = tlul_p, hostP = tlul_p), args)
 }
+
+object DmaCore256Emitter extends App {
+  // 256-bit DMA: sWidth(32) = 6 engine source bits + 1 arbiter bit = 7 host ID bits.
+  val tlul_p = new TLULParameters(dataBits = 256, addrBits = 32, idBits = 7)
+  ChiselEmitter.emit(new DmaCore(deviceP = tlul_p, hostP = tlul_p), args)
+}

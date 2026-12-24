@@ -97,6 +97,54 @@ coreintnpu_add_cocotb_verilator_model(
   EXCLUDE_FROM_ALL
 )
 
+coreintnpu_add_chisel_verilog(
+  NAME dma_core_256_sim_sv
+  EMIT_CLASS dma.DmaCore256Emitter
+  OUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/dma256"
+  OUTPUTS DmaCore.sv
+)
+
+coreintnpu_add_cocotb_verilator_model(
+  NAME dma_core_256_cocotb_model
+  HDL_TOPLEVEL DmaCore
+  VERILOG_SRCS "${CMAKE_CURRENT_BINARY_DIR}/dma256/DmaCore.sv"
+  VOPTS ${_COCOTB_COMMON_VERILATOR_OPTS}
+  DEPENDS dma_core_256_sim_sv
+  EXCLUDE_FROM_ALL
+)
+
+coreintnpu_add_chisel_verilog(
+  NAME transpose_buffer_sim_sv
+  EMIT_CLASS dma.TransposeBufferEmitter
+  OUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/transpose_buffer"
+  OUTPUTS TransposeBuffer.sv
+)
+
+coreintnpu_add_cocotb_verilator_model(
+  NAME transpose_buffer_cocotb_model
+  HDL_TOPLEVEL TransposeBuffer
+  VERILOG_SRCS "${CMAKE_CURRENT_BINARY_DIR}/transpose_buffer/TransposeBuffer.sv"
+  VOPTS ${_COCOTB_COMMON_VERILATOR_OPTS}
+  DEPENDS transpose_buffer_sim_sv
+  EXCLUDE_FROM_ALL
+)
+
+coreintnpu_add_chisel_verilog(
+  NAME transpose_buffer_256_sim_sv
+  EMIT_CLASS dma.TransposeBuffer256Emitter
+  OUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/transpose_buffer_256"
+  OUTPUTS TransposeBuffer.sv
+)
+
+coreintnpu_add_cocotb_verilator_model(
+  NAME transpose_buffer_256_cocotb_model
+  HDL_TOPLEVEL TransposeBuffer
+  VERILOG_SRCS "${CMAKE_CURRENT_BINARY_DIR}/transpose_buffer_256/TransposeBuffer.sv"
+  VOPTS ${_COCOTB_COMMON_VERILATOR_OPTS}
+  DEPENDS transpose_buffer_256_sim_sv
+  EXCLUDE_FROM_ALL
+)
+
 # ==============================================================================
 # Nightly Firmware Programs (EXCLUDE_FROM_ALL; aggregated in coreintnpu_nightly_cocotb_deps)
 # ==============================================================================
@@ -169,6 +217,9 @@ add_custom_target(coreintnpu_nightly_cocotb_deps
   DEPENDS
     core_mini_axi_cocotb_model
     dma_core_cocotb_model
+    dma_core_256_cocotb_model
+    transpose_buffer_cocotb_model
+    transpose_buffer_256_cocotb_model
     vme_core_mini_axi_cocotb_model
     ${_NIGHTLY_FW_TARGETS}
 )
@@ -181,6 +232,10 @@ add_custom_target(coreintnpu_nightly_cocotb_deps
 foreach(_dma_tc
     test_dma_failed_first_read_no_put
     test_dma_bypass_bus_error
+    test_dma_put_bus_error_recovery
+    test_dma_nonresponse_read_hang_recovery
+    test_dma_nonresponse_write_hang_recovery
+    test_dma_nonresponse_deint_hang_recovery
     test_dma_submit_backpressure
     test_dma_queue_back_to_back
     test_dma_queue_error_flush
@@ -196,6 +251,56 @@ foreach(_dma_tc
     MODEL dma_core_cocotb_model
     TEST_MODULE test_dma_core
     TESTCASE "${_dma_tc}"
+    SEED 42
+    PYTHONPATH "${CMAKE_CURRENT_SOURCE_DIR}/dma"
+    NIGHTLY
+    LABELS "dma"
+  )
+endforeach()
+
+# --- 256-bit DMA non-response hang recovery and AXI latency characterization ---
+foreach(_dma256_tc
+    test_dma_nonresponse_read_hang_recovery
+    test_dma_nonresponse_write_hang_recovery
+    test_dma_nonresponse_deint_hang_recovery
+    test_dma_put_bus_error_recovery
+    test_dma_axi_latency_4k_copy
+)
+  string(REPLACE "test_dma_" "test_dma256_" _dma256_name "${_dma256_tc}")
+  coreintnpu_add_cocotb_test(
+    NAME "tests/cocotb/dma/${_dma256_name}"
+    MODEL dma_core_256_cocotb_model
+    TEST_MODULE test_dma_core
+    TESTCASE "${_dma256_tc}"
+    SEED 42
+    PYTHONPATH "${CMAKE_CURRENT_SOURCE_DIR}/dma"
+    NIGHTLY
+    LABELS "dma"
+  )
+endforeach()
+
+# --- DMA TransposeBuffer (128-bit and 256-bit) ---
+foreach(_tb_tc
+    test_transpose_buffer_randomized
+    test_transpose_buffer_out_of_order
+    test_transpose_buffer_memcopy
+)
+  coreintnpu_add_cocotb_test(
+    NAME "tests/cocotb/dma/${_tb_tc}"
+    MODEL transpose_buffer_cocotb_model
+    TEST_MODULE test_transpose_buffer
+    TESTCASE "${_tb_tc}"
+    SEED 42
+    PYTHONPATH "${CMAKE_CURRENT_SOURCE_DIR}/dma"
+    NIGHTLY
+    LABELS "dma"
+  )
+  string(REPLACE "test_transpose_buffer_" "test_transpose_buffer_256_" _tb256_name "${_tb_tc}")
+  coreintnpu_add_cocotb_test(
+    NAME "tests/cocotb/dma/${_tb256_name}"
+    MODEL transpose_buffer_256_cocotb_model
+    TEST_MODULE test_transpose_buffer
+    TESTCASE "${_tb_tc}"
     SEED 42
     PYTHONPATH "${CMAKE_CURRENT_SOURCE_DIR}/dma"
     NIGHTLY
