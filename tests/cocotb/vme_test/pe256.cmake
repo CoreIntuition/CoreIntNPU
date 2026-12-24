@@ -1,7 +1,48 @@
 # Copyright 2026 CoreIntuition
 # SPDX-License-Identifier: Apache-2.0
 
-# Opt in with a matching CoreIntNPU compiler checkout and build.
+set(_pe_src "${CMAKE_CURRENT_LIST_DIR}")
+set(_pe_out "${CMAKE_CURRENT_BINARY_DIR}/vme_test")
+
+# 256-PE full-core ISA verification suite (does not require iree-compile, only
+# the VLEN=256 MPACT build and 256-PE Verilator Cocotb model).
+if(TARGET coreintnpu_v2_sim_pybind AND COREINTNPU_MPACT_VLEN STREQUAL "256")
+  add_custom_target(pe256_firmware)
+  add_custom_target(pe256_check_deps
+    DEPENDS pe256_firmware vme_pe256_cocotb_model coreintnpu_v2_sim_pybind)
+
+  coreintnpu_add_firmware_binary(
+    NAME "pe256_isa_test"
+    SRCS "${_pe_src}/pe256_isa_test.cc"
+    INCLUDES "${_pe_src}"
+    COPTS "-Os"
+    STACK_BYTES 2048
+    OUT_DIR "${_pe_out}" OUT_ELF_VAR _pe256_isa_elf
+    EXCLUDE_FROM_ALL)
+  add_dependencies(pe256_firmware pe256_isa_test_fw)
+
+  foreach(_isa_tc IN ITEMS
+      pe256_isa_bf16_fflags
+      pe256_isa_exceptions
+      pe256_isa_punning_mask
+      pe256_isa_misaligned)
+    set(_isa_test "tests/cocotb/vme_test/${_isa_tc}")
+    coreintnpu_add_cocotb_test(
+      NAME "${_isa_test}_rtl" MODEL vme_pe256_cocotb_model
+      TEST_MODULE pe256_isa_test TESTCASE "${_isa_tc}" SEED 42
+      PYTHONPATH "${_pe_src}" NIGHTLY LABELS "pe256")
+    set_tests_properties("${_isa_test}_rtl" PROPERTIES
+      ENVIRONMENT "PE256_ISA_ELF=${_pe256_isa_elf}"
+      RESOURCE_LOCK pe256_model)
+    add_test(NAME "${_isa_test}_mpact"
+      COMMAND "${Python3_EXECUTABLE}" "${_pe_src}/pe256_isa_test.py" --testcase "${_isa_tc}")
+    set_tests_properties("${_isa_test}_mpact" PROPERTIES
+      ENVIRONMENT "PE256_ISA_ELF=${_pe256_isa_elf};PYTHONPATH=${COREINTNPU_V2_SIM_PYBIND_DIR}:${CMAKE_SOURCE_DIR}/sw/coreintnpu_sim:${CMAKE_SOURCE_DIR}:${CMAKE_SOURCE_DIR}/cmake/python_shims"
+      LABELS "nightly;pe256" TIMEOUT 60)
+  endforeach()
+endif()
+
+# Opt in with a matching CoreIntNPU compiler checkout and build for IREE GEMM tests.
 set(COREINTNPU_PE256_COMPILER_DIR "" CACHE PATH "CoreIntNPU compiler checkout")
 if(NOT COREINTNPU_PE256_COMPILER_DIR)
   return()
@@ -12,12 +53,7 @@ endif()
 set(COREINTNPU_PE256_IREE_COMPILE
     "${COREINTNPU_PE256_COMPILER_DIR}/build/dev/third_party/iree/tools/iree-compile"
     CACHE FILEPATH "Zvt v0.5 iree-compile")
-set(_pe_src "${CMAKE_CURRENT_LIST_DIR}")
-set(_pe_out "${CMAKE_CURRENT_BINARY_DIR}/vme_test")
 set(_iree_include "${COREINTNPU_PE256_COMPILER_DIR}/third_party/iree/runtime/src")
-add_custom_target(pe256_firmware)
-add_custom_target(pe256_check_deps
-  DEPENDS pe256_firmware vme_pe256_cocotb_model coreintnpu_v2_sim_pybind)
 
 function(pe256_gemm kind m n k)
   set(name "pe256_${kind}_${m}x${n}x${k}")
