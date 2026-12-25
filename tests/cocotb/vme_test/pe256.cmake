@@ -20,6 +20,7 @@ if(TARGET coreintnpu_v2_sim_pybind AND COREINTNPU_MPACT_VLEN STREQUAL "256")
     OUT_DIR "${_pe_out}" OUT_ELF_VAR _pe256_isa_elf
     EXCLUDE_FROM_ALL)
   add_dependencies(pe256_firmware pe256_isa_test_fw)
+  set(COREINTNPU_PE256_ISA_ELF "${_pe256_isa_elf}" CACHE INTERNAL "")
 
   foreach(_isa_tc IN ITEMS
       pe256_isa_bf16_fflags
@@ -42,7 +43,7 @@ if(TARGET coreintnpu_v2_sim_pybind AND COREINTNPU_MPACT_VLEN STREQUAL "256")
   endforeach()
 endif()
 
-# Opt in with a matching CoreIntNPU compiler checkout and build for IREE GEMM tests.
+# Opt in with a matching CoreIntNPU compiler checkout and build for IREE GEMM/conv/epilogue tests.
 set(COREINTNPU_PE256_COMPILER_DIR "" CACHE PATH "CoreIntNPU compiler checkout")
 if(NOT COREINTNPU_PE256_COMPILER_DIR)
   return()
@@ -55,11 +56,23 @@ set(COREINTNPU_PE256_IREE_COMPILE
     CACHE FILEPATH "Zvt v0.5 iree-compile")
 set(_iree_include "${COREINTNPU_PE256_COMPILER_DIR}/third_party/iree/runtime/src")
 
+set(_pe256_kernel_entries "")
+
 function(pe256_gemm kind m n k)
   set(name "pe256_${kind}_${m}x${n}x${k}")
   set(obj "${_pe_out}/${name}.o")
+  set(extra_copts "")
   if(kind STREQUAL "bf16")
     set(bytes 2)
+  elseif(kind STREQUAL "i8requant")
+    set(bytes 1)
+    set(extra_copts "-DKERNEL_I8REQUANT=1")
+  elseif(kind STREQUAL "i8conv3x3")
+    set(bytes 1)
+    set(extra_copts "-DKERNEL_I8CONV3X3=1")
+  elseif(kind STREQUAL "bf16sigmoid")
+    set(bytes 2)
+    set(extra_copts "-DKERNEL_BF16SIGMOID=1")
   else()
     set(bytes 1)
   endif()
@@ -75,11 +88,13 @@ function(pe256_gemm kind m n k)
     OBJECTS "${obj}"
     INCLUDES "${_iree_include}"
     DEPENDS "${_iree_include}/iree/hal/local/executable_library.h"
-    COPTS "-DM=${m}" "-DN=${n}" "-DK=${k}" "-DELEMENT_BYTES=${bytes}"
+    COPTS "-DM=${m}" "-DN=${n}" "-DK=${k}" "-DELEMENT_BYTES=${bytes}" ${extra_copts}
     STACK_BYTES 1024
     OUT_DIR "${_pe_out}" OUT_ELF_VAR elf
     EXCLUDE_FROM_ALL)
   add_dependencies(pe256_firmware "${name}_fw")
+  list(APPEND _pe256_kernel_entries "${name}|${elf}")
+  set(_pe256_kernel_entries "${_pe256_kernel_entries}" PARENT_SCOPE)
   set(test "tests/cocotb/vme_test/${name}")
   coreintnpu_add_cocotb_test(
     NAME "${test}_rtl" MODEL vme_pe256_cocotb_model
@@ -98,6 +113,12 @@ foreach(kind IN ITEMS i8 bf16)
   pe256_gemm(${kind} 32 32 13)
   pe256_gemm(${kind} 16 16 7)
   pe256_gemm(${kind} 31 33 65)
+  pe256_gemm(${kind} 32 64 64)
 endforeach()
 pe256_gemm(i8 64 64 64)
 pe256_gemm(i8 64 16 256)
+pe256_gemm(i8requant 32 32 64)
+pe256_gemm(i8conv3x3 8 32 32)
+pe256_gemm(bf16sigmoid 32 32 64)
+
+set(COREINTNPU_PE256_KERNEL_ENTRIES "${_pe256_kernel_entries}" CACHE INTERNAL "")

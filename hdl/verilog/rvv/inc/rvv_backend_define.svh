@@ -208,7 +208,10 @@
   `define TE                  (`VLEN/8)
 
 // PROCESS_DELAY = (1/`COMPRATIO)
-  `ifdef ZVT_MAXCOMPUTING
+  `ifdef ZVT_PE512
+    `define COMPRATIO         1/2
+    `define PROCESS_DELAY     2
+  `elsif ZVT_MAXCOMPUTING
     `define COMPRATIO         1/4
     `define PROCESS_DELAY     4
   `else       
