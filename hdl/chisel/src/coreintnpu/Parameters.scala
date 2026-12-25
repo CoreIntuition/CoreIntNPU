@@ -187,6 +187,7 @@ class Parameters(var m: Seq[MemoryRegion] = Seq(), val hartId: Int = 0, var xlen
 
   // Enable VME (Zvt) non-tile state and mset* instructions. Requires enableRvv.
   var enableVme           = false
+  var enableZvtPe512      = false
   val vmeTeRatio          = 8
   def vmeTe: Int          = { rvvVlen / vmeTeRatio }
   val vmeSubtileBytes     = 16
@@ -303,6 +304,7 @@ class Parameters(var m: Seq[MemoryRegion] = Seq(), val hartId: Int = 0, var xlen
     newP.enableRvv = this.enableRvv
     newP.rvvVlen = this.rvvVlen
     newP.enableVme = this.enableVme
+    newP.enableZvtPe512 = this.enableZvtPe512
     newP.enableFloat = this.enableFloat
     newP.enableZfbfmin = this.enableZfbfmin
     newP.enableVectorBf16 = this.enableVectorBf16

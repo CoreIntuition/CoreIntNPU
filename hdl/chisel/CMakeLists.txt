@@ -136,6 +136,26 @@ coreintnpu_add_chisel_verilog(
 set(COREINTNPU_VME_PE256_DIR "${_SIM_OUT_DIR}/vme_pe256" CACHE INTERNAL "")
 
 coreintnpu_add_chisel_verilog(
+  NAME vme_pe512_sim_sv
+  EMIT_CLASS coreintnpu.EmitCore
+  OUT_DIR "${_SIM_OUT_DIR}/vme_pe512"
+  OUTPUTS VmeCoreMiniAxi.sv VVmeCoreMiniAxi_parameters.h VVmeCoreMiniAxi_parameters.json
+  GEN_FLAGS
+    "--moduleName=VmeCoreMini"
+    "--rvvVlen=256"
+    "--fetchDataBits=256"
+    "--lsuDataBits=256"
+    "--enableRvv=True"
+    "--enableFloat=True"
+    "--enableZfbfmin=True"
+    "--enableVectorBf16=True"
+    "--enableVme=True"
+    "--enableZvtPe512=True"
+    "--useAxi"
+)
+set(COREINTNPU_VME_PE512_DIR "${_SIM_OUT_DIR}/vme_pe512" CACHE INTERNAL "")
+
+coreintnpu_add_chisel_verilog(
   NAME vme_core_mini_axi_sim_sv
   EMIT_CLASS coreintnpu.EmitCore
   OUT_DIR "${_SIM_OUT_DIR}/vme_core_mini_axi"

@@ -107,6 +107,8 @@ object EmitCore extends App {
       p.enableDma = arg.split("=")(1).toBoolean
     } else if (arg.startsWith("--enableVme")) {
       p.enableVme = arg.split("=")(1).toBoolean
+    } else if (arg.startsWith("--enableZvtPe512")) {
+      p.enableZvtPe512 = arg.split("=")(1).toBoolean
     } else if (arg.startsWith("--enableFloat")) {
       p.enableFloat = arg.split("=")(1).toBoolean
     } else if (arg.startsWith("--enableZfbfmin")) {
@@ -142,6 +144,10 @@ object EmitCore extends App {
   }
   require(!(useAxi && useTlul))
   require(!p.enableVme || p.enableRvv, "--enableVme requires --enableRvv=True")
+  require(
+    !p.enableZvtPe512 || (p.enableVme && p.rvvVlen == 256),
+    "--enableZvtPe512 requires --enableVme=True and --rvvVlen=256"
+  )
   require(
     !p.enableRvv || p.rvvVlen <= p.lsuDataBits,
     "The vector register width must fit in one LSU beat"
@@ -219,7 +225,11 @@ object EmitCore extends App {
   }
   if (p.enableVme) {
     defines += "+define+ZVT_ON"
-    if (p.rvvVlen == 256) defines += "+define+ZVT_MAXCOMPUTING"
+    if (p.enableZvtPe512) {
+      defines += "+define+ZVT_PE512"
+    } else if (p.rvvVlen == 256) {
+      defines += "+define+ZVT_MAXCOMPUTING"
+    }
     defines += "+define+ZVTBF16FMM_ON"
     defines += "+define+ZVTI16I32MM_ON"
   }
