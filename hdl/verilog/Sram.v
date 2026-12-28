@@ -272,6 +272,17 @@ module Sram #(
         .clk(clock),
         .ce_in(enable)
     );
+  end else if (NUM_ENTRIES == 128) begin
+    // ASAP7 ORFS ships fakeram_256x128 (no 128x128); tie MSB address low as
+    // a conservative area/power proxy for 256-bit-fetch 8 KiB ITCM banks.
+    fakeram_256x128 u_sram (
+        .rd_out(rdata),
+        .addr_in({1'b0, addr}),
+        .we_in(write & (|wmask)),
+        .wd_in(wdata),
+        .clk(clock),
+        .ce_in(enable)
+    );
   end else begin
     initial begin
       $error("Unsupported SRAM size for ASAP7: %d", NUM_ENTRIES);
