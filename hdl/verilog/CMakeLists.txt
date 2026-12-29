@@ -27,6 +27,24 @@ target_include_directories(sram_backdoor PUBLIC
 add_dependencies(sram_backdoor coreintnpu_verilator_external)
 
 if(COREINTNPU_BUILD_TESTS)
+  if(COREINTNPU_ENABLE_CHISEL)
+    # Elaborate both VLEN=256 controllers even when co-verification firmware
+    # is disabled. Multiple continuous drivers must fail the default CI suite.
+    foreach(mode IN ITEMS ZVT_MAXCOMPUTING ZVT_PE512)
+      set(test_name "hdl/verilog/rvv/zvt_ctrl_lint_${mode}")
+      add_test(NAME "${test_name}"
+        COMMAND "${COREINTNPU_VERILATOR_BIN}" --lint-only --top-module zvt_ctrl
+          -Wno-fatal -Werror-MULTIDRIVEN -Wno-WIDTH -Wno-CASEINCOMPLETE
+          -DUSE_GENERIC -DVLEN_256 -DDISPATCH3 -DZVE32F_ON -DZVT_ON "-D${mode}"
+          -DZVTBF16FMM_ON -DZVTI16I32MM_ON -Iinc "-I${COREINTNPU_COMMON_CELLS_DIR}/include"
+          -y common -y design/Zvt -y "${COREINTNPU_COMMON_CELLS_DIR}/src" -y "${COREINTNPU_CVFPU_DIR}/src"
+          "${COREINTNPU_COMMON_CELLS_DIR}/src/cf_math_pkg.sv"
+          "${COREINTNPU_CVFPU_DIR}/src/fpnew_pkg.sv" design/Zvt/zvt_ctrl.sv
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/rvv")
+      set_tests_properties("${test_name}" PROPERTIES LABELS "ci;lint" TIMEOUT 60)
+    endforeach()
+  endif()
+
   coreintnpu_add_verilator_library(
     NAME sram_test_harness_verilator
     MODULE_TOP SramTestHarness

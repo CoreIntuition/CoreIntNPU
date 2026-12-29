@@ -54,6 +54,12 @@ endif()
 set(COREINTNPU_PE256_IREE_COMPILE
     "${COREINTNPU_PE256_COMPILER_DIR}/build/dev/third_party/iree/tools/iree-compile"
     CACHE FILEPATH "Zvt v0.5 iree-compile")
+# A shared-library rebuild can change codegen without relinking the driver.
+get_filename_component(_iree_tools "${COREINTNPU_PE256_IREE_COMPILE}" DIRECTORY)
+set(_iree_codegen_deps "${COREINTNPU_PE256_IREE_COMPILE}")
+if(EXISTS "${_iree_tools}/../lib/libIREECompiler.so")
+  list(APPEND _iree_codegen_deps "${_iree_tools}/../lib/libIREECompiler.so")
+endif()
 set(_iree_include "${COREINTNPU_PE256_COMPILER_DIR}/third_party/iree/runtime/src")
 
 set(_pe256_kernel_entries "")
@@ -80,7 +86,7 @@ function(pe256_gemm kind m n k)
     OUTPUT "${obj}"
     COMMAND "${Python3_EXECUTABLE}" "${_pe_src}/pe256_compile.py"
             "${COREINTNPU_PE256_IREE_COMPILE}" "${obj}" ${kind} ${m} ${n} ${k}
-    DEPENDS "${COREINTNPU_PE256_IREE_COMPILE}" "${_pe_src}/pe256_compile.py"
+    DEPENDS ${_iree_codegen_deps} "${_pe_src}/pe256_compile.py"
     VERBATIM)
   coreintnpu_add_firmware_binary(
     NAME "${name}"
