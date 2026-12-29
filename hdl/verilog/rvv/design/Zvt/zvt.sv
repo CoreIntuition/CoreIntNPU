@@ -62,6 +62,14 @@ module zvt (
   output logic                    zvtBusy;
 
 // -------------- code start --------------------
+`ifdef SYNTHESIS
+  `ifdef RVVI_ON
+    if (1) begin : chk_no_rvvi_in_synthesis
+      $fatal(1, "ZVT SYNTHESIS ERROR: RVVI_ON must not be defined during synthesis (adds ~328k verification-only FFs to store_mt_info).");
+    end
+  `endif
+`endif
+
   // VME2LSU
   logic                 vmelsuVld;
   UOP_VME2LSU_t         vmelsu;
@@ -96,6 +104,9 @@ module zvt (
   logic [`NUM_BLK-1:0][`NUM_BLKPORT-1:0][$clog2(`NUM_MT)-1:0]       writeMtIdx;
   logic [`NUM_BLK-1:0][`NUM_BLKPORT-1:0][$clog2(`NUM_SUBTILE)-1:0]  writeSubIdx;
   logic [`NUM_BLK-1:0][`NUM_BLKPORT-1:0][`SUBTILE_SIZE*8-1:0]       writeData;  
+  logic                                                             mtModeMvlsuRd;
+  logic                                                             mtModeMvlsuWr;
+  logic                                                             mtModeZero;
   // Retire Info
   logic                 rtCmdVld;
   VME_RTCMD_t           rtCmd;
@@ -145,6 +156,9 @@ module zvt (
     .writeMtIdx       (writeMtIdx),
     .writeSubIdx      (writeSubIdx),
     .writeData        (writeData),
+    .mtModeMvlsuRd    (mtModeMvlsuRd),
+    .mtModeMvlsuWr    (mtModeMvlsuWr),
+    .mtModeZero       (mtModeZero),
     .rtCmdVld         (rtCmdVld),
     .rtCmd            (rtCmd),
     .rtCmdRdy         (rtCmdRdy),
@@ -528,7 +542,10 @@ module zvt (
     .writeEn        (writeEn), 
     .writeMtIdx     (writeMtIdx),
     .writeSubIdx    (writeSubIdx),
-    .writeData      (writeData) 
+    .writeData      (writeData),
+    .mtModeMvlsuRd  (mtModeMvlsuRd),
+    .mtModeMvlsuWr  (mtModeMvlsuWr),
+    .mtModeZero     (mtModeZero)
   );
   
   // res info queue of each block

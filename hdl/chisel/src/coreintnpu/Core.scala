@@ -218,7 +218,9 @@ object EmitCore extends App {
   val defines = collection.mutable.ArrayBuffer[String]()
   if (p.enableRvv) {
     defines += s"+define+VLEN_${p.rvvVlen}"
-    defines += "+define+TB_SUPPORT"
+    if (p.enableVerification) {
+      defines += "+define+TB_SUPPORT"
+    }
     if (p.enableFloat) {
       defines += "+define+ZVE32F_ON"
     }
