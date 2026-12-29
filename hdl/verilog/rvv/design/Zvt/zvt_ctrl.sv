@@ -37,6 +37,9 @@ module zvt_ctrl (
   writeMtIdx,
   writeSubIdx,
   writeData,  
+  mtModeMvlsuRd,
+  mtModeMvlsuWr,
+  mtModeZero,
   rtCmdVld,
   rtCmd,
   rtCmdRdy,
@@ -79,6 +82,10 @@ module zvt_ctrl (
   input  logic [`NUM_BLK-1:0][`NUM_BLKPORT-1:0][$clog2(`NUM_MT)-1:0]      peWriteMtIdx;
   input  logic [`NUM_BLK-1:0][`NUM_BLKPORT-1:0][$clog2(`NUM_SUBTILE)-1:0] peWriteSubIdx;
   input  logic [`NUM_BLK-1:0][`NUM_BLKPORT-1:0][`SUBTILE_SIZE*8-1:0]      peWriteData;  
+  assign mtModeMvlsuRd = isMv2Rvv || isStore;
+  assign mtModeMvlsuWr = isMv2Vme || isLoad;
+  assign mtModeZero    = isZero;
+
   // MT accessing
   output logic [`NUM_BLK-1:0][`NUM_BLKPORT-1:0][$clog2(`NUM_MT)-1:0]      readMtIdx;
   output logic [`NUM_BLK-1:0][`NUM_BLKPORT-1:0][$clog2(`NUM_SUBTILE)-1:0] readSubIdx;
@@ -87,6 +94,10 @@ module zvt_ctrl (
   output logic [`NUM_BLK-1:0][`NUM_BLKPORT-1:0][$clog2(`NUM_MT)-1:0]      writeMtIdx;
   output logic [`NUM_BLK-1:0][`NUM_BLKPORT-1:0][$clog2(`NUM_SUBTILE)-1:0] writeSubIdx;
   output logic [`NUM_BLK-1:0][`NUM_BLKPORT-1:0][`SUBTILE_SIZE*8-1:0]      writeData;  
+  // MT access mode flags (mutually exclusive; all 0 = PE array mode)
+  output logic                                                            mtModeMvlsuRd;
+  output logic                                                            mtModeMvlsuWr;
+  output logic                                                            mtModeZero;
   // Retire Cmd 
   output logic                      rtCmdVld;
   output VME_RTCMD_t                rtCmd;
@@ -627,6 +638,10 @@ module zvt_ctrl (
   end
 `endif
 
+
+  assign mtModeMvlsuRd = isMv2Rvv || isStore;
+  assign mtModeMvlsuWr = isMv2Vme || isLoad;
+  assign mtModeZero    = isZero;
 
   // MT accessing
 `ifdef TB_SUPPORT

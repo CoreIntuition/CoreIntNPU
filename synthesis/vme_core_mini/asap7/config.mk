@@ -25,10 +25,9 @@ ifeq ($(PE_CONFIG),512)
 else
   _ZVT_PE_DEFINE             := -DZVT_MAXCOMPUTING=1
 endif
-# NOTE: Do NOT pass -DTB_SUPPORT=1 here — rvv_backend_define.svh implicitly
-# defines RVVI_ON when TB_SUPPORT is set, adding ~328k verification-only FFs
-# (~0.220 mm^2) to zvt.sv store_mt_info FIFOs.
-export VERILOG_DEFINES        = -DVLEN_256=1 -DZVE32F_ON=1 -DZVFBFWMA_ON=1 -DZVT_ON=1 $(_ZVT_PE_DEFINE) -DZVTBF16FMM_ON=1 -DZVTI16I32MM_ON=1 -DUSE_ASAP7=1 -DCOREINTNPU_STRUCTURAL_DATAPATH=1
+# NOTE: Do NOT pass -DTB_SUPPORT=1 or -DRVVI_ON=1 here — -DSYNTHESIS=1 guards
+# rvv_backend_define.svh and zvt.sv against synthesizing ~328k RVVI verification FFs.
+export VERILOG_DEFINES        = -DSYNTHESIS=1 -DVLEN_256=1 -DZVE32F_ON=1 -DZVFBFWMA_ON=1 -DZVT_ON=1 $(_ZVT_PE_DEFINE) -DZVTBF16FMM_ON=1 -DZVTI16I32MM_ON=1 -DUSE_ASAP7=1 -DCOREINTNPU_STRUCTURAL_DATAPATH=1
 
 export SYNTH_HIERARCHICAL      = 0
 export SYNTH_ARGS              = -noshare

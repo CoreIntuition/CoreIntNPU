@@ -691,11 +691,14 @@ class LsuSuperSlot(p: Parameters) extends Module {
   val windowSizeStrict       = math.min(windowSizeNormal, p.lsuStrictWindowBytes)
   val windowIndexWidthNormal = log2Ceil(windowSizeNormal)
   val windowIndexWidthStrict = log2Ceil(windowSizeStrict)
+  val enableAlignedForward   = p.enableRvv && p.rvvVlen == 256 && p.lsuDataBits == p.rvvVlen
+  val fullGroupBeatWidth     = log2Ceil(math.max(2, nCells / p.lsuDataBytes))
 
   class BookkeepingEntry extends Bundle {
-    val addr      = UInt(p.lsuAddrBits.W)
-    val mask      = UInt(nCells.W)
-    val cellIndex = Option.when(p.enableRvv)(UInt(ctrWidth.W))
+    val addr          = UInt(p.lsuAddrBits.W)
+    val mask          = UInt(nCells.W)
+    val cellIndex     = Option.when(p.enableRvv)(UInt(ctrWidth.W))
+    val fullGroupBeat = Option.when(enableAlignedForward)(Valid(UInt(fullGroupBeatWidth.W)))
   }
 
   class WritebackReq extends Bundle {
@@ -1112,7 +1115,8 @@ class LsuSuperSlot(p: Parameters) extends Module {
       respData: Vec[UInt],
       respMask: UInt,
       forwarded: Bool,
-      writebacks: UInt,
+      writebackFire: Bool,
+      writebacksMask: UInt,
       leadWindow: Vec[LsuCell],
       vectorData: Option[ValidIO[Rvv2Lsu]],
       vmeData: Option[ValidIO[Vme2Lsu]]
@@ -1226,7 +1230,8 @@ class LsuSuperSlot(p: Parameters) extends Module {
           )
         }
         .asUInt
-      val cellWriteback     = Mux(skipWriteback, cellAcceptResp, writebacks)
+      val gatedWritebacks   = Mux(writebackFire, writebacksMask, 0.U)
+      val cellWriteback     = Mux(skipWriteback, cellAcceptResp, gatedWritebacks)
       val cellVectorIndices = Option.when(p.enableRvv) {
         VecInit.tabulate(nCells) { i =>
           MuxUpTo1H(
@@ -1307,13 +1312,27 @@ class LsuSuperSlot(p: Parameters) extends Module {
           wb = cellWriteback(i)
         )
       }
-      val allCellsDone = VecInit
+      // Factor late writebackFire (which depends on busResp / vectorWriteback.ready)
+      // out of the nCells-wide AND reduction tree so both candidates are evaluated
+      // in parallel from registered state alone.
+      val allCellsAlreadyDone = cells.forall(_.state === LsuCellState.DONE)
+      val allCellsDoneIfWb    = VecInit
         .tabulate(nCells) { i =>
           cells(i).state === LsuCellState.DONE ||
-          cellWriteback(i)
-          // We don't need to worry about invalidate because it doesn't skip WB.
+          writebacksMask(i)
         }
         .reduce(_ && _)
+      val allCellsDoneSkipWb = VecInit
+        .tabulate(nCells) { i =>
+          cells(i).state === LsuCellState.DONE ||
+          cellAcceptResp(i)
+        }
+        .reduce(_ && _)
+      val allCellsDone = Mux(
+        skipWriteback,
+        allCellsDoneSkipWb,
+        Mux(writebackFire, allCellsDoneIfWb, allCellsAlreadyDone)
+      )
 
       val nextRowAddrCandidates = VecInit.tabulate(windowSizeNormal + 1) { i =>
         val idx         = leadIndex +& i.U
@@ -1389,7 +1408,7 @@ class LsuSuperSlot(p: Parameters) extends Module {
             )
           )
         })
-        val nextWriteback     = curr.writebackActiveCells.valid && writebacks.orR
+        val nextWriteback     = curr.writebackActiveCells.valid && writebackFire && writebacksMask.orR
         val nextWritebackEmul = nextWriteback && curr.writebackSegment.isFull()
         val writebackDone     = nextWritebackEmul && curr.writebackEmul.isFull()
         x.writebackSegment := Mux(
@@ -1906,6 +1925,21 @@ class LsuSuperSlot(p: Parameters) extends Module {
   )
   val stateFromUop = state.fromUop(io.uop.bits)
 
+  // Track whether the active uop is a full, aligned, unmasked unit-stride group
+  // so each bus transaction can carry a compact 3-bit beat index instead of
+  // comparing 256-bit cell bitmasks on the busResp -> vectorWriteback critical path.
+  val fullGroup = if (enableAlignedForward) {
+    val uop = io.uop.bits
+    RegEnable(
+      uop.op === LsuOp.VLOAD_UNIT && !uop.store && !uop.masked.get &&
+        !uop.faultOnlyFirst.get && uop.nfields.get === 0.U &&
+        uop.startCell.get === 0.U && uop.endCell.get === nCells.U &&
+        uop.addr(p.dbusOffsetBits - 1, 0) === 0.U,
+      false.B,
+      io.uop.fire
+    )
+  } else false.B
+
   val bookkeeping = RegInit(VecInit.fill(p.lsuSlotTxidEntries)(0.U.asTypeOf(new BookkeepingEntry)))
   when(txFire) {
     val entry = MakeWireBundle[BookkeepingEntry](
@@ -1914,6 +1948,10 @@ class LsuSuperSlot(p: Parameters) extends Module {
       _.mask -> starts
     )
     entry.cellIndex.foreach(_ := state.leadIndex)
+    entry.fullGroupBeat.foreach { b =>
+      b.valid := fullGroup
+      b.bits  := state.leadIndex(indexWidth - 1, p.dbusOffsetBits)
+    }
     bookkeeping(txOutgoing.bits.txid) := entry
   }
 
@@ -1985,18 +2023,19 @@ class LsuSuperSlot(p: Parameters) extends Module {
   // Forward one aligned register from the response bus. Only full, unmasked
   // unit-stride groups have the same byte order as the bus. An out-of-order
   // response or backpressure leaves the data in the normal cell buffer.
-  val forward = if (p.enableRvv && p.rvvVlen == 256 && p.lsuDataBits == p.rvvVlen) {
-    val uop       = io.uop.bits
-    val fullGroup = RegEnable(
-      uop.op === LsuOp.VLOAD_UNIT && !uop.store && !uop.masked.get &&
-        !uop.faultOnlyFirst.get && uop.nfields.get === 0.U &&
-        uop.startCell.get === 0.U && uop.endCell.get === nCells.U &&
-        uop.addr(p.dbusOffsetBits - 1, 0) === 0.U,
-      false.B,
-      io.uop.fire
-    )
+  // Match via the compact 3-bit beat index stored per txid (instead of the
+  // 256-bit busRespMask === writebacks equality tree) to keep 1 GHz timing margin.
+  val forward = if (enableAlignedForward) {
+    val respBeat = respEntry.fullGroupBeat.get
+    val beatHit  = respBeat.valid && (respBeat.bits === state.vector.get.writebackEmul.curr)
+    when(
+      fullGroup && state.vector.get.writebackActiveCells.valid &&
+        io.busResp.valid && !newFault && !state.faulted
+    ) {
+      assert(beatHit === (busRespMask === writebacks))
+    }
     fullGroup && state.vector.get.writebackActiveCells.valid &&
-    io.busResp.valid && !newFault && !state.faulted && busRespMask === writebacks
+    io.busResp.valid && !newFault && !state.faulted && beatHit
   } else false.B
 
   io.vectorWriteback.foreach { x =>
@@ -2037,16 +2076,12 @@ class LsuSuperSlot(p: Parameters) extends Module {
     respData = respData,
     respMask = busRespMask,
     forwarded = forward && io.vectorWriteback.map(_.fire).getOrElse(false.B),
-    writebacks = Mux(
-      (
-        io.intWriteback.valid ||
-          io.floatWriteback.map(_.valid).getOrElse(false.B) ||
-          io.vectorWriteback.map(_.fire).getOrElse(false.B) ||
-          io.vmeWriteback.map(_.fire).getOrElse(false.B)
-      ),
-      writebacks,
-      0.U
-    ),
+    writebackFire =
+      io.intWriteback.valid ||
+        io.floatWriteback.map(_.valid).getOrElse(false.B) ||
+        io.vectorWriteback.map(_.fire).getOrElse(false.B) ||
+        io.vmeWriteback.map(_.fire).getOrElse(false.B),
+    writebacksMask = writebacks,
     leadWindow = leadWindow,
     vectorData = io.vectorData.map { x =>
       MakeValid(x.valid, x.bits)

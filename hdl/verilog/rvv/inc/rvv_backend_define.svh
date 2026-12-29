@@ -24,8 +24,10 @@
 `define VLENW                   (`VLEN/`WORD_WIDTH)
 
 `ifdef TB_SUPPORT
-  `ifndef RVVI_ON
-    `define RVVI_ON
+  `ifndef SYNTHESIS
+    `ifndef RVVI_ON
+      `define RVVI_ON
+    `endif
   `endif
 `endif
 

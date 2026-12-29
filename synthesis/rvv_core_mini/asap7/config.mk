@@ -26,7 +26,9 @@ export ADDITIONAL_LEFS        = $(PLATFORM_DIR)/lef/fakeram_512x128.lef $(PLATFO
 export ADDITIONAL_LIBS        = $(PLATFORM_DIR)/lib/NLDM/fakeram_512x128.lib $(PLATFORM_DIR)/lib/NLDM/fakeram_2048x128.lib
 
 export SYNTH_HDL_FRONTEND     = slang
-export VERILOG_DEFINES        = -DVLEN_128=1 -DZVE32F_ON=1 -DZVFBFWMA_ON=1 -DTB_SUPPORT=1 -DUSE_ASAP7 -DCOREINTNPU_STRUCTURAL_DATAPATH=1
+# NOTE: Do NOT pass -DTB_SUPPORT=1 or -DRVVI_ON=1 in synthesis configs;
+# -DSYNTHESIS=1 enforces the RVVI_ON guard in rvv_backend_define.svh / zvt.sv.
+export VERILOG_DEFINES        = -DSYNTHESIS=1 -DVLEN_128=1 -DZVE32F_ON=1 -DZVFBFWMA_ON=1 -DUSE_ASAP7 -DCOREINTNPU_STRUCTURAL_DATAPATH=1
 
 export SYNTH_HIERARCHICAL      = 0
 export SYNTH_ARGS              = -noshare

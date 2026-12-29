@@ -184,6 +184,109 @@ class LsuSpec extends AnyFreeSpec with ChiselSim {
     }
   }
 
+  "LsuSuperSlot forwards beats accurately under busReq backpressure and back-to-back groups" in {
+    val p = new Parameters()
+    p.enableRvv = true
+    p.rvvVlen = 256
+    p.lsuDataBits = 256
+    simulate(new LsuSuperSlot(p)) { dut =>
+      val io = dut.io
+      val wb = io.vectorWriteback.get
+      val u  = io.uop.bits
+      io.busReq.ready.poke(true.B)
+      io.vectorData.get.valid.poke(false.B)
+      io.busResp.valid.poke(false.B)
+      io.busResp.bits.fault.poke(false.B)
+      wb.ready.poke(true.B)
+      io.uop.valid.poke(false.B)
+      dut.reset.poke(true.B)
+      dut.clock.step()
+      dut.reset.poke(false.B)
+
+      def driveUop(baseAddr: Int, rd: Int): Unit = {
+        u.op.poke(LsuOp.VLOAD_UNIT)
+        u.addr.poke(baseAddr.U)
+        u.rd.poke(rd.U)
+        u.store.poke(false.B)
+        u.data.poke(0.U)
+        u.pc.poke(0x200.U)
+        u.initAsConstStride.poke(false.B)
+        u.bytesPerSegment.get.poke(1.U)
+        u.masked.get.poke(false.B)
+        u.faultOnlyFirst.get.poke(false.B)
+        u.nfields.get.poke(0.U)
+        u.elemWidth.get.poke(0.U)
+        u.sew.get.poke(0.U)
+        u.strict.get.poke(false.B)
+        u.emul_data.get.poke(3.U)
+        u.emul_data_orig.get.poke(3.U)
+        u.vl.get.poke(256.U)
+        u.vstart.get.poke(0.U)
+        u.startCell.get.poke(0.U)
+        u.endCell.get.poke(256.U)
+        u.unreachableCell.poke(256.U)
+        io.uop.valid.poke(true.B)
+      }
+
+      // Issue group 1 at 0x2000 -> rd=0 with intermittent busReq stalls
+      driveUop(0x2000, rd = 0)
+      io.uop.ready.expect(true.B)
+      dut.clock.step()
+      io.uop.valid.poke(false.B)
+
+      val ids1 = collection.mutable.ArrayBuffer[BigInt]()
+      var stallToggle = false
+      while (ids1.length < 8) {
+        io.busReq.ready.poke(!stallToggle)
+        if (io.busReq.valid.peek().litToBoolean && !stallToggle) {
+          ids1 += io.busReq.bits.txid.peek().litValue
+        }
+        stallToggle = !stallToggle
+        dut.clock.step()
+      }
+      io.busReq.ready.poke(true.B)
+
+      // Stream all 8 beats in order; accept group 2 on the final beat (uop.fire simultaneous with forwarded wb!)
+      for (i <- 0 until 8) {
+        val payload = (BigInt(0xa0 + i) << 248) + i
+        io.busResp.valid.poke(true.B)
+        io.busResp.bits.txid.poke(ids1(i).U)
+        io.busResp.bits.rdata.poke(payload.U)
+        if (i == 7) {
+          driveUop(0x3000, rd = 16)
+          io.uop.ready.expect(true.B)
+        }
+        wb.valid.expect(true.B)
+        wb.bits.addr.expect(i.U)
+        wb.bits.data.expect(payload.U)
+        dut.clock.step()
+      }
+      io.uop.valid.poke(false.B)
+      io.busResp.valid.poke(false.B)
+
+      // Drain group 2 (rd=16) and confirm forwarded beats land at 16..23
+      val ids2 = (0 until 8).map { _ =>
+        io.busReq.valid.expect(true.B)
+        val id = io.busReq.bits.txid.peek().litValue
+        dut.clock.step()
+        id
+      }
+      for (i <- 0 until 8) {
+        val payload = (BigInt(0xb0 + i) << 248) + i
+        io.busResp.valid.poke(true.B)
+        io.busResp.bits.txid.poke(ids2(i).U)
+        io.busResp.bits.rdata.poke(payload.U)
+        wb.valid.expect(true.B)
+        wb.bits.addr.expect((16 + i).U)
+        wb.bits.data.expect(payload.U)
+        dut.clock.step()
+      }
+      io.busResp.valid.poke(false.B)
+      wb.valid.expect(false.B)
+      io.active.expect(false.B)
+    }
+  }
+
   "LsuV3" - {
     "handles aligned and cross-row unaligned loads on a 32-bit bus" in {
       val p = new Parameters()
