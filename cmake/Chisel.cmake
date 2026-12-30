@@ -207,12 +207,13 @@ endfunction()
 #   SUITES <pkg.Suite1> [<pkg.Suite2> ...]
 #   [EXTRA_ARGS <arg1> ...]
 #   [TIMEOUT <seconds>]
+#   [COST <number>]
 # )
 function(coreintnpu_add_chisel_test)
   if(NOT COREINTNPU_BUILD_TESTS)
     return()
   endif()
-  cmake_parse_arguments(_RULE "" "NAME;TIMEOUT" "SUITES;EXTRA_ARGS" ${ARGN})
+  cmake_parse_arguments(_RULE "" "NAME;TIMEOUT;COST" "SUITES;EXTRA_ARGS" ${ARGN})
   if(NOT _RULE_TIMEOUT)
     set(_RULE_TIMEOUT 900)
   endif()
@@ -230,6 +231,11 @@ function(coreintnpu_add_chisel_test)
     LABELS "ci;chisel;chiselsim"
     TIMEOUT "${_RULE_TIMEOUT}"
   )
+  if(_RULE_COST)
+    set_tests_properties("${_RULE_NAME}" PROPERTIES
+      COST "${_RULE_COST}"
+    )
+  endif()
 endfunction()
 
 # coreintnpu_add_chisel_verilog(
