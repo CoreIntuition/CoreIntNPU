@@ -18,8 +18,8 @@ BASE_BRANCH=${BASE_BRANCH:-""}
 declare -A LINTER_COMMANDS=(
     ["yapf"]="yapf3 --diff"
     ["buildifier"]="buildifier -mode=check"
-    ["verible-verilog-lint"]="true" #  "verible-verilog-lint"
-    ["verible-verilog-format"]="verible-verilog-format --verify --inplace"
+    ["verible-verilog-lint"]="verible-verilog-lint --rules_config=.rules.verible_lint"
+    ["verible-verilog-format"]="verible-verilog-format --verify"
     # ["clang-tidy"]="clang-tidy" # Pending compilation database
     ["clang-format"]="clang-format-19 --dry-run --Werror"
     ["scalafmt"]="scalafmt --config .scalafmt --test"
@@ -56,7 +56,7 @@ declare -A LINTER_DIFF_FIX_COMMANDS=(
 declare -A LINTER_REGEX=(
     ["yapf"]='\.py$'
     ["buildifier"]='(BUILD(\.bazel)?|\.bzl|MODULE\.bazel)$'
-    ["verible-verilog-lint"]='\.s?v$'
+    ["verible-verilog-lint"]='\.s?vh?$'
     ["verible-verilog-format"]='\.s?v$'
     # ["clang-tidy"]='\.(c|cc|cpp|h|hpp)$'
     ["clang-format"]='\.(c|cc|cpp|h|hpp)$'
@@ -67,7 +67,6 @@ declare -A LINTER_REGEX=(
 
 # Define ignore patterns for each linter (exclusive)
 declare -A LINTER_IGNORE_REGEX=(
-    ["verible-verilog-lint"]='hdl/verilog/rvv/'
     ["verible-verilog-format"]='hdl/verilog/rvv/'
 )
 
@@ -120,9 +119,14 @@ add_file() {
 
 gather_diff() {
     local range="$1"
+    if ! git diff -z --name-only "${range}" -- >"${LINT_TMP}/diff-targets"; then
+        echo "Cannot diff ${range}" >&2
+        exit 1
+    fi
     while IFS= read -r -d '' file; do
         add_file "${file}"
-    done < <(git diff -z --name-only "${range}" 2>/dev/null)
+    done <"${LINT_TMP}/diff-targets"
+    rm -f "${LINT_TMP}/diff-targets"
 }
 
 gather_targets() {
@@ -138,26 +142,27 @@ gather_targets() {
 }
 
 detect_base_branch() {
-    # 1. Use BASE_BRANCH if it was explicitly provided and exists
-    if [[ -n "${BASE_BRANCH}" ]] && git rev-parse --verify "${BASE_BRANCH}" >/dev/null 2>&1; then
+    if [[ -n "${BASE_BRANCH}" ]]; then
+        git rev-parse --verify "${BASE_BRANCH}^{commit}" >/dev/null || return 1
         echo "${BASE_BRANCH}"
         return
     fi
 
-    # 2. Try to detect the default branch from remotes (e.g., origin/HEAD)
-    local remote
-    for remote in $(git remote); do
-        local rhead
-        rhead=$(git rev-parse --abbrev-ref "${remote}/HEAD" 2>/dev/null || true)
-        # If rhead is valid and not just the literal string "$remote/HEAD"
-        if [[ -n "${rhead}" && "${rhead}" != "${remote}/HEAD" ]]; then
-            echo "${rhead}"
-            return
-        fi
+    # A fork's upstream may be unrelated to the PR target. Resolve origin
+    # first even if its symbolic HEAD was never fetched.
+    local remote rhead b
+    for remote in origin $(git remote); do
+        rhead=$(git symbolic-ref -q --short "refs/remotes/${remote}/HEAD" || true)
+        for b in "${rhead}" "${remote}/main" "${remote}/master"; do
+            if [[ -n "${b}" ]] && git rev-parse --verify --quiet "${b}^{commit}" >/dev/null; then
+                echo "${b}"
+                return
+            fi
+        done
     done
 
     # 3. Fallback to common branch names
-    for b in "origin/main" "origin/master" "main" "master" "m/main" "m/master"; do
+    for b in "main" "master"; do
         if git rev-parse --verify "${b}" >/dev/null 2>&1; then
             echo "${b}"
             return

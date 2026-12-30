@@ -284,7 +284,7 @@ if(COREINTNPU_BUILD_TESTS)
   coreintnpu_add_chisel_test(NAME "hdl/chisel/src/bus/tlul_id_remapper_test" SUITES bus.TlulIdRemapperTest)
   coreintnpu_add_chisel_test(NAME "hdl/chisel/src/bus/spi_master_test" SUITES bus.SpiMasterSpec)
   coreintnpu_add_chisel_test(NAME "hdl/chisel/src/bus/gpio_test" SUITES bus.GPIOSpec)
-  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/bus/spi2tlul_v2_test" SUITES bus.Spi2TLULV2Spec)
+  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/bus/spi2tlul_v2_test" SUITES bus.Spi2TLULV2Spec COST 360)
   coreintnpu_add_chisel_test(NAME "hdl/chisel/src/bus/dma_engine_test" SUITES bus.DmaEngineSpec)
 
   # --- hdl/chisel/src/common ---
@@ -298,7 +298,7 @@ if(COREINTNPU_BUILD_TESTS)
   coreintnpu_add_chisel_test(NAME "hdl/chisel/src/common/gather_spec" SUITES common.GatherSpec)
   coreintnpu_add_chisel_test(NAME "hdl/chisel/src/common/index_allocator_test" SUITES common.IndexAllocatorShiftingSpec)
   coreintnpu_add_chisel_test(NAME "hdl/chisel/src/common/instruction_buffer_test" SUITES common.InstructionBufferSpec)
-  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/common/library_test" SUITES common.LibrarySpec)
+  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/common/library_test" SUITES common.LibrarySpec COST 500)
   coreintnpu_add_chisel_test(NAME "hdl/chisel/src/common/router_test" SUITES common.RouterSpec)
   coreintnpu_add_chisel_test(NAME "hdl/chisel/src/common/scatter_spec" SUITES common.ScatterSpec)
   coreintnpu_add_chisel_test(NAME "hdl/chisel/src/common/sv_generation_utils_test"
@@ -322,7 +322,7 @@ if(COREINTNPU_BUILD_TESTS)
   coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coreintnpu/coreintnpu_fetcher_tests" SUITES coreintnpu.FetcherSpec)
   coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coreintnpu/coreintnpu_fpu_tests" SUITES coreintnpu.FpuSpec TIMEOUT 600)
   coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coreintnpu/coreintnpu_icache_tests" SUITES coreintnpu.ICacheSpec TIMEOUT 600)
-  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coreintnpu/coreintnpu_lsu_tests" SUITES coreintnpu.LsuSpec coreintnpu.LsuLoadFaultSpec TIMEOUT 600)
+  coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coreintnpu/coreintnpu_lsu_tests" SUITES coreintnpu.LsuSpec coreintnpu.LsuLoadFaultSpec TIMEOUT 1200 COST 600)
   coreintnpu_add_chisel_test(NAME "hdl/chisel/src/coreintnpu/coreintnpu_mlu_tests" SUITES coreintnpu.MluSpec coreintnpu.Mlu64Spec)
 
   # --- hdl/chisel/src/peripherals ---

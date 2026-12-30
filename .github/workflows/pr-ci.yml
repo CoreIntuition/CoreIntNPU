@@ -40,7 +40,33 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
-          fetch-depth: 1
+          fetch-depth: 0
+
+      - name: Lint pull request changes
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang-format-19 markdownlint shellcheck yapf3
+          mkdir -p "$HOME/.local/bin"
+          export PATH="$HOME/.local/bin:$PATH"
+          pushd "$RUNNER_TEMP"
+          curl -fL -o buildifier https://github.com/bazelbuild/buildtools/releases/download/v7.3.1/buildifier-linux-amd64
+          echo "5474cc5128a74e806783d54081f581662c4be8ae65022f557e9281ed5dc88009  buildifier" | sha256sum --check -
+          install buildifier "$HOME/.local/bin"
+          # Install verible-verilog-lint
+          curl -fL -o verible.tar.gz https://github.com/chipsalliance/verible/releases/download/v0.0-4051-g9fdb4057/verible-v0.0-4051-g9fdb4057-linux-static-x86_64.tar.gz
+          echo "f52e5920ef63f70620a6086e09dea8bd778147cd7a9ff827bb7de5d6316b1754  verible.tar.gz" | sha256sum --check -
+          mkdir -p verible
+          tar -xf verible.tar.gz --strip-components=1 -C verible
+          install verible/bin/verible-verilog-* "$HOME/.local/bin"
+          # Install scalafmt
+          curl -fL -o scalafmt.zip https://github.com/scalameta/scalafmt/releases/download/v3.10.7/scalafmt-x86_64-pc-linux.zip
+          echo "a238a4e73141538a2a2e4e834f80154906b8a3f654ff14b6752fc3a3feeb5be1  scalafmt.zip" | sha256sum --check -
+          unzip scalafmt.zip
+          install scalafmt "$HOME/.local/bin"
+          popd
+          ./utils/run_linters.sh
 
       - name: Brand compliance & rebrand idempotency checks
         run: |

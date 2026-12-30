@@ -215,22 +215,25 @@ else
     FAILED_TESTS=$((FAILED_TESTS + 1))
 fi
 
-# 12. Ignore Patterns
+# 12. Include RVV in lint, keep format in read-only mode.
 setup_repo
 mkdir -p hdl/verilog/rvv
-echo "module ignored;" > hdl/verilog/rvv/core.sv
-echo "module included;" > hdl/verilog/top.sv
+echo "module core; endmodule" > hdl/verilog/rvv/core.sv
+echo "module top; endmodule" > hdl/verilog/top.sv
 git add hdl/verilog/rvv/core.sv hdl/verilog/top.sv
-echo -e "Testing: Ignore Patterns..."
-OUTPUT=$(bash "${SCRIPT_UNDER_TEST}" 2>&1)
-# We expect only 1 file to be linted by verible-verilog-lint (top.sv)
-if [[ "${OUTPUT}" == *"Running verible-verilog-lint on 1 file(s)"* ]]; then
-    echo -e "  ${GREEN}PASS${NC}"
-else
-    echo -e "  ${RED}FAIL${NC}"
-    echo "${OUTPUT}"
-    FAILED_TESTS=$((FAILED_TESTS + 1))
-fi
+run_test "Real RVV lint" "" "" "/dev/null" 0 "MOCK: verible-verilog-lint .*rvv/core.sv" || FAILED_TESTS=$((FAILED_TESTS + 1))
+run_test "Read-only format" "" "" "/dev/null" 0 "format running on --verify hdl/verilog/top.sv" || FAILED_TESTS=$((FAILED_TESTS + 1))
+mock_failing_linter verible-verilog-lint
+run_test "Propagate RVV failures" "" "hdl/verilog/rvv/core.sv" "/dev/null" 1 "MOCK FAILURE" || FAILED_TESTS=$((FAILED_TESTS + 1))
+mock_linter verible-verilog-lint
+run_test "Missing PR base" "GITHUB_ACTIONS=true GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=missing" "" "/dev/null" 1 "Cannot diff" || FAILED_TESTS=$((FAILED_TESTS + 1))
+git remote set-head origin -d
+git update-ref refs/remotes/upstream/main HEAD
+git remote add upstream .
+git remote set-head upstream main
+echo 'int i;' > test.cc
+git add test.cc
+run_test "Prefer origin/main over upstream HEAD" "" "" "/dev/null" 0 "diff origin/main" || FAILED_TESTS=$((FAILED_TESTS + 1))
 
 # 13. --fix flag (Target file, buildifier)
 setup_repo

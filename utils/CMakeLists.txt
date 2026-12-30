@@ -17,6 +17,15 @@ if(COREINTNPU_ENABLE_VERILATOR)
 endif()
 
 if(COREINTNPU_BUILD_TESTS)
+  # The script creates local fixture repositories and supplies its own CI
+  # environment for each scenario, including the GitHub PR base ref.
+  add_test(NAME "utils/run_linters_test"
+    COMMAND "${CMAKE_COMMAND}" -E env --unset=CI --unset=GITHUB_ACTIONS
+      --unset=BASE_BRANCH --unset=PREUPLOAD_COMMIT
+      bash "${CMAKE_CURRENT_SOURCE_DIR}/run_linters_test.sh")
+  set_tests_properties("utils/run_linters_test" PROPERTIES
+    LABELS "ci;lint;utils" TIMEOUT 120)
+
   foreach(_py_test
       scm_info_test
       measure_bazel_jobs_test
